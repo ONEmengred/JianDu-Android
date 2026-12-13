@@ -1,0 +1,33 @@
+# Local tools, IDE settings and caches
+.dsh/
+.gradle/
+.idea/
+.vscode/
+*.iml
+node_modules/
+__pycache__/
+*.pyc
+local.properties
+gradle.properties
+.env
+.env.*
+
+# Generated files
+build/
+/dist/
+/previews/
+*.apk
+*.aab
+*.apks
+*.idsig
+
+# Local signing configuration and keys
+keystore.properties
+signing.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.pk8

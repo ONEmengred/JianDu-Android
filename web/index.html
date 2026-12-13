@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://www.nasa.gov; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self' blob:">
+<title>笺读 · 外刊精读</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
+<script defer src="stories.js"></script><script defer src="lex/info.js"></script><script defer src="vendor/zip.js"></script><script defer src="importer.js"></script><script defer src="dictionary.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<main id="library"><div id="shelf"></div><nav id="nav" aria-label="主导航"></nav></main>
+<main id="reader" hidden><header id="bar"></header><div id="track"><div id="flow" lang="en"></div></div><footer id="foot"></footer></main>
+<div id="scrim" hidden><section role="dialog" aria-modal="true" aria-label="详情" id="sheet" tabindex="-1"></section></div><div id="notice" role="status" hidden></div>
+<input type="file" id="file" hidden accept=".txt,.pdf,.docx,.pptx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+</body></html>

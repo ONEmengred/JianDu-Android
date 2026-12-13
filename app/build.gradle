@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+
+def webAssets = layout.buildDirectory.dir('generated/readerAssets')
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('web')) { exclude 'fixture.html' }
+    into(webAssets)
+}
+android {
+    namespace 'cn.jiandu.reader'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cn.jiandu.reader'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    sourceSets { main.assets.srcDir(webAssets) }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+tasks.named('preBuild').configure { dependsOn(copyWeb) }

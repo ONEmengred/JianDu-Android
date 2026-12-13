@@ -1,0 +1,5 @@
+# Keep the test documents and encoded text fixtures byte-for-byte.
+tests/imports/** -text
+*.docx binary
+*.pptx binary
+*.pdf binary
