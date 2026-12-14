@@ -4,11 +4,12 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Run with the JDK, independently of Android. Only --live contacts NASA. */
+/** Run with the JDK, independently of Android. Only --live contacts the two publishers. */
 public final class NasaClientTest {
     private static final String ARTICLE = "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/basic-object-motion/";
     private static final String SCIENCE = "https://science.nasa.gov/image-article/apod-2026-december-13-geminid-meteors-over-magic-telescopes/";
 
+    private static final String OWID = "https://ourworldindata.org/how-much-development-aid-is-spent-on-climate-change";
     private static void check(boolean value, String subject) {
         if (!value) throw new AssertionError(subject);
     }
@@ -30,7 +31,9 @@ public final class NasaClientTest {
         check(NasaClient.allowed(NasaClient.FEED, true) && !NasaClient.allowed(NasaClient.FEED, false), "RSS endpoint");
         check(!NasaClient.allowed(ARTICLE, true), "Only the configured feed is allowed");
         check(NasaClient.allowed(ARTICLE, false) && NasaClient.allowed(SCIENCE, false), "NASA article links");
+        check(NasaClient.allowed(OWID, false) && NasaClient.allowed(OWID + "/", false) && !NasaClient.allowed(OWID, true), "OWID articles");
         for (String invalid : new String[]{null, "", "http://www.nasa.gov/story/", "https://example.org/story/",
+                "https://ourworldindata.org/", "https://ourworldindata.org/atom.xml", "https://ourworldindata.org/grapher/data-series",
                 "https://www.nasa.gov/", "https://www.nasa.gov/search/", "https://www.nasa.gov/wp-content/file.txt"}) {
             check(!NasaClient.allowed(invalid, false), "Not an article link: " + invalid);
         }
@@ -47,6 +50,7 @@ public final class NasaClientTest {
             fetch(NasaClient.FEED, true, "<item>");
             fetch(ARTICLE, false, "does not rotate.");
             fetch(SCIENCE, false, "Geminid Meteors over MAGIC Telescopes");
+            fetch(OWID, false, "article-block__text");
         }
     }
 }

@@ -30,13 +30,51 @@ function transact(mode,run){return new Promise((resolve,reject)=>{
 })}
 const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),history=read('history',{}),marks=read('marks',[]),words=read('words',[]),scores=read('scores',{});
 let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
+const study=JDStudy.create();
+let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0;
+const dueCount=now=>words.filter(w=>w.due<=now).length;
+function overview(){
+  const now=Date.now(),s=study.summary(now),minutes=Math.floor(s.ms/60000);
+  const stat=(value,label)=>`<div><strong>${value}</strong><small>${label}</small></div>`;
+  return `<div class="row"><h2 class="grow">学习概览</h2><span class="meta">今天 · ${fmt(now)}</span></div><div class="studyStats">${stat(minutes?minutes+' 分':Math.floor(s.ms/1000)+' 秒','阅读时长')}${stat(s.words,'阅读词数')}${stat(s.completed,'完成篇数')}</div><div class="row studyBottom"><span class="grow">连续学习 ${s.streak} 天</span>${btn('tab',`待复习 ${dueCount(now)} 个 `+icon('arrow'),'link','words')}</div>`;
+}
+function refreshOverview(){
+  const box=$('#overview');if(!current&&box&&!document.hidden&&!paused)box.innerHTML=overview();
+}
+// English words have stable ordinals even when the shared text anchors include non-English spans.
+function visibleWords(){
+  const t=track.getBoundingClientRect(),horizontal=isPaged();
+  let lo=0,hi=english.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>1,r=english[mid].getBoundingClientRect();
+    if(horizontal?r.right<=t.left:r.bottom<=t.top)lo=mid+1;else hi=mid;
+  }
+  const ranges=[];
+  for(let i=lo;i<english.length;i++){
+    const rects=english[i].getClientRects(),r=rects[0];
+    if(!r)continue;
+    if(horizontal?r.left>=t.right:r.top>=t.bottom)break;
+    if(!Array.from(rects).some(b=>b.right>t.left&&b.left<t.right&&b.bottom>t.top&&b.top<t.bottom))continue;
+    const last=ranges.at(-1);if(last&&last[1]===i)last[1]++;else ranges.push([i,i+1]);
+  }
+  return ranges;
+}
+function observeStudy(done=false){
+  if(!current||modal||document.hidden||paused||!track.clientHeight||!track.clientWidth)return;
+  study.observe(current.id,visibleWords(),done,Date.now());
+}
+function scheduleStudy(){
+  cancelAnimationFrame(studyFrame);studyFrame=requestAnimationFrame(()=>observeStudy());
+}
+setInterval(()=>{if(current)observeStudy()},3000);
+setInterval(refreshOverview,15000);
 const all=()=>[...stories,...docs];const byId=id=>all().find(d=>d.id===id);
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 function count(d){if(d.n==null)d.n=(d.text.match(/[a-z]+(?:['’][a-z]+)*/ig)||[]).length;return d.n}
 function metadata(d){return [d.topic,count(d)?count(d)+' 词':d.text.length+' 字符',count(d)?'约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':''].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
-function hide(){lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML=''}
-function show(name,content){modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
+function hide(){lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(current)scheduleStudy()}
+function show(name,content){if(current)study.pause(Date.now());modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
 function blank(symbol,title,description,action=''){return `<div class="blank">${icon(symbol)}<h3>${title}</h3><p>${description}</p>${action}</div>`}
 const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
 function article(d,when=false){
@@ -63,10 +101,10 @@ function render(keep=false){
   nav.innerHTML=navItems.map(([id,symbol,name])=>btn('tab',icon(symbol)+name,id===tab?'on':'',id)).join('');
   let top=`<h1 class="grow">${navItems.find(n=>n[0]===tab)[2]}</h1>`,body='';
   if(tab==='home'){
-    top=`<div class="brand grow"><img src="icon.svg" alt=""><div><h1>笺读</h1><small>外刊英语精读</small></div></div>${btn('tab',icon('compass')+'发现','link','discover','发现文章')}${btn('import',icon('plus')+'导入','primary')}`;
-    body=shelfList();
+    top=`<div class="brand grow"><img src="icon.svg" alt=""><div><h1>笺读</h1><small>外刊英语精读</small></div></div>${btn('addPublication',icon('plus')+'添加外刊','primary')}`;
+    body=`<section id="overview" aria-label="学习概览">${overview()}</section>`+shelfList();
   }else if(tab==='discover'){
-    top=`<h1 class="grow">发现文章</h1>${btn('discoverPaste',icon('plus')+'粘贴链接','secondary')}`;
+    top=`<h1 class="grow">发现文章</h1>${btn('discoverRefresh',icon('sync')+'刷新','link')}`;
     body=discovery.body();
   }else if(tab==='history'){
     const items=all().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
@@ -83,7 +121,8 @@ function render(keep=false){
 // Both layouts use the same ordered text anchors, independent of the viewport and font.
 function tokenize(text,d){
   let index=0;
-  return text.split(/\n+/).filter(s=>s.trim()).map((line,p)=>{
+  paragraphs=text.split(/\n+/).filter(s=>s.trim());
+  return paragraphs.map((line,p)=>{
     let html='',last=0;
     function plain(s){return esc(s).replace(/[^\s&;<>]{24,}/gu,t=>t.match(/.{1,24}/gu).map(part=>`<span data-i="${index++}">${part}</span>`).join(''))}
     for(const m of line.matchAll(/[a-zA-Z]+(?:[’'][a-zA-Z]+)*/g)){
@@ -91,17 +130,55 @@ function tokenize(text,d){
       html+=`<w data-i="${index++}"${note?' class="note"':''}>${esc(raw)}</w>`;last=m.index+raw.length;
     }
     html+=plain(line.slice(last));if(!html.includes('data-i='))html=`<span data-i="${index++}">${html}</span>`;
-    return `<p data-p="${p}">${html}</p>`;
+    const number=p<20?String.fromCodePoint(0x2460+p):String(p+1);
+    // Use a generated label so sentence ranges, word lookups and bookmarks contain only the source text.
+    const marker=`<button type="button" class="paraNumber${p>=20?' large':''}" data-do="paragraph" data-v="${p}" data-number="${number}" aria-label="选择第 ${p+1} 段，下滑查看译文" aria-pressed="false"></button>`;
+    return `<p data-p="${p}">${marker}${html}</p>`;
   }).join('');
+}
+function clearParagraph(){
+  if(!chosen)return;
+  chosen.button.setAttribute('aria-pressed','false');chosen.button.parentElement?.classList.remove('chosenParagraph');chosen=null;
+}
+function chooseParagraph(p,button){
+  if(!current||!isPaged()||!paragraphs[p])return;
+  const same=chosen?.button===button;clearParagraph();
+  if(same){toast('');return}
+  chosen={doc:current,p,button};button.setAttribute('aria-pressed','true');button.parentElement.classList.add('chosenParagraph');
+  toast(`已选第 ${p+1} 段 · 下滑查看译文`,1500);
+}
+async function translateParagraph(download=false){
+  if(!chosen||chosen.doc!==current||!isPaged())return;
+  const selection=chosen,{doc,p}=selection,original=paragraphs[p],version=++lookupVersion;
+  const valid=()=>current===doc&&chosen===selection&&version===lookupVersion&&modal==='translation'&&isPaged();
+  const renderTranslation=body=>show('translation',head(`第 ${p+1} 段 · 整段翻译`)+body+`<blockquote class="quote translationSource" lang="en">${esc(original)}</blockquote>`);
+  const preset=(doc.translations||storyTranslations[doc.id])?.[p];
+  toast('');
+  if(preset)return renderTranslation(`<p class="translationText">${esc(preset)}</p>`);
+  if(!/[a-z]/i.test(original))return renderTranslation('<p class="sheetText">这段没有可翻译的英文。</p>');
+  renderTranslation(`<p role="status" class="sheetText">${download?'正在下载英中模型，请稍候…':'正在本机翻译整段…'}</p>`);
+  try{
+    const text=await Translation.translate(original,download,valid);
+    if(valid())renderTranslation(`<p class="translationText">${esc(text)}</p><small>设备翻译 · Google ML Kit</small>`);
+  }catch(e){
+    if(!valid())return;
+    if(e.message==='model'||e.message==='download'){
+      renderTranslation(`<p class="sheetText">${e.message==='download'?'模型下载未完成，请检查网络和可用空间。':''}首次使用需要联网下载 Google ML Kit 英中模型，建议连接 Wi-Fi。正文在本机翻译，模型就绪后可离线使用。</p>`+btn('translateDownload','下载模型并翻译','primary wide'));
+    }else{
+      renderTranslation(`<p class="sheetText">${e.message==='unavailable'?'请在笺读 Android 应用中使用设备翻译。':'翻译未完成，请重试或检查设备模型是否可用。'}</p>`+btn('translateRetry','重试','secondary wide'));
+    }
+  }
 }
 function openDoc(id,at=null){
   const d=byId(id);if(!d)return toast('这篇文章已不在书架中。');
+  if(current){capture();study.pause()}
+  clearParagraph();start=null;ignoreClick=0;
   hide();if(!current)readingScroll=shelf.scrollTop;current=d;lib.hidden=true;reader.hidden=false;theme();
   bar.innerHTML=ib('back','back','返回')+`<div class="grow single">${esc(d.topic)}</div>`+ib('contents','list','段落与书签')+ib('bookmark','mark','添加书签')+btn('settings','Aa','icon aa','','阅读设置');
-  foot.innerHTML=ib('prev','prev','上一页')+btn('progress','<div class="meta" id="percent"></div><div class="barline"><i id="line"></i></div>','meter','','跳转进度')+ib('next','next','下一页')+(d.quiz?btn('quiz',icon('pen')+'练习','quizLink'):d.url?btn('source',icon('open')+'原文','quizLink'):'');
-  const source=d.url?`NASA · ${d.date?fmt(d.date):'英文原文'}`:d.kind==='精选'?'笺读原创':'本地文档';
-  flow.innerHTML=`<div class="lead"><div class="topic">${esc(d.topic)} · ${source}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`+tokenize(d.text,d)+`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):d.url?btn('source','查看 NASA 原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
-  wordIndex=Array.from(flow.querySelectorAll('[data-i]'));
+  const external=Nasa.permalink(d.url),source=d.source||(external?Nasa.source(external):d.kind==='精选'?'笺读原创':'本地文档');
+  foot.innerHTML=ib('prev','prev','上一页')+btn('progress','<div class="meta" id="percent"></div><div class="barline"><i id="line"></i></div>','meter','','跳转进度')+ib('next','next','下一页')+(d.quiz?btn('quiz',icon('pen')+'练习','quizLink'):external?btn('source',icon('open')+'原文','quizLink'):'');
+  flow.innerHTML=`<div class="lead"><div class="topic">${esc(d.topic)} · ${esc(source)}${d.date?' · '+fmt(d.date):''}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`+tokenize(d.text,d)+`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):external?btn('source','查看原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
+  wordIndex=Array.from(flow.querySelectorAll('[data-i]'));english=wordIndex.filter(el=>el.localName==='w');
   restore(at);
 }
 function isPaged(){return prefs.mode==='page'}
@@ -138,7 +215,7 @@ function restore(at=null){
     else track.scrollTop=Math.max(0,r.top-t.top-9);
   }
   if(at!==null&&position>=0){const w=wordIndex[position];w.classList.add('found');setTimeout(()=>w.classList.remove('found'),2500)}
-  savePosition(saved?.done);
+  savePosition(saved?.done);observeStudy();
 }
 // Store the exact pixel offset or page for this layout, plus a text anchor for reflow.
 function offset(){return isPaged()?pageNo:track.scrollTop}
@@ -167,6 +244,12 @@ function capture(completed=false){
   }
   if(!completed&&offset()===history[current.id]?.offset)return;
   position=anchor();savePosition(completed);
+  // Restoring a finished article never counts as another completion.
+  observeStudy(completed||percent===100);
+  if(chosen){
+    const t=track.getBoundingClientRect();
+    if(!Array.from(chosen.button.parentElement.getClientRects()).some(r=>r.right>t.left&&r.left<t.right))clearParagraph();
+  }
 }
 function step(delta){
   if(!current)return;
@@ -179,16 +262,39 @@ track.addEventListener('scroll',()=>{
 },{passive:true});
 new ResizeObserver(()=>{if(!current||!track.clientWidth||!track.clientHeight)return;if(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight){capture();restore()}}).observe(track);
 let start=null,ignoreClick=0;
-track.addEventListener('touchstart',e=>{const t=e.touches[0];start=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
-track.addEventListener('touchend',e=>{if(!start||!isPaged())return;const t=e.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2){ignoreClick=Date.now()+320;step(dx>0?-1:1)}},{passive:true});
+track.addEventListener('touchstart',e=>{
+  const t=e.touches[0];start=isPaged()&&!modal&&e.touches.length===1?[t.clientX,t.clientY,chosen]:null;
+},{passive:true});
+track.addEventListener('touchend',e=>{
+  const gesture=start;start=null;
+  if(!gesture||!current||modal||!isPaged()||e.touches.length)return;
+  const t=e.changedTouches[0],dx=t.clientX-gesture[0],dy=t.clientY-gesture[1];
+  const marker=e.target.closest('.paraNumber');
+  // A WebView may suppress the compatibility click after a swipe. Handle a
+  // deliberate tap here, retaining ordinary button clicks for keyboard users.
+  if(marker&&e.cancelable)e.preventDefault();
+  if(Math.max(Math.abs(dx),Math.abs(dy))<16){
+    if(marker&&e.cancelable)chooseParagraph(+marker.dataset.v,marker);
+    return;
+  }
+  ignoreClick=Date.now()+280;
+  if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2)step(dx>0?-1:1);
+  else if(dy>52&&dy>Math.abs(dx)*1.4&&chosen&&chosen===gesture[2])translateParagraph();
+},{passive:false});
 track.addEventListener('touchcancel',()=>start=null,{passive:true});
 function exitReader(forceDone=false){
   if(!current)return;
-  capture(forceDone);hide();current=null;wordIndex=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
+  capture(forceDone);study.pause();clearParagraph();start=null;current=null;hide();
+  wordIndex=[];english=[];paragraphs=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
 function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
-window.jianduBack=back;window.jianduSave=()=>capture();
-window.addEventListener('pagehide',()=>capture());document.addEventListener('visibilitychange',()=>{if(document.hidden)capture()});
+function suspend(){capture();start=null;study.pause()}
+function resume(){if(current)observeStudy();else refreshOverview()}
+window.jianduBack=back;
+window.jianduSave=()=>{suspend();paused=true};
+window.jianduResume=()=>{paused=false;resume()};
+window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',resume);
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume());
 function currentMark(){return marks.find(m=>m.id===current.id&&m.at===position)}
 function paintBookmark(){if(!current)return;const b=$('[data-do="bookmark"]'),on=!!currentMark();b.classList.toggle('active',on);b.setAttribute('aria-label',on?'移除书签':'添加书签')}
 function sentenceOf(w){
@@ -249,7 +355,7 @@ async function importFile(input){
 }
 file.addEventListener('change',()=>importFile(file.files[0]));
 function findDocument(url){
-  return docs.find(d=>d.kind==='下载'&&(Nasa.permalink(d.url)===url||d.aliases?.includes(url)));
+  return docs.find(d=>d.kind==='下载'&&(d.url===url||Nasa.permalink(d.url)===url||d.aliases?.includes(url)));
 }
 async function putDocument(article,requested){
   const old=findDocument(article.url)||findDocument(requested);
@@ -272,13 +378,18 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.2.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或下载文章时访问 NASA。目录只缓存标题和摘要等信息，下载的正文可离线精读。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。目录来自 NASA 官方 RSS，正文提取自 NASA 公开网页，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.2.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 NASA 和 Our World in Data 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
     case 'close':hide();break;
     case 'back':back();break;
-    case 'tab':tab=v;render();break;
+    case 'tab':hide();tab=v;render();break;
+    case 'addPublication':show('addPublication',head('添加外刊')+
+      '<p class="sheetText">从发现页选文，或粘贴、从浏览器分享 NASA（www.nasa.gov、science.nasa.gov）和 Our World in Data（ourworldindata.org）的公开英文文章链接。确认下载后，可在「书架 · 下载」离线阅读。</p>'+
+      '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」。</p>');break;
+    case 'paragraph':chooseParagraph(+v,b);break;
+    case 'translateDownload':case 'translateRetry':return translateParagraph(a==='translateDownload');
     case 'filter':filter=v;render();break;
     case 'read':openDoc(v);break;
     case 'about':about();break;
@@ -294,7 +405,7 @@ async function action(a,v,b){
     case 'next':case 'prev':step(a==='next'?1:-1);break;
     case 'finish':exitReader(true);toast('已完成阅读');break;
     case 'contents':contents();break;
-    case 'toAnchor':hide();restore(+v);break;
+    case 'toAnchor':clearParagraph();hide();restore(+v);break;
     case 'bookmark':bookmark(position);break;
     case 'markWord':bookmark(record.at);hide();break;
     case 'unmark':{const i=marks.findIndex(m=>m.uid===v);if(i>=0)marks.splice(i,1);save('marks',marks);render(true);toast('书签已移除');break}
@@ -305,6 +416,7 @@ async function action(a,v,b){
     case 'pref':case 'size':{
       capture();
       if(a==='size')prefs.size=clamp(prefs.size+(+v),15,34);else{const [key,value]=v.split(':');prefs[key]=key==='spacing'?+value:value}
+      if(v.startsWith('mode:')){clearParagraph();start=null}
       theme();restore();save('prefs',prefs);settings();break}
     case 'toggleWord':{
       const i=words.findIndex(w=>w.uid===record.uid);
@@ -318,8 +430,8 @@ async function action(a,v,b){
     case 'reveal':review(true);break;
     case 'rate':{const w=words.find(x=>x.uid===reviewIds[reviewAt++]);w.level=+v?Math.min(6,w.level+1):0;w.due=Date.now()+[10/1440,1,3,7,14,30,60][w.level]*86400000;save('words',words);review();break}
     case 'source':{
-      const link=v?Nasa.permalink(v):current?.url;
-      if(link&&/^https:\/\/(?:[a-z0-9-]+\.)*nasa\.gov\//i.test(link)){
+      const link=Nasa.permalink(v||current?.url);
+      if(link){
         const a=document.createElement('a');a.href=link;a.rel='noopener noreferrer';if(!navigator.userAgent.includes('JianDu/'))a.target='_blank';a.click();
       }
       break}

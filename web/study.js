@@ -1,0 +1,93 @@
+'use strict';
+(()=>{
+  const KEY='jd.study', MAX_GAP=15000;
+  // Consecutive local calendar dates are one apart even across a DST transition.
+  function dayNumber(now){
+    const d=new Date(now);
+    return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+  }
+  const validTime=t=>Number.isSafeInteger(t)&&Number.isFinite(new Date(t).getTime());
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const validRange=r=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&
+    Number.isSafeInteger(r[1])&&r[0]>=0&&r[0]<r[1];
+
+  function merge(seen,ranges){
+    if(!Array.isArray(ranges)||!ranges.length)return seen;
+    const sorted=seen.concat(ranges.filter(validRange)).sort((a,b)=>a[0]-b[0]);
+    const result=[];
+    for(const [start,end] of sorted){
+      const tail=result[result.length-1];
+      if(tail&&start<=tail[1])tail[1]=Math.max(tail[1],end);
+      else result.push([start,end]);
+    }
+    return result;
+  }
+
+  function create(storage){
+    const days=Object.create(null);
+    // A new instance must never bill the interval since the previous session.
+    let last=null;
+    function day(n){return days[n]??={ms:0,docs:Object.create(null)}}
+    function addDocument(n,id,ranges,done){
+      const old=days[n]?.docs[id];
+      const merged=merge(old?.ranges||[],ranges);
+      const completed=old?.done===true||done===true;
+      if(merged.length||completed)day(n).docs[id]={ranges:merged,done:completed};
+    }
+
+    let saved;
+    try{
+      if(storage===undefined&&typeof window!=='undefined')storage=window.localStorage;
+      saved=JSON.parse(storage?.getItem(KEY)??'null');
+    }catch{} // Storage may be unavailable, or its contents damaged.
+    if(record(saved))for(const [n,row] of Object.entries(saved)){
+      if(!Number.isSafeInteger(+n)||String(+n)!==n||!record(row))continue;
+      if(Number.isSafeInteger(row.ms)&&row.ms>0)day(n).ms=row.ms;
+      if(record(row.docs))for(const [id,doc] of Object.entries(row.docs)){
+        if(id&&record(doc))addDocument(n,id,doc.ranges,doc.done);
+      }
+    }
+    function save(){
+      try{storage?.setItem(KEY,JSON.stringify(days))}catch{} // Keep this session usable on quota errors.
+    }
+
+    function settle(now){
+      if(last===null||now<=last||now-last>MAX_GAP)return;
+      // A valid heartbeat can cross at most one local midnight.
+      const midnight=new Date(now).setHours(0,0,0,0);
+      if(last<midnight)day(dayNumber(last)).ms+=midnight-last;
+      const elapsed=now-Math.max(last,midnight);
+      if(elapsed>0)day(dayNumber(now)).ms+=elapsed;
+    }
+    function observe(docId,ranges,done,now=Date.now()){
+      const validId=typeof docId==='string'?docId.length>0:Number.isSafeInteger(docId);
+      if(!validTime(now)||!validId){last=null;return}
+      settle(now);
+      last=now;
+      addDocument(dayNumber(now),docId,ranges,done);
+      save();
+    }
+    function pause(now=Date.now()){
+      if(last===null)return;
+      if(validTime(now))settle(now);
+      last=null;
+      save();
+    }
+    function summary(now=Date.now()){
+      const n=dayNumber(now),today=days[n];
+      let words=0,completed=0,streak=0;
+      if(today)for(const doc of Object.values(today.docs)){
+        for(const [start,end] of doc.ranges)words+=end-start;
+        if(doc.done)completed++;
+      }
+      // Today's streak is still open until the next midnight.
+      for(let i=today?n:n-1;days[i];i--)streak++;
+      return {ms:today?.ms||0,words,completed,streak};
+    }
+    return {observe,pause,summary};
+  }
+
+  const api={create};
+  if(typeof window!=='undefined')window.JDStudy=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})();

@@ -8,7 +8,8 @@ node_modules/
 __pycache__/
 *.pyc
 local.properties
-gradle.properties
+**/gradle.properties
+!/gradle.properties
 .env
 .env.*
 

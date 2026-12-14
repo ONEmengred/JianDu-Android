@@ -34,6 +34,7 @@ public final class ReaderActivity extends Activity {
     private static final int PICK_DOCUMENT = 23;
     private ValueCallback<Uri[]> pending;
     private WebView reader;
+    private TranslationChannel translation;
     private boolean ready;
     private String sharedText;
 
@@ -108,8 +109,15 @@ public final class ReaderActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.2");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                ready = false;
+                if (translation != null) { translation.close(); translation = null; }
+            }
             @Override public void onPageFinished(WebView view, String url) {
-                if (HOME.equals(url)) { ready = true; deliverShare(); }
+                if (!HOME.equals(url) || !HOME.equals(view.getUrl()) || ready) return;
+                translation = new TranslationChannel(view, Uri.parse("https://" + HOST));
+                ready = true;
+                deliverShare();
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -122,7 +130,8 @@ public final class ReaderActivity extends Activity {
                 if (HOME.equals(uri.toString())) return false;
                 String host = uri.getHost();
                 if (request.isForMainFrame() && "https".equals(uri.getScheme()) && host != null &&
-                        (host.equals("nasa.gov") || host.endsWith(".nasa.gov")) && uri.getUserInfo() == null) {
+                        (host.equals("nasa.gov") || host.endsWith(".nasa.gov") || host.equals("ourworldindata.org"))
+                        && uri.getUserInfo() == null) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
                     } catch (ActivityNotFoundException ignored) { message("没有可用于打开原文的浏览器"); }
@@ -191,9 +200,16 @@ public final class ReaderActivity extends Activity {
         if(reader!=null){reader.evaluateJavascript("window.jianduSave && window.jianduSave()",null);reader.onPause();}
         super.onPause();
     }
-    @Override protected void onResume() { super.onResume(); if(reader!=null) reader.onResume(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (reader != null) {
+            reader.onResume();
+            reader.evaluateJavascript("window.jianduResume && window.jianduResume()", null);
+        }
+    }
     @Override protected void onDestroy() {
         completePicker(null);
+        if (translation != null) translation.close();
         if(reader!=null){((FrameLayout)reader.getParent()).removeView(reader);reader.destroy();reader=null;}
         super.onDestroy();
     }

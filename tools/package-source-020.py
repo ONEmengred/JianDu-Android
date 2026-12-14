@@ -8,13 +8,15 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    '.gitattributes', '.gitignore', 'README.md', 'build.gradle', 'settings.gradle',
+    '.gitattributes', '.gitignore', 'README.md', 'build.gradle', 'settings.gradle', 'gradle.properties',
     'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'app/build.gradle',
     'app/src/main/AndroidManifest.xml',
     'app/src/main/java/cn/jiandu/reader/ReaderActivity.java',
     'app/src/main/java/cn/jiandu/reader/NasaClient.java',
+    'app/src/main/java/cn/jiandu/reader/TranslationChannel.java',
     'app/src/main/res/drawable/ic_book.xml', 'app/src/main/res/values/styles.xml',
     'web/index.html', 'web/fixture.html', 'web/styles.css', 'web/app.js',
+    'web/bilingual.js', 'web/study.js', 'web/translation.js',
     'web/discovery.js', 'web/nasa.js', 'web/dictionary.js', 'web/importer.js',
     'web/stories.js', 'web/icon.svg', 'web/paper.svg', 'web/river.svg', 'web/stars.svg',
     'web/lex/LICENSE-ECDICT.txt', 'web/lex/LICENSE-npm.txt', 'web/lex/info.js',
@@ -22,6 +24,7 @@ FILES = (
     'web/vendor/LICENSE-fflate.txt', 'web/vendor/LICENSE-pdfjs-dist.txt',
     'web/vendor/pdf.js', 'web/vendor/worker.js', 'web/vendor/zip.js',
     'tests/fixtures.py', 'tests/imports.cjs', 'tests/reader.cjs', 'tests/discovery.cjs',
+    'tests/study.cjs', 'tests/bilingual.cjs',
     'tests/NasaClientTest.java', 'tests/imports/gbk.txt', 'tests/imports/sample.txt',
     'tests/imports/sample.docx', 'tests/imports/sample.pptx', 'tests/imports/sample.pdf',
     'tests/imports/scan.pdf', 'tools/dictionary.py', 'tools/vendor.cjs',

@@ -6,6 +6,8 @@ const origin='https://appassets.androidplatform.net';
 const home=origin+'/index.html',web=path.resolve('web');
 const one='https://www.nasa.gov/article/river/',two='https://science.nasa.gov/missions/sky/',three='https://www.nasa.gov/article/rain/';
 const short='https://www.nasa.gov/article/short/',link='https://www.nasa.gov/article/sharing/',alias='https://www.nasa.gov/article/alternate/',legacy='https://www.nasa.gov/article/legacy/',interrupted='https://www.nasa.gov/article/interrupted/';
+const owid='https://ourworldindata.org/how-much-development-aid-is-spent-on-climate-change';
+const owidFile=process.env.OWID_FIXTURE||'.dsh/owid-test.html';
 const summary='Catalog excerpt only. Look for the wetland behind the hill.';
 const item=(title,url,desc=summary)=>`<item><title>${title}</title><link>${url}</link><pubDate>Sat, 06 Jun 2026 12:00:00 GMT</pubDate><description><![CDATA[<p>${desc}</p>]]></description></item>`;
 const feed=`<rss><channel>${item('River &amp; Road',one)}${item('Sky at Night',two,'Above the mountains.')}${item('Rain and Clouds',three,'The water cycle.')}${item('Short Story',short,'A short excerpt.')}${item('Repeat',one+'?ref=rss')}${item('Unsupported','https://example.org/other/')}</channel></rss>`;
@@ -15,6 +17,9 @@ function html(url){
  const body=url===short?'<p>A short excerpt…</p>':Array.from({length:15},(_,i)=>`<p>${i+1}. ${paragraph}</p>`).join('')+'<h2>The final section</h2><p>The last sentence is available offline.</p>';
  return `<html><head><link rel="canonical" href="${url===alias?one:url}"></head><body><nav>Extra</nav><main><article><header><h1>${title}</h1></header><div class="entry-content"><img src="https://example.org/image.png"><script>window.articleScript=true</script>${body}<aside><p>Unrelated links</p></aside><footer><p>Footer text</p></footer></div></article></main></body></html>`;
 }
+const owidSample=fs.existsSync(owidFile)?fs.readFileSync(owidFile,'utf8'):null;
+if(process.env.OWID_FIXTURE&&!owidSample)throw Error('Missing OWID replay input');
+const owidPage=owidSample||`<main><article class="centered-article-container"><h1>Development aid for climate change</h1><h2 class="article-block__heading">Where does it go?</h2><p class="article-block__text">${paragraph.repeat(3)}</p><p>Navigation</p><p class="article-block__text">Thanks for editorial feedback and suggestions.</p></article></main>`;
 async function realSamples(page){
  const files=['FEED_FIXTURE','NASA_MOTION_FIXTURE','NASA_SCIENCE_FIXTURE'].map((v,i)=>process.env[v]||['.dsh/feed-test.xml','.dsh/nasa-motion.html','.dsh/jd02-science.html'][i]);
  if(!files.every(f=>fs.existsSync(f))){
@@ -37,7 +42,10 @@ async function realSamples(page){
  assert.ok(result.count>=2);assert.match(a.title,/Basic Object Motion/);
  assert.match(a.text,/Objects\n\nWe live in a world[\s\S]*Motion\n\nThe motion[\s\S]*Force\n\nWe can describe[\s\S]*does not rotate\.$/);
  assert.match(b.text,/What's crashing into Earth's atmosphere\?[\s\S]*Spain\.$/);
- console.log('PASS NASA replay',result.count,'items, article lengths',a.text.length,b.text.length,'including final sentences');
+ for(const {row,article} of result.samples){
+   assert.ok(row.n>100);assert.equal(row.n,article.n,article.title);assert.equal(row.level,article.level);
+ }
+ console.log('PASS NASA replay',result.count,'items, article lengths',a.text.length,b.text.length,'including final sentences, feed and saved word counts',motion.row.n,a.n,science.row.n,b.n);
  return {feed:sources[0],count:result.count,samples:result.samples,pages:new Map(result.samples.map(({row},i)=>[row.url,sources[i+1]]))};
 }
 async function run(){
@@ -74,6 +82,7 @@ async function run(){
    if(offline)return route.abort('internetdisconnected');
    if(u.pathname==='/api/feed')return route.fulfill({contentType:'text/plain',body:replay?.feed??feed});
    if(u.pathname!=='/api/article'||(replay&&!replay.pages.has(url)))return route.fulfill({status:404});
+   if(url===owid)return route.fulfill({contentType:'text/plain',body:owidPage});
    if(url===two&&failSky){signalSky();await retryGate;return route.fulfill({status:502})}
    if(url===interrupted&&holdInterrupted){signalInterrupted();await interruptedGate;return route.abort('aborted')}
    return route.fulfill({contentType:'text/plain',headers:{'X-Article-URL':url},body:replay?replay.pages.get(url):html(url)});
@@ -87,7 +96,35 @@ async function run(){
      await assert.rejects(page.evaluate(([raw,url])=>Nasa.article(raw,url),[broken,one]),/没有提取到完整正文/);
    }
    console.log('PASS truncated article and document rejected');
-   await tab('discover');assert.deepEqual(calls,[]);await noOverflow();
+   await click('addPublication');assert.match(await page.innerText('#sheet'),/NASA.*Our World in Data/);
+   await click('tab','discover','#sheet');assert.deepEqual(calls,[]);await noOverflow();
+   assert.deepEqual(await page.locator('.discoverTopics button').allTextContents(),['全部','经济','社会','教育','科技','人文']);
+   assert.equal(await page.locator('.discoverTopics .on').textContent(),'全部');
+   assert.equal(await page.locator('.discoverCard').count(),5);
+   const rows=await page.evaluate(()=>editions.map(d=>({...d,...Nasa.metrics(d.text)})));
+   const titles=()=>page.locator('.discoverCard .title').allTextContents();
+   for(const [index,d] of rows.entries()){
+     const card=page.locator('.discoverCard').nth(index);
+     assert.equal(await card.locator('.title').textContent(),d.title);
+     assert.equal(await card.locator('.desc').textContent(),d.zh);
+     assert.equal(await card.locator('.meta').first().textContent(),`${d.topic} · 约 ${d.text.match(/[a-z]+(?:['’][a-z]+)*/ig).length} 词 · 预计阅读 ${Math.ceil(d.n/100)} 分钟`);
+     assert.equal(await card.locator('.stars').textContent(),'★'.repeat(d.level)+'☆'.repeat(5-d.level));
+   }
+   assert.ok(new Set(rows.map(r=>r.level)).size>=3);
+   await snap('discover-bilingual');
+   await page.selectOption('#discoverSource','笺读双语');
+   for(const d of rows){
+     await click('discoverTopic',d.topic);assert.deepEqual(await titles(),[d.title]);
+     await page.selectOption('#discoverLevel',String(d.level%5+1));assert.deepEqual(await titles(),[]);
+     await page.selectOption('#discoverLevel',String(d.level));assert.deepEqual(await titles(),[d.title]);
+     await click('discoverRefresh');assert.deepEqual(await titles(),[d.title]);
+     await click('discoverTopic','全部');assert.equal(await page.inputValue('#discoverSource'),'笺读双语');
+     assert.equal(await page.inputValue('#discoverLevel'),String(d.level));
+     assert.deepEqual(await titles(),rows.filter(r=>r.level===d.level).map(r=>r.title));
+     await page.selectOption('#discoverLevel','');
+   }
+   assert.deepEqual(calls,[]);console.log('PASS all topics, actual bilingual metadata, 3-way filters, empty results, local refresh and reset only category');
+   await page.selectOption('#discoverSource','NASA');
    await click('discoverRefresh');await page.waitForSelector('.discoverCard');
    assert.equal(await page.locator('.discoverCard').count(),4);
    assert.deepEqual(calls,['feed']);assert.deepEqual(await saved(),[]);
@@ -122,7 +159,7 @@ async function run(){
    assert.equal(calls.filter(u=>u===alias).length,1);
    console.log('PASS pasted links, explicit share confirmation, canonical deduplication');
    offline=true;await click('discoverRefresh');await page.getByText(/已保留上次的目录/).waitFor();const before=calls.length;
-   await reload();await tab('discover');assert.equal(await page.locator('.discoverCard').count(),4);
+   await reload();await tab('discover');await page.selectOption('#discoverSource','NASA');assert.equal(await page.locator('.discoverCard').count(),4);
    await tab('home');await click('filter','下载');assert.equal(await page.locator('.article').count(),4);await click('read',river.id);
    assert.match(await page.innerText('#flow'),/The last sentence is available offline/);
    await page.locator('w').filter({hasText:/^bank$/i}).first().click();await page.waitForSelector('#sheet .sense');assert.match(await page.innerText('#sheet .sense'),/河岸/);
@@ -164,10 +201,76 @@ async function run(){
    assert.equal(recovered.length,1);assert.equal(recovered[0].full,true);
    assert.deepEqual(calls.slice(beforeInterrupt),[interrupted,interrupted]);
    console.log('PASS interrupted request leaves no partial article and requires manual retry');
+   await tab('home');await click('addPublication');await click('discoverPaste');
+   await page.fill('#discoverUrl','https://ourworldindata.org/grapher/co2-emissions');await click('discoverConfirm');
+   await page.getByText(/未识别到支持/).waitFor();const startOwid=calls.length;
+   await page.fill('#discoverUrl',owid+'/?ref=test#data');await click('discoverConfirm');
+   assert.ok((await page.innerText('#sheet')).includes('Our World in Data'));assert.equal(calls.length,startOwid);
+   await click('discoverDownload',owid,'#sheet');await idle();assert.deepEqual(calls.slice(startOwid),[owid]);
+   const owidDoc=(await saved()).find(d=>d.url===owid);assert.equal(owidDoc.source,'Our World in Data');
+   assert.ok(owidDoc.text.includes('editorial feedback and suggestions.'));assert.doesNotMatch(owidDoc.text,/\nNavigation\n/);
+   if(owidSample){
+     // The acknowledgments are followed by the author's footnotes.
+     assert.ok(owidDoc.text.endsWith('are decent estimates.'));
+     const paragraphs=await page.evaluate(html=>{
+       const t=document.createElement('template');t.innerHTML=html;
+       return [...t.content.querySelectorAll('article.centered-article-container p.article-block__text')].map(p=>p.textContent.replace(/\s+/g,' ').trim());
+     },owidPage);
+     assert.ok(paragraphs.length>=52);
+     for(const text of paragraphs)assert.ok(owidDoc.text.includes(text),text.slice(0,75));
+   }
+   offline=true;await reload();await click('filter','下载');await click('read',owidDoc.id);
+   assert.equal((await page.locator('#flow p[data-p]').allTextContents()).join('\n\n'),owidDoc.text);
+   assert.match(await page.innerText('#flow .topic'),/Our World in Data/);await click('back');
+   console.log('PASS OWID',owidSample?'publisher replay':'fixture',owidDoc.title,owidDoc.n,'words, paste, confirm, offline text through last sentence');
+   await tab('discover');await page.selectOption('#discoverSource','笺读双语');
+   for(const d of rows){
+     await click('discoverPreview',d.url,'.discoverCard .row');
+     assert.equal(await page.textContent('.previewTitle'),d.title);assert.equal(await page.textContent('#sheet .sheetText'),d.text.split('\n')[0]);
+     await click('discoverDownload',d.url,'#sheet');await idle();
+     const doc=(await saved()).find(r=>r.url===d.url);assert.equal(doc.text,d.text);assert.deepEqual(doc.translations,d.translations);
+   }
+   await reload();await click('filter','下载');const library=await saved();
+   for(const row of rows){
+     const doc=library.find(d=>d.url===row.url);await click('read',doc.id);
+     assert.equal(await page.textContent('#flow h1'),row.title);assert.equal((await page.locator('#flow p[data-p]').allTextContents()).join('\n\n'),row.text);
+     await click('back');
+   }
+   assert.deepEqual(calls.slice(startOwid),[owid]);console.log('PASS five per-article previews, saved texts, translations and offline shelf');
+   // Two sources with the same level and topic. Give NASA two topics at this level and one harder text.
+   const easy=rows.find(d=>d.topic==='社会'),hard=rows.find(d=>d.topic==='科技');
+   const rss=(title,url,body)=>item(title,url).replace('</item>',`<content:encoded><![CDATA[<p>${body}</p>]]></content:encoded></item>`);
+   const catalog=(title)=>`<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>${rss(title,one+'short/',easy.text)}${rss('Community buses',two+'short/',easy.text)}${rss('Community weather instruments',three+'long/',hard.text)}</channel></rss>`;
+   offline=false;replay={feed:catalog('History of a road'),pages:new Map()};
+   await tab('discover');await page.selectOption('#discoverSource','NASA');await click('discoverRefresh');await page.getByText('History of a road').waitFor();
+   await page.evaluate(()=>{
+     const c=new MessageChannel();window.titleRequests=[];let installed=false;
+     c.port1.onmessage=({data})=>{
+       const q=JSON.parse(data);window.titleRequests.push(q);installed||=q.download;
+       c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:'中文 · '+q.text}:{id:q.id,error:'model'}));
+     };
+     window.postMessage('jiandu-translation','*',[c.port2]);
+   });
+   await action('discoverTranslate').waitFor();assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false]);
+   await click('discoverTranslate');await page.getByText('中文 · Community buses',{exact:true}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false,true,false,false]);
+   await click('discoverTopic','社会');await page.selectOption('#discoverLevel',String(easy.level));
+   assert.deepEqual(await titles(),['Community buses']);await page.selectOption('#discoverSource','');
+   assert.ok((await titles()).includes(easy.title));await page.selectOption('#discoverSource','NASA');
+   const refreshAt=calls.length;replay.feed=catalog('History of a new road');await click('discoverRefresh');
+   await page.waitForFunction(()=>window.titleRequests.length===5);
+   assert.deepEqual(await titles(),['Community buses']);assert.deepEqual(calls.slice(refreshAt),['feed']);
+   await click('discoverTopic','全部');assert.deepEqual(await titles(),['History of a new road','Community buses']);
+   assert.equal(await page.inputValue('#discoverSource'),'NASA');assert.equal(await page.inputValue('#discoverLevel'),String(easy.level));
+   await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
+   offline=true;await reload();await tab('discover');await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
+   assert.deepEqual(calls.slice(refreshAt),['feed']);
+   console.log('PASS NASA combined filters, filtered network refresh, opt-in model, changed titles and offline title cache');
    if(samples){
-     replay=samples;
+     offline=false;replay=samples;
      const start=calls.length,initial=(await saved()).length;
      const urls=replay.samples.map(s=>s.row.url);
+     await page.selectOption('#discoverSource','NASA');
      await click('discoverRefresh');await action('discoverPreview',urls[0]).waitFor();
      assert.equal(await page.locator('.discoverCard').count(),replay.count);
      for(const {row} of replay.samples){
@@ -194,7 +297,7 @@ async function run(){
        assert.equal(lines.join('\n\n'),doc.text);await click('back');
        console.log('PASS offline replay',doc.title,lines.length,'blocks,',doc.text.length,'characters');
      }
-     await tab('discover');assert.equal(await page.locator('.discoverCard').count(),replay.count);
+     await tab('discover');await page.selectOption('#discoverSource','NASA');assert.equal(await page.locator('.discoverCard').count(),replay.count);
      assert.deepEqual(calls.slice(start),['feed',...urls]);
    }
    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

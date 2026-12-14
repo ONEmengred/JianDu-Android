@@ -8,7 +8,7 @@ import java.net.URI;
 import java.net.URL;
 import java.util.Locale;
 
-/** The only remote requests made by the reader. All response bodies are returned as inert data. */
+/** Fetches only catalog and article data. All response bodies are returned as inert data. */
 final class NasaClient {
     static final String FEED = "https://www.nasa.gov/feed/";
     static final int MAX_BYTES = 4 * 1024 * 1024;
@@ -18,9 +18,11 @@ final class NasaClient {
         Result(byte[] data, String url) { this.data = data; this.url = url; }
     }
 
+    /** Public article requests. RSS has one fixed destination. */
     static boolean allowed(String address, boolean feed) {
         if (address == null || address.length() > 2048) return false;
         if (feed) return FEED.equals(address);
+        if (address.matches("https://ourworldindata\\.org/[a-z0-9]+(?:-[a-z0-9]+)+/?")) return true;
         // Accept public article permalinks only, including the slashless form before a redirect.
         if (!address.matches("https://(?:www|science)\\.nasa\\.gov/[A-Za-z0-9_~.-][A-Za-z0-9_~./-]*")) return false;
         String path = URI.create(address).getPath().toLowerCase(Locale.ROOT);
