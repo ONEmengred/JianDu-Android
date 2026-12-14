@@ -2,7 +2,7 @@
 (()=>{
 const $=s=>document.querySelector(s),lib=$('#library'),shelf=$('#shelf'),nav=$('#nav'),reader=$('#reader'),track=$('#track'),flow=$('#flow'),bar=$('#bar'),foot=$('#foot'),scrim=$('#scrim'),sheet=$('#sheet'),file=$('#file');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const paths={book:'M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2v15',clock:'M4 6v5h5M4 11a9 9 0 1 1 1 6M13 7v5l3 2',mark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',words:'M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 12l3-6 3 6m-5-2h4',plus:'M12 4v16M4 12h16',sync:'M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 1M4 14a8.5 8.5 0 0 0 16 1',arrow:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4l7-7m-7 7 7 7',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',x:'M6 6l12 12M6 18 18 6',more:'M5 12h.1M12 12h.1M19 12h.1',check:'m4 12 5 5L20 6',search:'M18 10A7.5 7.5 0 1 1 3 10a7.5 7.5 0 0 1 15 0Zm-2 6 5 5',doc:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5',pen:'m4 16 12-12q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4M13 20h8',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',list:'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.5',open:'M13 4h7v7M20 4 9 15M9 5H4v15h15v-5',download:'M4 16v4h16v-4M12 3v12l-5-5m5 5 5-5'};
+const paths={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',book:'M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2v15',clock:'M4 6v5h5M4 11a9 9 0 1 1 1 6M13 7v5l3 2',mark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',words:'M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 12l3-6 3 6m-5-2h4',plus:'M12 4v16M4 12h16',sync:'M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 1M4 14a8.5 8.5 0 0 0 16 1',arrow:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4l7-7m-7 7 7 7',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',x:'M6 6l12 12M6 18 18 6',more:'M5 12h.1M12 12h.1M19 12h.1',check:'m4 12 5 5L20 6',search:'M18 10A7.5 7.5 0 1 1 3 10a7.5 7.5 0 0 1 15 0Zm-2 6 5 5',doc:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5',pen:'m4 16 12-12q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4M13 20h8',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',list:'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.5',open:'M13 4h7v7M20 4 9 15M9 5H4v15h15v-5',download:'M4 16v4h16v-4M12 3v12l-5-5m5 5 5-5'};
 const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24"${name==='more'?' style="stroke-width:3.4"':''}><path d="${paths[name]||''}"/></svg>`;
 const btn=(action,label,cls='',value='',aria='')=>`<button type="button" data-do="${action}" data-v="${esc(value)}" class="${cls}"${aria?` aria-label="${esc(aria)}"`:''}>${label}</button>`;
 const ib=(action,name,aria,value='',cls='')=>btn(action,icon(name),'icon '+cls,value,aria);
@@ -29,19 +29,19 @@ function transact(mode,run){return new Promise((resolve,reject)=>{
   tx.oncomplete=()=>resolve(request?.result);tx.onabort=tx.onerror=()=>reject(new Error('文档未能保存，请检查剩余存储空间。'));
 })}
 const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),history=read('history',{}),marks=read('marks',[]),words=read('words',[]),scores=read('scores',{});
-let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,restoring=false,readingScroll=0,saveFrame=0,resetFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
+let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
 const all=()=>[...stories,...docs];const byId=id=>all().find(d=>d.id===id);
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 function count(d){if(d.n==null)d.n=(d.text.match(/[a-z]+(?:['’][a-z]+)*/ig)||[]).length;return d.n}
-function metadata(d){return [d.level||d.topic,count(d)?count(d)+' 词':d.text.length+' 字符',count(d)?'约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':''].filter(Boolean).join(' · ')}
+function metadata(d){return [d.topic,count(d)?count(d)+' 词':d.text.length+' 字符',count(d)?'约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':''].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
 function hide(){lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML=''}
 function show(name,content){modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
 function blank(symbol,title,description,action=''){return `<div class="blank">${icon(symbol)}<h3>${title}</h3><p>${description}</p>${action}</div>`}
-const navItems=[['home','book','书架'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
+const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
 function article(d,when=false){
   const h=history[d.id],art=d.art?`<img class="art ${d.art}" alt="" src="${d.art}.svg">`:`<div class="art">${icon('doc')}</div>`;
-  const desc=d.zh||d.text.slice(0,120),status=h?`已读 ${h.pct}%`:d.level?d.level:d.kind;
+  const desc=d.zh||d.text.slice(0,120),status=h?`已读 ${h.pct}%`:d.kind==='下载'&&!d.full?'旧版保存':d.kind;
   return `<div class="article">${btn('read',art+`<div class="grow"><div class="label">${esc(d.topic)} <span class="muted">·</span> ${status}</div><div class="title clamp">${esc(d.title)}</div><div class="desc ${d.zh?'single':'clamp'}">${esc(desc)}</div><div class="meta">${when?fmt(h.time)+' · ':''}${count(d)?count(d)+' 词 · 约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':d.text.length+' 字符'}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`,'story',d.id)}${d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id)}</div>`;
 }
 function hero(d){
@@ -55,16 +55,19 @@ function shelfList(){
   const featured=Object.keys(history).filter(id=>byId(id)).sort((a,b)=>history[b].time-history[a].time)[0]||'river';
   const showHero=!query&&filter==='全部';
   let result=list.filter(d=>!showHero||d.id!==featured);
-  const empty=query?blank('search','没有匹配的文章','试试标题、主题或正文中的另一个词。'):filter==='导入'?blank('doc','从一篇自己的文章开始','支持 DOCX、PPTX、PDF 和 TXT。文件只在本机解析。',btn('import','导入文档','primary')):blank('sync','还没有更新内容','主动联网获取 NASA 的英文文章，保存后可以离线读。',btn('sync','获取文章','primary'));
-  return `${showHero?hero(byId(featured)):''}<div class="section"><h2>${query?'搜索结果':'文章库'}</h2>${btn('search',icon('search')+(query?'更改搜索':'搜索'),'link')}</div><div class="pills">${['全部','精选','导入','更新'].map(f=>btn('filter',f,'pill '+(f===filter?'on':''),f)).join('')}${query?btn('clearSearch',esc(query.slice(0,12))+' ×','pill on'):''}</div>${result.length?`<div class="articles">${result.map(d=>article(d)).join('')}</div>`:empty}<div class="shelfEnd">${btn('about',icon('info')+' 关于笺读','link')}</div>`;
+  const empty=query?blank('search','没有匹配的文章','试试标题、主题或正文中的另一个词。'):filter==='导入'?blank('doc','从一篇自己的文章开始','支持 DOCX、PPTX、PDF 和 TXT。文件只在本机解析。',btn('import','导入文档','primary')):blank('compass','还没有下载文章','到「发现」挑选文章，下载全文后就能离线精读。',btn('tab','发现文章','primary','discover'));
+  return `${showHero?hero(byId(featured)):''}<div class="section"><h2>${query?'搜索结果':'文章库'}</h2>${btn('search',icon('search')+(query?'更改搜索':'搜索'),'link')}</div><div class="pills">${['全部','精选','导入','下载'].map(f=>btn('filter',f,'pill '+(f===filter?'on':''),f)).join('')}${query?btn('clearSearch',esc(query.slice(0,12))+' ×','pill on'):''}</div>${result.length?`<div class="articles">${result.map(d=>article(d)).join('')}</div>`:empty}<div class="shelfEnd">${btn('about',icon('info')+' 关于笺读','link')}</div>`;
 }
 function render(keep=false){
   const scroll=keep?shelf.scrollTop:0;
   nav.innerHTML=navItems.map(([id,symbol,name])=>btn('tab',icon(symbol)+name,id===tab?'on':'',id)).join('');
   let top=`<h1 class="grow">${navItems.find(n=>n[0]===tab)[2]}</h1>`,body='';
   if(tab==='home'){
-    top=`<div class="brand grow"><img src="icon.svg" alt=""><div><h1>笺读</h1><small>外刊英语精读</small></div></div>${ib('sync','sync','联网更新')}${btn('import',icon('plus')+'导入','primary')}`;
+    top=`<div class="brand grow"><img src="icon.svg" alt=""><div><h1>笺读</h1><small>外刊英语精读</small></div></div>${btn('tab',icon('compass')+'发现','link','discover','发现文章')}${btn('import',icon('plus')+'导入','primary')}`;
     body=shelfList();
+  }else if(tab==='discover'){
+    top=`<h1 class="grow">发现文章</h1>${btn('discoverPaste',icon('plus')+'粘贴链接','secondary')}`;
+    body=discovery.body();
   }else if(tab==='history'){
     const items=all().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
     body=items.length?`<p class="meta">阅读位置会自动保存，点开文章即可继续。</p><div class="articles">${items.map(d=>article(d,true)).join('')}</div>`:blank('clock','阅读历史还是空的','读过的文章和上次停下的位置会显示在这里。',btn('tab','去书架','primary','home'));
@@ -99,8 +102,7 @@ function openDoc(id,at=null){
   const source=d.url?`NASA · ${d.date?fmt(d.date):'英文原文'}`:d.kind==='精选'?'笺读原创':'本地文档';
   flow.innerHTML=`<div class="lead"><div class="topic">${esc(d.topic)} · ${source}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`+tokenize(d.text,d)+`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):d.url?btn('source','查看 NASA 原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
   wordIndex=Array.from(flow.querySelectorAll('[data-i]'));
-  position=at??history[id]?.at??-1;percent=at==null?(history[id]?.pct||0):0;
-  restore(position,at!==null);if(at===null&&history[id]?.done)percent=100;savePosition();
+  restore(at);
 }
 function isPaged(){return prefs.mode==='page'}
 function rectAt(i){const node=wordIndex[clamp(i,0,wordIndex.length-1)];return node?.getClientRects()[0]||node?.getBoundingClientRect()||flow.getBoundingClientRect()}
@@ -116,53 +118,77 @@ function measure(){
   pages=isPaged()?Math.max(1,Math.round(track.scrollWidth/Math.max(1,seenWidth))):1;
 }
 function movePage(n){pageNo=clamp(n,0,pages-1);track.scrollLeft=pageNo*track.clientWidth}
-function restore(at,highlight=false){
+function goToEnd(){if(isPaged())movePage(pages-1);else track.scrollTop=track.scrollHeight}
+function restore(at=null){
   if(!current)return;
-  restoring=true;cancelAnimationFrame(saveFrame);cancelAnimationFrame(resetFrame);track.scrollLeft=track.scrollTop=0;pageNo=0;measure();
-  position=clamp(at,-1,wordIndex.length-1);
-  if(position>=0){
+  cancelAnimationFrame(saveFrame);
+  track.scrollLeft=track.scrollTop=0;pageNo=0;measure();
+  if(!seenWidth||!seenHeight)return;
+  // An explicit bookmark or paragraph jump takes precedence over reading history.
+  const saved=at===null?history[current.id]:null;
+  position=clamp(at??saved?.at??-1,-1,wordIndex.length-1);
+  const sameLayout=saved&&saved.mode===prefs.mode&&saved.size===prefs.size&&saved.spacing===prefs.spacing
+    &&saved.viewWidth===seenWidth&&saved.viewHeight===seenHeight;
+  if(saved?.done)goToEnd();
+  else if(sameLayout&&Number.isFinite(saved.offset)){
+    if(isPaged())movePage(saved.offset);else track.scrollTop=saved.offset;
+  }else if(position>=0){
     const r=rectAt(position),t=track.getBoundingClientRect();
     if(isPaged())movePage(Math.floor((r.left-t.left)/Math.max(1,t.width)));
     else track.scrollTop=Math.max(0,r.top-t.top-9);
-    if(highlight){const w=wordIndex[position];w.classList.add('found');setTimeout(()=>w.classList.remove('found'),2500)}
   }
-  updateProgress(false);resetFrame=requestAnimationFrame(()=>{restoring=false});
+  if(at!==null&&position>=0){const w=wordIndex[position];w.classList.add('found');setTimeout(()=>w.classList.remove('found'),2500)}
+  savePosition(saved?.done);
 }
-function endOfText(){return isPaged()?pageNo===pages-1:track.scrollTop+track.clientHeight>=track.scrollHeight-3}
-function updateProgress(capture=true){
-  if(!current)return;
-  if(capture)position=anchor();
-  const along=isPaged()?pageNo/Math.max(1,pages-1):track.scrollTop/Math.max(1,track.scrollHeight-track.clientHeight);
-  percent=clamp(Math.round(along*100),0,100);
-  if(!capture&&history[current.id]?.done&&endOfText())percent=100;
+// Store the exact pixel offset or page for this layout, plus a text anchor for reflow.
+function offset(){return isPaged()?pageNo:track.scrollTop}
+function savePosition(completed=false){
+  const value=offset(),max=isPaged()?pages-1:track.scrollHeight-seenHeight;
+  const end=max-value<1; // scrollTop may be fractional, unlike scrollHeight and clientHeight.
+  percent=completed||(max>0&&end)?100:clamp(Math.round(value*100/Math.max(1,max)),0,99);
   $('#percent').textContent=(isPaged()?`${pageNo+1} / ${pages} 页`:'纵向滚动')+' · '+percent+'%';$('#line').style.width=percent+'%';
   $('[data-do="prev"]').disabled=isPaged()?pageNo===0:track.scrollTop<=1;
-  $('[data-do="next"]').disabled=endOfText();paintBookmark();
+  $('[data-do="next"]').disabled=end;paintBookmark();
+  history[current.id]={at:position,pct:percent,time:Date.now(),done:percent===100,offset:value,
+    viewWidth:seenWidth,viewHeight:seenHeight,mode:prefs.mode,size:prefs.size,spacing:prefs.spacing};
+  save('history',history);
 }
-function savePosition(){if(!current)return;history[current.id]={at:position,pct:percent,time:Date.now(),done:percent===100};save('history',history)}
-function capture(){if(!current||restoring)return;if(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight)return;updateProgress();savePosition()}
+function capture(completed=false){
+  // Back and pause can precede both the scroll event and its scheduled frame.
+  cancelAnimationFrame(saveFrame);
+  if(!current)return;
+  if(completed){measure();goToEnd()}
+  if(!seenWidth||!seenHeight||!track.clientWidth||!track.clientHeight)return;
+  if(!completed&&(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight)){
+    // A resize can arrive before a pending scroll event. Avoid treating layout clamping as a user scroll.
+    const previous=history[current.id]?.offset;
+    if(isPaged()||previous===track.scrollTop||previous>=track.scrollHeight-track.clientHeight&&track.scrollTop>=track.scrollHeight-track.clientHeight-1)return;
+    measure();
+  }
+  if(!completed&&offset()===history[current.id]?.offset)return;
+  position=anchor();savePosition(completed);
+}
 function step(delta){
-  if(!current)return;restoring=false;
+  if(!current)return;
   if(isPaged())movePage(pageNo+delta);else track.scrollTop+=delta*Math.max(40,track.clientHeight-prefs.size*prefs.spacing*1.4);
   capture();
 }
 track.addEventListener('scroll',()=>{
-  if(restoring||!current||isPaged())return;
-  cancelAnimationFrame(saveFrame);saveFrame=requestAnimationFrame(capture);
+  if(!current||isPaged())return;
+  cancelAnimationFrame(saveFrame);saveFrame=requestAnimationFrame(()=>capture());
 },{passive:true});
-new ResizeObserver(()=>{if(!current||!track.clientWidth||!track.clientHeight)return;if(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight)restore(position)}).observe(track);
+new ResizeObserver(()=>{if(!current||!track.clientWidth||!track.clientHeight)return;if(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight){capture();restore()}}).observe(track);
 let start=null,ignoreClick=0;
 track.addEventListener('touchstart',e=>{const t=e.touches[0];start=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
 track.addEventListener('touchend',e=>{if(!start||!isPaged())return;const t=e.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2){ignoreClick=Date.now()+320;step(dx>0?-1:1)}},{passive:true});
 track.addEventListener('touchcancel',()=>start=null,{passive:true});
-function exitReader(){
+function exitReader(forceDone=false){
   if(!current)return;
-  if(saveFrame&&!isPaged()&&!restoring){cancelAnimationFrame(saveFrame);saveFrame=0}
-  savePosition();hide();current=null;wordIndex=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
+  capture(forceDone);hide();current=null;wordIndex=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
-function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
-window.jianduBack=back;window.jianduSave=savePosition;
-window.addEventListener('pagehide',savePosition);document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition()});
+function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
+window.jianduBack=back;window.jianduSave=()=>capture();
+window.addEventListener('pagehide',()=>capture());document.addEventListener('visibilitychange',()=>{if(document.hidden)capture()});
 function currentMark(){return marks.find(m=>m.id===current.id&&m.at===position)}
 function paintBookmark(){if(!current)return;const b=$('[data-do="bookmark"]'),on=!!currentMark();b.classList.toggle('active',on);b.setAttribute('aria-label',on?'移除书签':'添加书签')}
 function sentenceOf(w){
@@ -222,21 +248,23 @@ async function importFile(input){
   finally{busy=false;file.value=''}
 }
 file.addEventListener('change',()=>importFile(file.files[0]));
-async function download(){
-  if(busy)return;busy=true;hide();toast('正在获取 NASA 文章…',0);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000);
-  try{
-    const response=await fetch('https://www.nasa.gov/feed/',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const xml=await response.text();if(xml.length>8*1024*1024)throw new Error('订阅源过大');
-    const seen=new Set(docs.map(d=>d.url)),incoming=Importer.feed(xml).filter(d=>!seen.has(d.url)&&seen.add(d.url)).map((d,i)=>({...d,id:'news-'+uid(),added:Date.now()-i}));
-    if(incoming.length)await transact('readwrite',store=>{for(const d of incoming)store.put(d)});
-    docs.unshift(...incoming);save('synced',Date.now());toast(incoming.length?`已保存 ${incoming.length} 篇新文章`:'已是最新内容');
-    if(!current){tab='home';filter='更新';query='';render()}
-  }catch(e){toast('');show('error',head('暂时无法更新')+'<p class="sheetText">现有文章仍可离线阅读。请检查网络连接和 NASA 订阅源的可用性，稍后再试。</p>'+btn('download','重试','primary wide'))}
-  finally{clearTimeout(timeout);busy=false}
+function findDocument(url){
+  return docs.find(d=>d.kind==='下载'&&(Nasa.permalink(d.url)===url||d.aliases?.includes(url)));
 }
+async function putDocument(article,requested){
+  const old=findDocument(article.url)||findDocument(requested);
+  const aliases=[...new Set([...(old?.aliases||[]),Nasa.permalink(old?.url),requested].filter(u=>u&&u!==article.url))];
+  const item=old?.full?{...old,aliases}:{...article,aliases,id:old?.id||'news-'+uid(),added:Date.now()};
+  await transact('readwrite',store=>store.put(item));
+  docs=[item,...docs.filter(d=>d.id!==item.id)];
+  return !old?.full;
+}
+const discovery=createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,findDocument,putDocument,
+  goDiscover(){if(current)exitReader();if(tab!=='discover'){tab='discover';render()}},
+  refreshShelf(){if(!current&&(tab==='home'||tab==='history'))render(true)}
+});
 function manage(id){
-  const d=byId(id);show('manage',head(d.title)+'<div class="smallMenu">'+btn('read',icon('book')+'继续阅读','',id)+(history[id]?btn('clearHistory',icon('clock')+'清除阅读进度','',id):'')+(d.kind!=='精选'?btn('confirmDelete',icon('trash')+'从书架移除','danger',id):'')+'</div>');
+  const d=byId(id);show('manage',head(d.title)+'<div class="smallMenu">'+btn('read',icon('book')+'继续阅读','',id)+(d.kind==='下载'&&!d.full&&Nasa.permalink(d.url)?btn('discoverPreview',icon('download')+'补全正文','',Nasa.permalink(d.url)):'')+(history[id]?btn('clearHistory',icon('clock')+'清除阅读进度','',id):'')+(d.kind!=='精选'?btn('confirmDelete',icon('trash')+'从书架移除','danger',id):'')+'</div>');
 }
 async function removeDoc(id){
   const d=byId(id);if(!d||d.kind==='精选')return;
@@ -244,8 +272,9 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.1.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅主动更新时请求 NASA 订阅源，查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。联网文章来自 NASA 官方 RSS，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.2.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或下载文章时访问 NASA。目录只缓存标题和摘要等信息，下载的正文可离线精读。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。目录来自 NASA 官方 RSS，正文提取自 NASA 公开网页，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
+  if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
     case 'close':hide();break;
     case 'back':back();break;
@@ -259,25 +288,24 @@ async function action(a,v,b){
     case 'delete':await removeDoc(v);break;
     case 'import':show('import',head('导入文档')+'<p class="sheetText">支持 DOCX、PPTX、PDF、TXT。每份不超过 20 MB、65 万字符，PDF 和幻灯片最多 400 页。仅提取正文，扫描件请先做 OCR。</p>'+btn('choose',icon('doc')+'从设备选择文件','primary wide'));break;
     case 'choose':hide();file.value='';file.click();break;
-    case 'sync':show('sync',head('联网更新')+`<div class="label">NASA · 英文原文</div><p class="sheetText">从 NASA 官方订阅源获取最近的英文文章，每次最多 8 篇。更新内容保存在本机，不会上传你的文档。${read('synced',0)?'<br>上次更新　'+fmt(read('synced',0)):''}</p>`+btn('download',icon('download')+'获取最新文章','primary wide'));break;
-    case 'download':await download();break;
     case 'search':show('search',head('搜索书架')+`<div class="searchbox"><input id="q" placeholder="标题、主题或正文" type="search" maxlength="80" value="${esc(query)}">${btn('doSearch','搜索','primary')}</div>`);$('#q').focus();break;
     case 'doSearch':query=$('#q').value.trim();filter='全部';hide();render();break;
     case 'clearSearch':query='';render();break;
     case 'next':case 'prev':step(a==='next'?1:-1);break;
-    case 'finish':percent=100;savePosition();exitReader();toast('已完成阅读');break;
+    case 'finish':exitReader(true);toast('已完成阅读');break;
     case 'contents':contents();break;
-    case 'toAnchor':hide();restore(+v,true);savePosition();break;
+    case 'toAnchor':hide();restore(+v);break;
     case 'bookmark':bookmark(position);break;
     case 'markWord':bookmark(record.at);hide();break;
     case 'unmark':{const i=marks.findIndex(m=>m.uid===v);if(i>=0)marks.splice(i,1);save('marks',marks);render(true);toast('书签已移除');break}
     case 'jump':{const m=marks.find(m=>m.uid===v);if(m)openDoc(m.id,m.at);break}
     case 'progress':show('progress',head('跳转进度')+`<div class="block"><span class="label" id="pv">${percent}%</span><input aria-label="阅读百分比" type="range" id="seek" min="0" max="100" value="${percent}"></div>`+btn('seek','跳转','primary wide'));$('#seek').oninput=e=>$('#pv').textContent=e.target.value+'%';break;
-    case 'seek':{const value=+$('#seek').value/100;hide();restoring=false;if(isPaged())movePage(Math.round(value*(pages-1)));else track.scrollTop=value*(track.scrollHeight-track.clientHeight);capture();break}
+    case 'seek':{const value=+$('#seek').value/100;hide();if(isPaged())movePage(Math.round(value*(pages-1)));else track.scrollTop=value*(track.scrollHeight-track.clientHeight);capture();break}
     case 'settings':settings();break;
     case 'pref':case 'size':{
+      capture();
       if(a==='size')prefs.size=clamp(prefs.size+(+v),15,34);else{const [key,value]=v.split(':');prefs[key]=key==='spacing'?+value:value}
-      theme();restore(position);save('prefs',prefs);savePosition();settings();break}
+      theme();restore();save('prefs',prefs);settings();break}
     case 'toggleWord':{
       const i=words.findIndex(w=>w.uid===record.uid);
       if(i>=0){words.splice(i,1);toast('已移出生词本')}else{words.unshift(record);toast('已加入生词本')}
@@ -289,7 +317,12 @@ async function action(a,v,b){
     case 'review':reviewIds=words.filter(w=>w.due<=Date.now()).map(w=>w.uid);if(!reviewIds.length)reviewIds=words.map(w=>w.uid);reviewAt=0;review();break;
     case 'reveal':review(true);break;
     case 'rate':{const w=words.find(x=>x.uid===reviewIds[reviewAt++]);w.level=+v?Math.min(6,w.level+1):0;w.due=Date.now()+[10/1440,1,3,7,14,30,60][w.level]*86400000;save('words',words);review();break}
-    case 'source':if(current?.url&&/^https:\/\/(?:[a-z0-9-]+\.)*nasa\.gov\//i.test(current.url)){const a=document.createElement('a');a.href=current.url;a.rel='noopener noreferrer';if(!navigator.userAgent.includes('JianDu/'))a.target='_blank';a.click()}break;
+    case 'source':{
+      const link=v?Nasa.permalink(v):current?.url;
+      if(link&&/^https:\/\/(?:[a-z0-9-]+\.)*nasa\.gov\//i.test(link)){
+        const a=document.createElement('a');a.href=link;a.rel='noopener noreferrer';if(!navigator.userAgent.includes('JianDu/'))a.target='_blank';a.click();
+      }
+      break}
     case 'quiz':{const q=v===''?Math.max(0,current.quiz.findIndex((_,i)=>scores[current.id]?.[i]==null)):+v;quiz(q,scores[current.id]?.[q]??-1);break}
     case 'answer':{const [q,answer]=v.split(',').map(Number);quiz(q,answer);break}
     case 'retry':delete scores[current.id];save('scores',scores);quiz();break;
@@ -305,5 +338,9 @@ document.addEventListener('keydown',e=>{
   if(modal==='search'&&e.key==='Enter'){action('doSearch');return}
   if(current&&!modal){if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();step(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}}
 });
-theme();connect().then(rows=>{docs=rows.sort((a,b)=>b.added-a.added)}).catch(()=>toast('无法打开本地文档库，仍可阅读精选文章。',5000)).finally(()=>render());
+theme();
+const ready=connect().then(rows=>{
+  docs=rows.map(d=>d.kind==='更新'?{...d,kind:'下载'}:d).sort((a,b)=>b.added-a.added);
+}).catch(()=>toast('无法打开本地文档库，仍可阅读精选文章。',5000)).finally(()=>render());
+window.jianduShare=text=>ready.then(()=>{hide();discovery.receive(text)});
 })();

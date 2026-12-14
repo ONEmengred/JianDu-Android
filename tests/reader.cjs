@@ -21,6 +21,58 @@ async function run(){
   await page.goto(pathToFileURL(path.join(src,'index.html')).href);await page.waitForSelector('.hero');await noOverflow();await screen('home');
   await page.setViewportSize(tablet);await settle();await noOverflow();await screen('tablet');await page.setViewportSize(mobile);await settle();
   await click('read','river');await settle();await screen('reader');
+  // Back can run before the scroll event or the next animation frame.
+  for(const [fraction,via] of [[.5,'button'],[1,'android'],[.237,'android'],[.999,'button'],[.01,'android'],[0,'button']]){
+   const {top,max,saved}=await page.evaluate(({fraction,via})=>{
+    const t=document.querySelector('#track'),max=t.scrollHeight-t.clientHeight;
+    t.scrollTop=Math.round(max*fraction);
+    const top=t.scrollTop;
+    if(via==='android')window.jianduBack();else document.querySelector('[data-do="back"]').click();
+    if(!document.querySelector('#reader').hidden)throw new Error('reader did not close');
+    const saved=JSON.parse(localStorage.getItem('jd.history')).river;
+    document.querySelector('[data-do="read"][data-v="river"]').click();
+    return {top,max,saved};
+   },{fraction,via});
+   await settle();
+   const restored=await page.locator('#track').evaluate(t=>t.scrollTop);
+   assert.ok(max>0&&Math.abs(restored-top)<=1,JSON.stringify({via,top,max,saved,restored}));
+   assert.equal(saved.done,top===max);assert.equal(saved.pct,top===max?100:Math.min(99,Math.round(100*top/max)));
+   console.log('PASS immediate return',via,top,'->',restored,'of',max);
+  }
+  // Reopen and move again before even the first frame of the restored article.
+  const rapid=await page.evaluate(()=>{
+   const t=document.querySelector('#track'),read=()=>document.querySelector('[data-do="read"][data-v="river"]').click();
+   t.scrollTop=t.scrollHeight;window.jianduBack();read();
+   t.scrollTop=731;window.jianduBack();read();
+   return t.scrollTop;
+  });
+  await settle();assert.equal(rapid,731);assert.equal((await readProgress()).done,false);
+  const track=page.locator('#track');
+  await track.evaluate(t=>t.scrollTop=812);await settle();
+  const scrolled=await readProgress();assert.equal(scrolled.offset,812);assert.ok(scrolled.at>0);
+  for(const [event,top] of [['pagehide',923],['pause',1047]]){
+   const paused=await track.evaluate((t,{event,top})=>{
+    t.scrollTop=top;
+    if(event==='pause')window.jianduSave();else window.dispatchEvent(new Event('pagehide'));
+    return JSON.parse(localStorage.getItem('jd.history')).river;
+   },{event,top});
+   assert.equal(paused.offset,top);assert.equal(paused.done,false);
+  }
+  await page.reload();await page.waitForSelector('.hero');await click('tab','history');await click('read','river');await settle();
+  assert.equal(await track.evaluate(t=>t.scrollTop),1047,'reload and resume from history');
+  console.log('PASS rapid reopen, scroll, pagehide, Android pause, history after reload');
+  // Old records contain only a text anchor and completion status.
+  await click('back');
+  for(const done of [false,true]){
+   await page.evaluate(({at,pct,done})=>localStorage.setItem('jd.history',JSON.stringify({river:{at,pct:done?100:pct,done,time:Date.now()}})),{...scrolled,done});
+   await page.reload();await page.waitForSelector('.hero');await click('read','river');await settle();
+   if(done)assert.ok(await track.evaluate(t=>t.scrollTop===t.scrollHeight-t.clientHeight),'legacy end');
+   else assert.ok(await visible(scrolled.at),'legacy anchor');
+   await click('back');
+  }
+  await click('read','river');await click('contents');await click('toAnchor','-1');await settle();
+  assert.equal(await track.evaluate(t=>t.scrollTop),0);assert.equal((await readProgress()).done,false);
+  console.log('PASS legacy anchor, legacy end, explicit jump overrides completion');
   const bank=page.locator('w').filter({hasText:/^banks$/}).first();await bank.click();await page.waitForSelector('.gloss');
   assert.match(await page.innerText('#sheet'),/河岸/);assert.match(await page.innerText('.gloss'),/银行/);
   assert.match(await page.innerText('.lookupHead'),/原形 bank · 名词/);
@@ -40,10 +92,16 @@ async function run(){
   await settle();const after=await page.innerText('#percent');assert.notEqual(before,after,'horizontal swipe');
   const next=await readProgress();assert.ok(next.at>saved.at,JSON.stringify({saved,next}));
   await page.reload();await page.waitForSelector('.hero');await click('read','river');await settle();assert.ok(await visible(next.at),'restored after reload');
+  assert.equal(await page.innerText('#percent'),after,'exact page and percentage after reopen');
+  await click('next');const changed=await page.innerText('#percent');assert.notEqual(changed,after);
+  await click('back');await click('read','river');await settle();assert.equal(await page.innerText('#percent'),changed);
+  await click('prev');await settle();assert.equal(await page.innerText('#percent'),after);
   await click('settings');await click('pref','theme:night');await click('close');await settle();await screen('night');
   await click('settings');await click('pref','theme:light');await click('pref','mode:scroll');await click('close');await settle();assert.ok(await visible(next.at),'anchor after scrolling mode');
   console.log('PASS responsive, dictionary, bookmark, resizing, swipe, reload',before,after,saved.at,next.at);
-  await click('quiz');await click('answer','0,1');assert.match(await page.innerText('#sheet'),/回答正确/);await screen('quiz');await click('quiz','1');await click('answer','1,0');assert.match(await page.innerText('#sheet'),/答对 2 \/ 2/);await click('close');await click('back');
+  await click('quiz');await click('answer','0,1');assert.match(await page.innerText('#sheet'),/回答正确/);await screen('quiz');await click('quiz','1');await click('answer','1,0');assert.match(await page.innerText('#sheet'),/答对 2 \/ 2/);await click('close');await click('finish');
+  assert.equal((await readProgress()).done,true);await click('read','river');await settle();
+  assert.ok(await track.evaluate(t=>t.scrollTop===t.scrollHeight-t.clientHeight),'explicit finish opens at end');await click('back');
   await click('tab','marks');assert.equal(await page.locator('[data-do=jump]').count(),2);await click('jump');await settle();assert.ok(await visible(saved.at),'jump to bookmark');await click('back');await click('tab','history');assert.match(await page.innerText('#shelf'),/A River Needs Room/);
   await click('tab','words');await click('wordDetail');await click('note');await page.fill('#mine','河岸，注意介词 on');await click('saveNote');await click('close');await click('review');await click('reveal');assert.match(await page.innerText('#sheet'),/介词 on/);await click('rate','1');await click('close');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.words'))[0].level),1);
   console.log('PASS quiz, bookmarks, history, notes, recall');
@@ -55,13 +113,15 @@ async function run(){
    await page.locator('w').filter({hasText:/^bank$/i}).first().click();await page.waitForSelector('#sheet .sense');assert.match(await page.innerText('#sheet .sense'),/河岸/);await click('close');await click('back');
   }
   await page.reload();await page.waitForSelector('.hero');await click('filter','导入');assert.equal(await page.locator('.article').count(),4);await click('manage');await click('confirmDelete');await click('delete');await page.waitForFunction(()=>document.querySelectorAll('.article').length===3);console.log('PASS UI import DOCX/PPTX/PDF/TXT, OCR warning, inference, persistence and removal');
-  const rssFile=process.env.FEED_FIXTURE||'.dsh/feed-test.xml';const raw=fs.existsSync(rssFile)?fs.readFileSync(rssFile,'utf8'):`<rss><channel><item><title>A test of a river</title><link>https://www.nasa.gov/article/river/</link><description>${'The river flows in its winding path through a field. '.repeat(8)}</description></item></channel></rss>`;
-  let offline=false,requests=0;await page.route('https://www.nasa.gov/feed/',r=>{requests++;return offline?r.abort():r.fulfill({contentType:'application/xml',headers:{'Access-Control-Allow-Origin':'*'},body:raw})});
-  const sync=async()=>{await click('sync');await click('download')};await sync();await page.waitForSelector('.pill.on[data-v="更新"]');const n=await page.locator('.article').count();assert.ok(n>0&&n<=8);await sync();await page.getByText('已是最新内容').waitFor();assert.equal(await page.locator('.article').count(),n);
-  offline=true;await sync();await page.getByText('暂时无法更新').waitFor();await click('close');await page.reload();await page.waitForSelector('.hero');await click('filter','更新');assert.equal(await page.locator('.article').count(),n);assert.equal(requests,3);
-  await click('read');await page.waitForSelector('#reader:not([hidden])');assert.ok((await page.innerText('#flow')).length>250);await click('back');console.log('PASS RSS response replay, duplicate prevention, offline fallback, persisted articles:',n);
   await click('filter','精选');await click('search');await page.fill('#q','blurry');await click('doSearch');assert.equal(await page.locator('.article').count(),1);
   await click('clearSearch');await page.setViewportSize({width:320,height:640});await noOverflow();await click('read','river');await click('settings');await click('pref','mode:page');await click('close');await settle();await noOverflow();
+  await page.evaluate(()=>{document.querySelector('#track').style.maxHeight='300px';document.querySelector('[data-do="finish"]').click()});
+  assert.equal((await readProgress()).done,true,'finish during resize');
+  await click('read','river');await settle();assert.match(await page.innerText('#percent'),/100%/);assert.ok(await page.isDisabled('[data-do=next]'));
+  await click('contents');await click('toAnchor','-1');await click('settings');await click('pref','mode:scroll');await click('close');await settle();
+  await track.evaluate(t=>{t.scrollTop=622;t.style.maxHeight='320px';window.jianduBack()});
+  assert.equal((await readProgress()).offset,622,'pending scroll on resize before back');
+  console.log('PASS exact page reopen, paged completion and resize during scroll');
   assert.deepEqual(errors,[]);console.log('PASS search, small phone, no page exceptions');
  }catch(e){await screen('failure');console.error('State:',await page.evaluate(()=>[document.querySelector('#bar')?.innerText,document.querySelector('#percent')?.innerText,document.querySelector('#sheet')?.innerText.slice(0,220),document.querySelector('#notice')?.innerText,document.querySelector('#track')?.scrollLeft,document.querySelector('#track')?.scrollWidth]));throw e}
  finally{await browser.close()}

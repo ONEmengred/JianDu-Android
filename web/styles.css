@@ -12,4 +12,22 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 @media(max-width:355px){:root{--pad:16px}.mast .primary{padding:8px 11px}.hero{padding:20px 16px;min-height:225px}.hero h2{font-size:27px}.hero .sub{font-size:12px}.art{width:69px;height:83px}.story{gap:11px}.story .title{font-size:18px}#bar .icon,#foot .icon{width:37px}#bar,#foot{gap:0}.pill{padding:6px 12px}}
 @media(min-width:620px){.wrap{padding-bottom:42px}.mast{padding:30px 0 24px}.hero{padding:32px 36px;min-height:290px;gap:17px}.hero h2{font-size:44px;max-width:61%}.hero .sub{font-size:16px}.hero .contrast{font-size:15px;min-height:44px;padding:9px 19px}.section{margin:29px 0 16px}.section h2{font-size:21px}.story .title{font-size:23px}.art{width:105px;height:109px}.article{padding:20px 0}.story{gap:20px}.story .label,.story .meta{font-size:13px}.story .desc{font-size:14px}.pill{font-size:14px;padding:7px 19px}.pills{gap:12px}.heading{margin-top:5px}#sheet{border-radius:23px;padding:8px 28px 26px}#sheet:before{display:none}#scrim{align-items:center}#flow{padding-top:38px}#bar,#foot{padding-top:12px;padding-bottom:12px}#flow h1{font-size:43px}.pages #flow{padding-top:24px;padding-bottom:24px}}
 @media(min-width:860px){#library{flex-direction:row-reverse}#nav{width:99px;flex-direction:column;justify-content:center;gap:28px;border-right:1px solid var(--border);border-top:none}#nav button{width:100%;font-size:13px;padding:13px 0;border-radius:16px}#nav .on{background:var(--soft)}.articles{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.hero{min-height:300px;padding:34px 38px}.hero:before{background-size:auto 123%}.hero h2{font-size:48px;max-width:64%}.hero .sub{font-size:16px}.story .title{font-size:21px}.art{width:92px;height:103px}.story{gap:14px}.article:last-child{border-bottom:1px solid var(--border)}.entry{max-width:790px}.wrap{padding-top:4px}.mast h1{font-size:28px}.hero .heroMeta{font-size:14px}.mast .primary{padding:10px 18px}.brand img{width:44px;height:44px}}
+/* Discovery shares the shelf and reader themes. */
+#nav button{flex:1}
+.discoverSource{background:var(--soft);color:var(--brand);padding:14px 18px;border-radius:16px;margin:0 0 14px}
+.discoverSource strong{display:block;font:700 20px/1.3 var(--serif);letter-spacing:1px}
+.discoverSource small{display:block;margin-top:3px;color:var(--brand)}
+.discoverInfo{min-height:34px;margin-bottom:8px}.discoverInfo .link{padding:0 10px}
+.discoverList{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.discoverCard{border-radius:16px;background:var(--card);border:1px solid var(--border);padding:15px 17px 12px;display:flex;flex-direction:column;gap:12px}
+.discoverCard.chosen{border-color:var(--brand);background:var(--soft)}.chosen [aria-pressed=true]{color:var(--bg);background:var(--brand)}
+.discoverText{flex:1;align-items:flex-start;justify-content:flex-start;text-align:left;flex-direction:column;gap:7px;width:100%}
+.discoverText .title,.previewTitle{font:700 21px/1.2 var(--serif);letter-spacing:-.25px}.previewTitle{margin:10px 0}
+.discoverText .desc{font:16px/1.42 var(--serif);color:var(--muted);-webkit-line-clamp:3}
+.discoverCard .link.grow{justify-content:flex-start}.discoverCard svg{width:17px;height:17px}.discoverCard .secondary{padding:8px 14px;min-height:40px}
+.chooseBar{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0;margin-bottom:10px;border-bottom:1px solid var(--border)}.chooseBar .grow{font-size:13px;text-align:center}
+.downloadStatus .barline{margin:6px 0 12px}.failed,.failed small{color:var(--accent)}.failed .grow{flex-direction:column;align-items:flex-start;gap:3px}.failed .link{min-width:36px}.failed.row{padding:8px 0;border-bottom:1px solid var(--border)}
+#discoverUrl{margin-bottom:16px}.mast .link svg{width:18px;height:18px}
+@media(min-width:720px){.discoverList{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.discoverCard{padding:20px}.discoverText .title{font-size:24px}}
+@media(max-width:355px){.mast .link svg{display:none}.mast .secondary{padding:8px 12px}.discoverCard{padding:14px}.brand small{letter-spacing:0}}
 @media(max-height:500px){#bar,#foot{padding-top:1px;padding-bottom:1px;min-height:0}#sheet{max-height:95%}.pages #flow{padding-top:8px;padding-bottom:8px}.pages #flow h1{font-size:1.35em}.pages #flow .zh{margin-bottom:4px}.pages #flow .lead .meta{padding-bottom:6px}.pages #flow .lead{margin-bottom:.5em}}

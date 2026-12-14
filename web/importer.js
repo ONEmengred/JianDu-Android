@@ -103,25 +103,5 @@ window.Importer=(()=>{
     if(!text)fail('未发现可读正文。图片中的文字需要先做 OCR。');
     return {title:file.name.replace(/\.[^.]+$/,'').slice(0,130)||'未命名文档',kind:'导入',topic:ext.toUpperCase(),text,warning:result.warning||''};
   }
-  // Extract only plain text from RSS. Do not create image, frame or media elements in the document.
-  function feed(raw){
-    const doc=xml(raw),items=[];
-    const clean=s=>{
-      const simple=s.replace(/<(?:(?:script|style)\b)[^>]*>[\s\S]*?<\/(?:script|style)>/gi,'').replace(/<\/(?:p|li|h[1-6]|div|blockquote)>|<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ');
-      const field=document.createElement('textarea');field.innerHTML=simple.replace(/</g,'&lt;');
-      return lines(field.value).join('\n\n');
-    };
-    for(const item of tags(doc,'item')){
-      const field=n=>tags(item,n)[0]?.textContent||'';
-      const title=clean(field('title')),url=field('link').trim(),html=field('encoded')||field('description');
-      const blocks=Array.from(html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi),m=>clean(m[1].replace(/<[^>]*>/g,'').replace(/\s+/g,' '))).filter(s=>s.length>55&&!/^(Discover the cosmos|Editor’s [Nn]ote|Image [Cc]redit|For more information|Related links|Last Updated)/i.test(s));
-      const text=[...new Set(blocks.length?blocks:lines(clean(html)).filter(s=>s.length>65))].join('\n\n');
-      if(!/^https:\/\/(?:[a-z0-9-]+\.)*nasa\.gov\//i.test(url)||!title||text.length<250||text.length>maxChars)continue;
-      items.push({title:title.slice(0,180),url,text,kind:'更新',topic:'NASA',date:Date.parse(field('pubDate'))||0,art:'stars'});
-      if(items.length===8)break;
-    }
-    if(!items.length)fail('这次没有获取到可读的文章，请稍后再试。');
-    return items;
-  }
-  return {parse,feed};
+  return {parse};
 })();

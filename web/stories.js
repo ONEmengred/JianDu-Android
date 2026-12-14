@@ -1,7 +1,7 @@
 'use strict';
 window.stories = [
   {
-    id:'river', kind:'精选', topic:'城市与生态', level:'进阶', art:'river', title:'A River Needs Room', zh:'给河流留一点转弯的余地',
+    id:'river', kind:'精选', topic:'城市与生态', art:'river', title:'A River Needs Room', zh:'给河流留一点转弯的余地',
     text:`For most of the past century, the measure of a successful river was how quickly it could leave town. Engineers straightened bends, lined banks with concrete and turned winding streams into efficient drains. From a bridge on a clear afternoon, the arrangement looked reassuring. The water was exactly where the map said it ought to be.
 
 Then came a curious complaint from towns further downstream. Even where rainfall had barely changed, the river seemed to arrive in a greater hurry. A bend that had once taken the water half a day to negotiate now took an hour. When several tributaries delivered their loads at the same moment, a modest storm could produce an extraordinary flood.
@@ -19,7 +19,7 @@ One useful response is to record the small events as carefully as the spectacula
     quiz:[['Why does the author mention a theatre?', ['To compare two public budgets.','To explain paying for a capacity that may go unused.','To argue for a new use of flooded fields.','To question the cost of railway safety.'],1,'第 5 段用应急出口打比方。即使当年没有洪水，预留蓄洪空间也有价值。'],['What makes a floodplain agreement politically fragile?', ['Its success can be difficult to see.','It requires a new railway station.','Rainfall rises after every dry winter.','It gives councils no control over spending.'],0,'第 6 段中，一块发挥作用的田地看起来和闲置时一样。越是平安无事，费用越难解释。']]
   },
   {
-    id:'stars', kind:'精选', topic:'科学与观察', level:'进阶', art:'stars', title:'The Value of a Blurry Sky', zh:'模糊的星空，也有研究价值',
+    id:'stars', kind:'精选', topic:'科学与观察', art:'stars', title:'The Value of a Blurry Sky', zh:'模糊的星空，也有研究价值',
     text:`The most useful photograph in an observatory may be one that nobody would put on a wall. The stars are pale, the corners are dark and a scratch runs through the middle. Its chief distinction is that it was taken on a particular night a hundred years ago.
 
 Consider a star that suddenly grows bright this week. A modern telescope can measure the change in exquisite detail. What it cannot do is turn back the clock. Was there a smaller outburst decades earlier? Did the star fade gradually before it brightened? An old glass plate, provided it covers the right patch of sky, may supply the missing evidence.
@@ -35,7 +35,7 @@ A sensible archive therefore keeps a record of its own imperfections. It tells l
     quiz:[['Why is the ledger important?', ['It gives the stars new names.','It makes faded pictures sharper.','It reveals a possible cause of an apparent change.','It predicts a future outburst.'],2,'第 4 段说明，设备更新可能导致表面上的亮度变化。'],['Which policy would the author support?', ['Keeping only prizewinning images.','Keeping imperfect images with detailed records.','Removing all observers’ notes.','Sorting photographs by brightness alone.'],1,'最后一段强调保留瑕疵，并记录观测条件与局限。']]
   },
   {
-    id:'paper',kind:'精选', topic:'教育与认知', level:'基础', art:'paper', title:'In Praise of a Slow Note', zh:'为什么慢一点记笔记',
+    id:'paper',kind:'精选', topic:'教育与认知', art:'paper', title:'In Praise of a Slow Note', zh:'为什么慢一点记笔记',
     text:`A student leaves a lecture with a near-perfect record of every sentence. Her friend has filled half a page with crooked arrows, three questions and a drawing of a kettle. Asked over lunch to explain the lecture, the friend gives the clearer account. What was she doing while the other student was busy keeping up?
 
 One possibility is that the friend was making decisions. Each time the lecturer introduced an example, she had to decide which claim it supported. The kettle earned its place because it reminded her of a point about energy. The arrows showed how that point was connected to an earlier argument.

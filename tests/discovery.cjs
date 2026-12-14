@@ -1,0 +1,204 @@
+'use strict';
+const assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs');
+const {launch}=require('./imports.cjs');
+const origin='https://appassets.androidplatform.net';
+const home=origin+'/index.html',web=path.resolve('web');
+const one='https://www.nasa.gov/article/river/',two='https://science.nasa.gov/missions/sky/',three='https://www.nasa.gov/article/rain/';
+const short='https://www.nasa.gov/article/short/',link='https://www.nasa.gov/article/sharing/',alias='https://www.nasa.gov/article/alternate/',legacy='https://www.nasa.gov/article/legacy/',interrupted='https://www.nasa.gov/article/interrupted/';
+const summary='Catalog excerpt only. Look for the wetland behind the hill.';
+const item=(title,url,desc=summary)=>`<item><title>${title}</title><link>${url}</link><pubDate>Sat, 06 Jun 2026 12:00:00 GMT</pubDate><description><![CDATA[<p>${desc}</p>]]></description></item>`;
+const feed=`<rss><channel>${item('River &amp; Road',one)}${item('Sky at Night',two,'Above the mountains.')}${item('Rain and Clouds',three,'The water cycle.')}${item('Short Story',short,'A short excerpt.')}${item('Repeat',one+'?ref=rss')}${item('Unsupported','https://example.org/other/')}</channel></rss>`;
+const paragraph='A river runs through the city. The bank of the river is green. People follow the shape of the land to learn how the water moves over many years.';
+function html(url){
+ const title=url===one?'River &amp; Road':url===two?'Sky at Night':url===three?'Rain and Clouds':url===legacy?'Old Article':'Shared Article';
+ const body=url===short?'<p>A short excerpt…</p>':Array.from({length:15},(_,i)=>`<p>${i+1}. ${paragraph}</p>`).join('')+'<h2>The final section</h2><p>The last sentence is available offline.</p>';
+ return `<html><head><link rel="canonical" href="${url===alias?one:url}"></head><body><nav>Extra</nav><main><article><header><h1>${title}</h1></header><div class="entry-content"><img src="https://example.org/image.png"><script>window.articleScript=true</script>${body}<aside><p>Unrelated links</p></aside><footer><p>Footer text</p></footer></div></article></main></body></html>`;
+}
+async function realSamples(page){
+ const files=['FEED_FIXTURE','NASA_MOTION_FIXTURE','NASA_SCIENCE_FIXTURE'].map((v,i)=>process.env[v]||['.dsh/feed-test.xml','.dsh/nasa-motion.html','.dsh/jd02-science.html'][i]);
+ if(!files.every(f=>fs.existsSync(f))){
+   if(process.env.FEED_FIXTURE||process.env.NASA_MOTION_FIXTURE||process.env.NASA_SCIENCE_FIXTURE)throw new Error('Missing NASA replay input');
+   console.log('SKIP optional NASA replay (3 external files)');return;
+ }
+ const sources=files.map(f=>fs.readFileSync(f,'utf8'));
+ const result=await page.evaluate(([feed,motion,science])=>{
+   const catalog=Nasa.catalog(feed);
+   function sample(name,html){
+     const row=catalog.find(r=>r.title.includes(name));
+     return {row,article:Nasa.article(html,row.url)};
+   }
+   return {count:catalog.length,samples:[sample('Basic Object Motion',motion),sample('Geminid Meteors over MAGIC Telescopes',science)]};
+ },sources);
+ const [motion,science]=result.samples;
+ assert.match(motion.row.summary,/^We live in a world/);
+ assert.match(science.row.summary,/^What[’']s crashing into Earth[’']s atmosphere/);
+ const [a,b]=result.samples.map(s=>s.article);
+ assert.ok(result.count>=2);assert.match(a.title,/Basic Object Motion/);
+ assert.match(a.text,/Objects\n\nWe live in a world[\s\S]*Motion\n\nThe motion[\s\S]*Force\n\nWe can describe[\s\S]*does not rotate\.$/);
+ assert.match(b.text,/What's crashing into Earth's atmosphere\?[\s\S]*Spain\.$/);
+ console.log('PASS NASA replay',result.count,'items, article lengths',a.text.length,b.text.length,'including final sentences');
+ return {feed:sources[0],count:result.count,samples:result.samples,pages:new Map(result.samples.map(({row},i)=>[row.url,sources[i+1]]))};
+}
+async function run(){
+ const browser=await launch(),page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN'});
+ page.setDefaultTimeout(5000);
+ let offline=false,failSky=true,holdInterrupted=true,replay=null;
+ const {promise:skyRequest,resolve:signalSky}=Promise.withResolvers();
+ const {promise:retryGate,resolve:resume}=Promise.withResolvers();
+ const {promise:interruptedRequest,resolve:signalInterrupted}=Promise.withResolvers();
+ const {promise:interruptedGate,resolve:resumeInterrupted}=Promise.withResolvers();
+ const calls=[],external=[],errors=[];
+ page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+ const action=(a,v,root='')=>page.locator(`${root} [data-do="${a}"]${v?`[data-v="${v}"]`:''}`).first();
+ const click=(a,v,root)=>action(a,v,root).click();
+ const tab=t=>click('tab',t,'#nav');
+ const reload=async()=>{await page.goto(home);await page.waitForSelector('.hero')};
+ const saved=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+   const open=indexedDB.open('jiandu-library',1);open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{const db=open.result,req=db.transaction('docs').objectStore('docs').getAll();req.onsuccess=()=>resolve(req.result);db.close()};
+ }));
+ const idle=()=>page.waitForFunction(()=>localStorage.getItem('jd.pendingArticles')==='[]');
+ const noOverflow=async()=>assert.ok(await page.locator('#shelf').evaluate(s=>s.clientWidth>=s.scrollWidth-1));
+ const snap=async name=>{fs.mkdirSync('previews',{recursive:true});await page.screenshot({path:`previews/${name}.png`})};
+ // Fulfill only packaged resources and the two native endpoints. No outside network is needed.
+ await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());
+   if(u.origin!==origin){external.push(u.href);return route.abort()}
+   if(!u.pathname.startsWith('/api/')){
+     const asset=path.resolve(web,'.'+u.pathname);
+     if(!asset.startsWith(web+path.sep)||!fs.existsSync(asset))return route.fulfill({status:404});
+     return route.fulfill({path:asset});
+   }
+   const url=u.searchParams.get('url');calls.push(url||'feed');
+   if(offline)return route.abort('internetdisconnected');
+   if(u.pathname==='/api/feed')return route.fulfill({contentType:'text/plain',body:replay?.feed??feed});
+   if(u.pathname!=='/api/article'||(replay&&!replay.pages.has(url)))return route.fulfill({status:404});
+   if(url===two&&failSky){signalSky();await retryGate;return route.fulfill({status:502})}
+   if(url===interrupted&&holdInterrupted){signalInterrupted();await interruptedGate;return route.abort('aborted')}
+   return route.fulfill({contentType:'text/plain',headers:{'X-Article-URL':url},body:replay?replay.pages.get(url):html(url)});
+ });
+ try{
+   await reload();assert.deepEqual(calls,[]);
+   assert.doesNotMatch(await page.innerText('#shelf'),/基础|进阶|四级|六级/);
+   const samples=await realSamples(page);
+   // Each fragment still contains enough text to pass a length-only check.
+   for(const broken of [html(one).split('</article>')[0],html(one).split('</html>')[0]]){
+     await assert.rejects(page.evaluate(([raw,url])=>Nasa.article(raw,url),[broken,one]),/没有提取到完整正文/);
+   }
+   console.log('PASS truncated article and document rejected');
+   await tab('discover');assert.deepEqual(calls,[]);await noOverflow();
+   await click('discoverRefresh');await page.waitForSelector('.discoverCard');
+   assert.equal(await page.locator('.discoverCard').count(),4);
+   assert.deepEqual(calls,['feed']);assert.deepEqual(await saved(),[]);
+   await snap('discover');await page.setViewportSize({width:320,height:640});await noOverflow();
+   await page.setViewportSize({width:1100,height:810});await noOverflow();await snap('discover-tablet');
+   await page.setViewportSize({width:390,height:844});
+   await page.fill('#discoverQ','WETLAND');assert.equal(await page.locator('.discoverCard').count(),1);
+   await click('discoverPreview',one);assert.match(await page.innerText('#sheet'),/River & Road/);assert.match(await page.innerText('#sheet'),/Catalog excerpt/);
+   assert.deepEqual(calls,['feed']);await click('close');assert.deepEqual(await saved(),[]);
+   await page.fill('#discoverQ','');await click('discoverPreview',one);await click('discoverDownload',one,'#sheet');await idle();
+   const [river]=await saved();assert.equal(river.url,one);assert.ok(river.full);assert.ok(river.date);
+   assert.match(river.text,/The last sentence is available offline\.$/);assert.doesNotMatch(river.text,/Catalog excerpt|Footer text|Unrelated links/);
+   assert.deepEqual(calls,['feed',one]);assert.equal(await page.evaluate(()=>window.articleScript),undefined);
+   console.log('PASS explicit refresh, recent catalog, search, preview, selected full text only');
+   await click('discoverPick');await click('discoverSelect',two);await click('discoverSelect',three);
+   await page.fill('#discoverQ','Sky');await page.getByText('已选 2 篇').waitFor();await click('discoverBatch');
+   await page.getByText(/正在下载 · 已处理 0 \/ 2/).waitFor();await skyRequest;
+   assert.deepEqual(calls,['feed',one,two]);resume();await page.waitForSelector('.failed.row');
+   await page.waitForFunction(()=>document.querySelector('.downloadStatus .barline')===null);
+   assert.deepEqual(calls,['feed',one,two,three]);assert.equal((await saved()).length,2);
+   await page.fill('#discoverQ','');failSky=false;await click('discoverDownload',two,'.failed');await idle();
+   assert.equal((await saved()).length,3);assert.equal(calls.at(-1),two);
+   await click('discoverDownload',short);await page.getByText(/没有提取到完整正文/).first().waitFor();assert.equal((await saved()).length,3);
+   await click('discoverDismiss',short);await idle();
+   console.log('PASS queued multiselect, independent failure and retry, insufficient content rejected');
+   await click('discoverPaste');await page.fill('#discoverUrl','https://example.org/read/');await click('discoverConfirm');
+   await page.getByText(/未识别到支持/).waitFor();await page.fill('#discoverUrl',link+'?utm_source=test#p');await click('discoverConfirm');
+   assert.equal(calls.includes(link),false);await click('discoverDownload',link,'#sheet');await idle();assert.equal((await saved()).length,4);
+   await page.evaluate(url=>window.jianduShare(`Read this ${url}#news`),alias);await page.getByText('确认文章链接').waitFor();
+   assert.equal(calls.includes(alias),false);await click('discoverDownload',alias,'#sheet');await idle();assert.equal((await saved()).length,4);
+   await page.evaluate(url=>window.jianduShare(url+'?v=1'),alias);await action('read',river.id,'#sheet').waitFor();await click('close');
+   assert.equal(calls.filter(u=>u===alias).length,1);
+   console.log('PASS pasted links, explicit share confirmation, canonical deduplication');
+   offline=true;await click('discoverRefresh');await page.getByText(/已保留上次的目录/).waitFor();const before=calls.length;
+   await reload();await tab('discover');assert.equal(await page.locator('.discoverCard').count(),4);
+   await tab('home');await click('filter','下载');assert.equal(await page.locator('.article').count(),4);await click('read',river.id);
+   assert.match(await page.innerText('#flow'),/The last sentence is available offline/);
+   await page.locator('w').filter({hasText:/^bank$/i}).first().click();await page.waitForSelector('#sheet .sense');assert.match(await page.innerText('#sheet .sense'),/河岸/);
+   await click('toggleWord');await click('close');await click('next');await click('bookmark');
+   const top=await page.locator('#track').evaluate(t=>t.scrollTop);assert.ok(top>0);await click('back');await reload();
+   await tab('history');await click('read',river.id);assert.equal(await page.locator('#track').evaluate(t=>t.scrollTop),top);
+   await click('back');await tab('words');await click('wordDetail');assert.match(await page.innerText('#sheet'),/河岸/);await click('close');
+   await tab('marks');await click('jump');await page.waitForSelector('#flow .found');await click('back');assert.equal(calls.length,before);
+   console.log('PASS offline restart, cached catalog, shelf, complete text, dictionary, words, progress and bookmarks');
+   offline=false;
+   await page.evaluate(url=>new Promise((resolve,reject)=>{
+     const req=indexedDB.open('jiandu-library',1);
+     req.onsuccess=()=>{
+       const db=req.result,tx=db.transaction('docs','readwrite');
+       tx.objectStore('docs').put({id:'legacy',title:'Old Article',text:'Previous content',kind:'更新',topic:'NASA',url,added:1});
+       tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error);
+       const h=JSON.parse(localStorage.getItem('jd.history')),m=JSON.parse(localStorage.getItem('jd.marks'));
+       h.legacy={at:25,pct:12,time:1};m.push({id:'legacy',uid:'oldMark',at:25,line:'old sentence',pct:12,time:1});
+       localStorage.setItem('jd.history',JSON.stringify(h));localStorage.setItem('jd.marks',JSON.stringify(m));
+     };
+   }),legacy);
+   await reload();await click('filter','下载');await click('manage','legacy');await click('discoverPreview',legacy,'#sheet');await click('discoverDownload',legacy,'#sheet');await idle();
+   const old=(await saved()).filter(d=>d.url===legacy);assert.equal(old.length,1);assert.equal(old[0].id,'legacy');assert.equal(old[0].full,true);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.history')).legacy.at),25);
+   await tab('marks');await click('jump','oldMark');await page.waitForSelector('[data-i="25"].found');
+    console.log('PASS legacy document upgrade preserves identity, progress and bookmark');
+   await click('back');await tab('discover');
+   const beforeInterrupt=calls.length;
+   await page.evaluate(url=>window.jianduShare(url),interrupted);
+   await page.getByText('确认文章链接').waitFor();assert.equal(calls.length,beforeInterrupt);
+   await click('discoverDownload',interrupted,'#sheet');await interruptedRequest;
+   assert.deepEqual(calls.slice(beforeInterrupt),[interrupted]);
+   await reload();resumeInterrupted();await tab('discover');
+   await page.getByText('下载已中断，请重试。').waitFor();
+   assert.equal((await saved()).some(d=>d.url===interrupted),false);
+   assert.deepEqual(calls.slice(beforeInterrupt),[interrupted]);
+   holdInterrupted=false;await click('discoverDownload',interrupted,'.failed');await idle();
+   const recovered=(await saved()).filter(d=>d.url===interrupted);
+   assert.equal(recovered.length,1);assert.equal(recovered[0].full,true);
+   assert.deepEqual(calls.slice(beforeInterrupt),[interrupted,interrupted]);
+   console.log('PASS interrupted request leaves no partial article and requires manual retry');
+   if(samples){
+     replay=samples;
+     const start=calls.length,initial=(await saved()).length;
+     const urls=replay.samples.map(s=>s.row.url);
+     await click('discoverRefresh');await action('discoverPreview',urls[0]).waitFor();
+     assert.equal(await page.locator('.discoverCard').count(),replay.count);
+     for(const {row} of replay.samples){
+       await click('discoverPreview',row.url);
+       assert.equal(await page.textContent('#sheet .previewTitle'),row.title);
+       assert.equal(await page.textContent('#sheet .sheetText'),row.summary);
+       await click('close');
+     }
+     assert.deepEqual(calls.slice(start),['feed']);assert.equal((await saved()).length,initial);
+     await click('discoverPick');
+     for(const url of urls)await click('discoverSelect',url);
+     assert.deepEqual(calls.slice(start),['feed']);
+     await click('discoverBatch');await idle();
+     assert.deepEqual(calls.slice(start),['feed',...urls]);
+     offline=true;await reload();await click('filter','下载');
+     const docs=await saved();assert.equal(docs.length,initial+2);
+     for(const {article} of replay.samples){
+       const matches=docs.filter(d=>d.url===article.url);
+       assert.equal(matches.length,1);const [doc]=matches;
+       assert.ok(doc.full);assert.equal(doc.text,article.text);
+       await click('read',doc.id);
+       assert.equal(await page.textContent('#flow h1'),article.title);
+       const lines=await page.locator('#flow p[data-p]').allTextContents();
+       assert.equal(lines.join('\n\n'),doc.text);await click('back');
+       console.log('PASS offline replay',doc.title,lines.length,'blocks,',doc.text.length,'characters');
+     }
+     await tab('discover');assert.equal(await page.locator('.discoverCard').count(),replay.count);
+     assert.deepEqual(calls.slice(start),['feed',...urls]);
+   }
+   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ }catch(e){console.error('Requests:',calls,'Shelf:',(await page.innerText('#shelf')).slice(0,520));await snap('discovery-failure');throw e}
+ finally{resume();resumeInterrupted();await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

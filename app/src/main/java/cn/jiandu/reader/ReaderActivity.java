@@ -34,6 +34,47 @@ public final class ReaderActivity extends Activity {
     private static final int PICK_DOCUMENT = 23;
     private ValueCallback<Uri[]> pending;
     private WebView reader;
+    private boolean ready;
+    private String sharedText;
+
+    private void receiveShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType())) return;
+        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        sharedText = text == null ? "" : text.subSequence(0, Math.min(8192, text.length())).toString();
+        deliverShare();
+    }
+    private void deliverShare() {
+        if (!ready || sharedText == null || reader == null || !HOME.equals(reader.getUrl())) return;
+        String quoted = org.json.JSONObject.quote(sharedText);
+        sharedText = null;
+        reader.evaluateJavascript("window.jianduShare && window.jianduShare(" + quoted + ")", null);
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        receiveShare(intent);
+    }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("pendingShare", sharedText);
+    }
+
+    private WebResourceResponse remote(Uri uri) {
+        boolean feed = "/api/feed".equals(uri.getPath());
+        if (!feed && !"/api/article".equals(uri.getPath())) return unavailable();
+        java.util.Map<String,String> headers = new java.util.HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        headers.put("X-Content-Type-Options", "nosniff");
+        try {
+            String address = feed ? NasaClient.FEED : uri.getQueryParameter("url");
+            if (!NasaClient.allowed(address, feed)) return unavailable();
+            NasaClient.Result result = NasaClient.get(address, feed);
+            headers.put("X-Article-URL", result.url);
+            return new WebResourceResponse("text/plain", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(result.data));
+        } catch (IOException | IllegalArgumentException e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 502, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle bundle) {
@@ -64,15 +105,17 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.1");
+        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.2");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (HOME.equals(url)) { ready = true; deliverShare(); }
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (!"https".equals(uri.getScheme()) || !"GET".equals(request.getMethod())) return unavailable();
-                if (HOST.equals(uri.getAuthority())) return asset(uri.getPath());
-                if ("www.nasa.gov".equals(uri.getAuthority()) && "/feed/".equals(uri.getPath()) && !request.isForMainFrame()) return null;
-                return unavailable();
+                if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getAuthority()) || !"GET".equals(request.getMethod())) return unavailable();
+                if (!request.isForMainFrame() && uri.getPath() != null && uri.getPath().startsWith("/api/")) return remote(uri);
+                return asset(uri.getPath());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -103,6 +146,8 @@ public final class ReaderActivity extends Activity {
                 return true;
             }
         });
+        if (bundle == null) receiveShare(getIntent());
+        else sharedText = bundle.getString("pendingShare");
         reader.loadUrl(HOME);
     }
     private void message(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }

@@ -1,10 +1,9 @@
 {
   "name": "jiandu-reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "笺读 · Android 外刊精读",
-  "scripts": {"vendor":"node tools/vendor.cjs", "test":"node tests/reader.cjs"},
+  "scripts": {"vendor":"node tools/vendor.cjs", "test":"node tests/imports.cjs && node tests/reader.cjs && node tests/discovery.cjs"},
   "dependencies": {"fflate":"0.8.2", "pdfjs-dist":"4.10.38"},
-  "devDependencies": {"esbuild":"0.25.12", "playwright-core":"1.56.1"},
-  "pnpm": {"ignoredOptionalDependencies":["@napi-rs/canvas"],"onlyBuiltDependencies":[]}
+  "devDependencies": {"esbuild":"0.25.12", "playwright-core":"1.56.1"}
 }
