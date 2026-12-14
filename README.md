@@ -12,6 +12,42 @@
 | 自己的讲义或阅读材料 | 从书架导入 TXT、DOCX、PPTX 或文字型 PDF，按习惯调整字号、行距和翻页方式。 |
 | 一篇带讲解的短文 | 无需联网，打开「精选」中的 3 篇原创文章，结合语境注释和 6 道带中文解析的练习题自测。 |
 
+## 界面预览
+
+在「书架」打开已保存的文章，或在「发现文章」里预览摘要、下载全文。点击截图可查看大图。
+
+<p align="center">
+  <a href="docs/screenshots/bookshelf.png"><img src="docs/screenshots/bookshelf.png" width="42%" alt="书架，显示今日精读 A River Needs Room 和按来源分类的文章库"></a>
+  &emsp;
+  <a href="docs/screenshots/discover.png"><img src="docs/screenshots/discover.png" width="42%" alt="发现文章，可搜索 NASA 目录、预览摘要和下载全文"></a>
+</p>
+
+<details>
+<summary>查看平板书架与精读功能（Android 0.1.0 试用版的 Chrome 模拟预览）</summary>
+
+以下是旧版在 Chrome 模拟视口中的画面，部分入口与当前版本不同。
+
+<p align="center">
+  <strong>平板书架</strong><br>
+  <a href="docs/screenshots/v0.1.0/tablet.png"><img src="docs/screenshots/v0.1.0/tablet.png" width="600" alt="平板横屏书架，左侧是导航栏，右侧是今日精读和双栏文章库"></a>
+</p>
+
+<p align="center">
+  <strong>阅读原文与点词查义</strong><br>
+  <a href="docs/screenshots/v0.1.0/reader.png"><img src="docs/screenshots/v0.1.0/reader.png" width="276" alt="阅读 A River Needs Room 的第一段英文原文"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.1.0/dictionary.png"><img src="docs/screenshots/v0.1.0/dictionary.png" width="276" alt="点选 banks，查看语境义“河岸”、词典释义和例句"></a>
+</p>
+
+<p align="center">
+  <strong>练习与解析、夜间翻页</strong><br>
+  <a href="docs/screenshots/v0.1.0/quiz.png"><img src="docs/screenshots/v0.1.0/quiz.png" width="276" alt="阅读理解练习，答题后显示正确选项和中文解析"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.1.0/night.png"><img src="docs/screenshots/v0.1.0/night.png" width="276" alt="夜间模式下的英文正文、翻页按钮和阅读进度"></a>
+</p>
+
+</details>
+
 ## 把一篇 NASA 文章带到地铁上
 
 1. **发现文章**　打开「发现」，首次点「获取文章目录」，以后点「刷新目录」。应用从 [NASA 官方 RSS](https://www.nasa.gov/feed/) 获取最近最多 40 条标题、摘要、日期和链接。刷新失败时，上一次的目录仍可用。
