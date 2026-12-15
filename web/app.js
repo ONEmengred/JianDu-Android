@@ -70,8 +70,27 @@ setInterval(()=>{if(current)observeStudy()},3000);
 setInterval(refreshOverview,15000);
 const all=()=>[...stories,...docs];const byId=id=>all().find(d=>d.id===id);
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
-function count(d){if(d.n==null)d.n=(d.text.match(/[a-z]+(?:['’][a-z]+)*/ig)||[]).length;return d.n}
-function metadata(d){return [d.topic,count(d)?count(d)+' 词':d.text.length+' 字符',count(d)?'约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':''].filter(Boolean).join(' · ')}
+const levelNames=['简单','较易','适中','较难','有挑战'];
+function difficulty({level,estimated}){
+  if(!level)return '';
+  const stars='★'.repeat(level)+'☆'.repeat(5-level);
+  return `<span class="meta difficulty">难度 <span class="stars" aria-label="${level} 星">${stars}</span> ${levelNames[level-1]}${estimated?' · 预估':''}</span>`;
+}
+// Recompute once from the saved text, including documents from earlier releases.
+// The original document, text anchors and study records stay untouched.
+const infoCache=new WeakMap();
+function documentInfo(d){
+  if(!infoCache.has(d)){
+    const intro=d.intro||editions.find(e=>e.url===d.url)?.intro;
+    infoCache.set(d,{...Nasa.metrics(d.text),intro:Nasa.introduction({...d,intro}),estimated:d.kind==='下载'&&!d.full});
+  }
+  return infoCache.get(d);
+}
+function lengthInfo(d){
+  const {n}=documentInfo(d);
+  return n?`${n} 词 · 约 ${Math.ceil(n/100)} 分钟`:`${d.text.length} 字符`;
+}
+function metadata(d){return [esc(d.topic),lengthInfo(d)].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
 function hide(){lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(current)scheduleStudy()}
 function show(name,content){if(current)study.pause(Date.now());modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
@@ -79,17 +98,20 @@ function blank(symbol,title,description,action=''){return `<div class="blank">${
 const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
 function article(d,when=false){
   const h=history[d.id],art=d.art?`<img class="art ${d.art}" alt="" src="${d.art}.svg">`:`<div class="art">${icon('doc')}</div>`;
-  const desc=d.zh||d.text.slice(0,120),status=h?`已读 ${h.pct}%`:d.kind==='下载'&&!d.full?'旧版保存':d.kind;
-  return `<div class="article">${btn('read',art+`<div class="grow"><div class="label">${esc(d.topic)} <span class="muted">·</span> ${status}</div><div class="title clamp">${esc(d.title)}</div><div class="desc ${d.zh?'single':'clamp'}">${esc(desc)}</div><div class="meta">${when?fmt(h.time)+' · ':''}${count(d)?count(d)+' 词 · 约 '+Math.max(1,Math.ceil(count(d)/100))+' 分钟':d.text.length+' 字符'}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`,'story',d.id)}${d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id)}</div>`;
+  const info=documentInfo(d),status=h?`已读 ${h.pct}%`:info.estimated?'旧版保存':d.kind;
+  const label=[d.source||Nasa.source(d.url),d.topic,status].filter(Boolean).map(esc).join(' · ');
+  const body=`<div class="grow"><div class="label">${label}</div><div class="title clamp">${esc(d.title)}</div>${d.zh?`<div class="desc single">${esc(d.zh)}</div>`:''}<div class="intro clamp">${esc(info.intro)}</div>${difficulty(info)}<div class="meta">${when?fmt(h.time)+' · ':''}${lengthInfo(d)}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`;
+  return `<div class="article">${btn('read',art+body,'story',d.id)}${d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id)}</div>`;
 }
 function hero(d){
   const h=history[d.id],art=d.art||'paper';
   const title=d.id==='river'?'A River<br>Needs Room':esc(d.title);
-  const inner=`<span class="caps">${h?'继续阅读 · '+h.pct+'%':'今日精读 · '+esc(d.topic)}</span><div><h2 class="clamp">${title}</h2><p class="sub clamp">${esc(d.zh||d.topic)}</p><p class="heroMeta">${metadata(d)}</p></div><span class="contrast">${h?'接着读':'开始阅读'} ${icon('arrow')}</span>`;
+  const info=documentInfo(d);
+  const inner=`<span class="caps">${h?'继续阅读 · '+h.pct+'%':'今日精读 · '+esc(d.topic)}</span><div><h2 class="clamp">${title}</h2>${d.zh?`<p class="sub clamp">${esc(d.zh)}</p>`:''}<p class="intro clamp">${esc(info.intro)}</p>${difficulty(info)}<p class="heroMeta">${metadata(d)}</p></div><span class="contrast">${h?'接着读':'开始阅读'} ${icon('arrow')}</span>`;
   return `<button class="hero ${art==='river'?'':'other'}" data-do="read" data-v="${esc(d.id)}" style="--art:url('${art}.svg')">${inner}</button>`;
 }
 function shelfList(){
-  const list=all().filter(d=>(filter==='全部'||d.kind===filter)&&(!query||(d.title+' '+(d.zh||'')+' '+d.topic+' '+d.text).toLowerCase().includes(query.toLowerCase())));
+  const list=all().filter(d=>(filter==='全部'||d.kind===filter)&&(!query||[d.title,d.zh,d.topic,d.source,documentInfo(d).intro,d.text].join(' ').toLowerCase().includes(query.toLowerCase())));
   const featured=Object.keys(history).filter(id=>byId(id)).sort((a,b)=>history[b].time-history[a].time)[0]||'river';
   const showHero=!query&&filter==='全部';
   let result=list.filter(d=>!showHero||d.id!==featured);
@@ -365,7 +387,7 @@ async function putDocument(article,requested){
   docs=[item,...docs.filter(d=>d.id!==item.id)];
   return !old?.full;
 }
-const discovery=createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,findDocument,putDocument,
+const discovery=createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,findDocument,putDocument,documentInfo,difficulty,levelNames,
   goDiscover(){if(current)exitReader();if(tab!=='discover'){tab='discover';render()}},
   refreshShelf(){if(!current&&(tab==='home'||tab==='history'))render(true)}
 });
@@ -378,7 +400,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.2.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 NASA 和 Our World in Data 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.3.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
@@ -386,7 +408,7 @@ async function action(a,v,b){
     case 'back':back();break;
     case 'tab':hide();tab=v;render();break;
     case 'addPublication':show('addPublication',head('添加外刊')+
-      '<p class="sheetText">从发现页选文，或粘贴、从浏览器分享 NASA（www.nasa.gov、science.nasa.gov）和 Our World in Data（ourworldindata.org）的公开英文文章链接。确认下载后，可在「书架 · 下载」离线阅读。</p>'+
+      `<p class="sheetText">从「发现」选文，或粘贴、分享 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章链接。确认下载后，可在「书架 · 下载」离线阅读。</p>`+
       '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」。</p>');break;
     case 'paragraph':chooseParagraph(+v,b);break;
     case 'translateDownload':case 'translateRetry':return translateParagraph(a==='translateDownload');

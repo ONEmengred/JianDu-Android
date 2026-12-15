@@ -29,31 +29,36 @@ const storyTranslations={
 };
 
 // Keep each original and translation together when editing the local catalog.
-function edition(id,topic,title,zh,pairs){
-  return {url:'edition:'+id,source:'笺读双语',topic,title,zh,text:pairs.map(p=>p[0]).join('\n\n'),translations:pairs.map(p=>p[1])};
+function edition(id,topic,title,zh,intro,pairs){
+  return {url:'edition:'+id,source:'笺读双语',topic,title,zh,intro,text:pairs.map(p=>p[0]).join('\n\n'),translations:pairs.map(p=>p[1])};
 }
 const editions=[
-  edition('repair','经济','The Price of a Spare Part','一个备件的价格',[
+  edition('repair','经济','The Price of a Spare Part','一个备件的价格',
+    '洗衣机的小卡扣坏了，却得换掉整扇门。买家该怎样算这笔账？',[
     ['The cheapest washing machine in the shop comes with a curious condition. If a small plastic clip breaks, the owner must replace the entire door. The price on the shelf says nothing about the price of that clip.','店里最便宜的洗衣机有个奇怪的附带条件。如果一枚小塑料卡扣坏了，机主就得更换整扇门。货架上的标价丝毫没有透露这枚卡扣要花多少钱。'],
     ['A repair shop has begun to display two figures beside each model. One is the purchase price. The other is the cost of putting three common faults right. Buyers who expect to move next year tend to consult the first figure. A landlord who owns thirty machines studies the second.','一家维修店开始在每款机器旁列出两个数字。一个是购置价格，另一个是修好三种常见故障的费用。打算明年搬家的人往往看前者，拥有三十台机器的房东则会仔细研究后者。'],
     ['Neither figure predicts what a household will actually spend. That depends on how often a fault occurs. By asking which parts fail most frequently, customers have already changed the conversation in the shop.','这两个数字都无法预测一个家庭实际要花多少钱，那还取决于故障出现的频率。顾客开始询问哪些零件最容易坏，店里的谈话内容已经随之改变。']
   ]),
-  edition('bench','社会','A Seat Halfway Home','回家路上的歇脚处',[
+  edition('bench','社会','A Seat Halfway Home','回家路上的歇脚处',
+    '去市场的路没变，一张长椅却让梅放弃了坐公交车。',[
     ['May walks to the market every day. On the way home she sits on a low wall. She puts her bag down and rests her hands.','梅每天步行去市场。回家的路上，她会坐在一堵矮墙上。她放下提包，让双手歇一歇。'],
     ['In June the wall came down. May took the bus. A month later a bench appeared on the same spot. She began to walk again.','六月，矮墙拆了。梅改乘公共汽车。一个月后，原地多了一张长椅。她又开始步行了。'],
     ['The road was the same length all summer. What changed was the distance May had to carry her bag without a break.','整个夏天，这条路的长度都没变。变化的是梅得提着包一口气走多远。']
   ]),
-  edition('pause','教育','Who Gets the Next Question?','下一个问题由谁来回答？',[
+  edition('pause','教育','Who Gets the Next Question?','下一个问题由谁来回答？',
+    '老师让全班先写一分钟再举手，从三份错答里找到了下一课的开场问题。',[
     ['When a teacher waits for the first raised hand, she learns how quickly the fastest pupil can answer. What she learns about the rest of the class is less clear.','老师等到第一只手举起，就知道了反应最快的学生能多快作答。至于她能从中了解班里其他学生多少，就没那么清楚了。'],
     ['One teacher asked everyone to write a possible answer before anyone spoke. The pause lasted only a minute, yet it left a record of ideas that would otherwise have disappeared as soon as a confident classmate offered a solution.','一位老师要求大家在有人发言前先写下一个可能的答案。停顿仅持续了一分钟，却留下了许多想法的记录。否则，一位自信的同学一说出解法，这些想法就会消失。'],
     ['At the end of the lesson she collected the slips. Three wrong answers, each based on the same reasonable assumption, gave her the opening question for tomorrow.','下课时她收起纸条。三个错误答案都基于同一个合乎情理的假设，给了她明天开场时要问的问题。']
   ]),
-  edition('sensors','科技','When Two Sensors Agree','当两个传感器读数一致',[
+  edition('sensors','科技','When Two Sensors Agree','当两个传感器读数一致',
+    '两个温度计读数相同，为什么还会一起测错？线索藏在晒热的支架上。',[
     ['Engineers who install a second temperature sensor beside the first generally expect that a discrepancy between the readings will alert them to a malfunction before any damage occurs.','工程师在第一个温度传感器旁再装一个，通常是希望两个读数之间的差异能在损害发生前提醒他们设备出了故障。'],
     ['If both instruments are attached to a metal bracket that absorbs sunlight, however, their measurements may coincide remarkably closely even as they diverge from the temperature of the surrounding air.','然而，如果两台仪器都固定在吸收阳光的金属支架上，即使测量结果偏离周围的气温，两者的读数也可能相当吻合。'],
     ['An independent measurement therefore requires some investigation into the circumstances under which apparently unrelated instruments might be susceptible to precisely the same environmental influence.','因此，要获得独立的测量结果，就需要调查在什么情况下，看似互不相关的仪器可能恰好受到同一种环境因素的影响。']
   ]),
-  edition('letters','人文','The Other Side of a Letter','信纸的背面',[
+  edition('letters','人文','The Other Side of a Letter','信纸的背面',
+    '诗人的家书背面有张沾了油的购物单，让博物馆重新考虑怎样展出这封信。',[
     ['A museum displayed a letter from a poet to his sister. Visitors could read every line through the glass. One visitor wanted to see the back.','一家博物馆展出了一位诗人写给妹妹的信。游客隔着玻璃就能读到每一行字。有位游客却想看看背面。'],
     ['There, in a different hand, was a list of groceries. The sister had taken the letter to market. A drop of oil had blurred the final word.','背面有一张用另一种笔迹写下的购物清单。妹妹曾带着这封信去市场。最后一个词被一滴油弄模糊了。'],
     ['Today a small mirror stands behind the sheet. It gives the sister a place in the exhibition and leaves scholars with a puzzle about supper.','如今，信纸后面立着一面小镜子。妹妹在展览中也有了一席之地，学者们则多了一个关于晚饭的谜题。']

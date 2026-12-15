@@ -4,14 +4,14 @@
 
 笺读是一款面向英语学习者的中文阅读器，适用于 Android 手机和平板。出门前，先挑几篇感兴趣的英文文章保存到书架。通勤时断网也能逐段读原文、点词查义、收藏例句、写笔记。下次打开时，从上次读到的地方继续。
 
-> **版本说明**　本文介绍 `main` 分支。添加外刊、学习概览、组合筛选和横向翻页整段翻译需[从当前源码构建](#从源码构建)。下方下载链接、安装说明、校验值和截图对应已发布的 v0.2.0，发布附件保持原样。
+> **版本说明**　本文介绍 `main` 分支的 **0.3.0**（`versionCode` 3）。本次更新扩充了外刊来源，并在新旧文章卡片上直接显示简介和统一难度。体验当前版本请[从源码构建](#从源码构建)。下方下载链接、安装说明、校验值和截图对应已发布的 v0.2.0，发布附件保持原样。
 
 [下载 0.2.0 调试版 APK](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-debug.apk) · [版本说明](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) · [安装与升级](#安装与升级) · [下载源码包](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-source.zip) · [从源码构建](#从源码构建)
 
 | 你想读什么 | 从这里开始 |
 | --- | --- |
-| 最近发布的英文科普 | 在「发现」刷新 NASA 目录，按主题和难度选文。 |
-| 浏览器里看到的外刊 | 在「书架」点「添加外刊」粘贴链接，或直接分享 NASA、Our World in Data 公开文章给笺读。 |
+| 科技、经济、社会、教育与人文 | 在「发现」刷新六个在线目录，按来源、主题和难度选文。 |
+| 浏览器里看到的外刊 | 在「书架」点「添加外刊」粘贴链接，或将下列来源的公开文章分享给笺读。 |
 | 离线双语短文 | 在「发现」选择来源「笺读双语」，预览并保存自带整段译文的短文。 |
 | 自己的讲义或阅读材料 | 从书架导入 TXT、DOCX、PPTX 或文字型 PDF，按习惯调整字号、行距和翻页方式。 |
 | 一篇带讲解的短文 | 无需联网，打开「精选」中的 3 篇原创文章，结合语境注释和 6 道带中文解析的练习题自测。 |
@@ -52,9 +52,20 @@
 
 </details>
 
-## 把一篇 NASA 文章带到地铁上
+## 从六个在线目录选文
 
-1. **发现文章**　在「书架」点「添加外刊」→「从发现选文」，或直接打开「发现」。点标题右侧「刷新」，从 [NASA 官方 RSS](https://www.nasa.gov/feed/) 获取最近最多 40 条目录。刷新失败时，上一次的目录仍可用。仅选「笺读双语」时，刷新只重新读取本机选文。
+| 来源与官方订阅 | 可以读到什么 |
+| --- | --- |
+| [NASA](https://www.nasa.gov/feed/) | 航天任务、地球科学、天文与航空科普 |
+| [Our World in Data](https://ourworldindata.org/atom.xml) | 用数据解读经济、人口、健康和环境变化 |
+| [MIT News](https://news.mit.edu/rss/feed) | 科研发现、工程技术与校园故事 |
+| [JSTOR Daily](https://daily.jstor.org/feed/) | 历史、文学、文化与社会研究 |
+| [美国国会图书馆 · 文化](https://blogs.loc.gov/loc/feed/) | 馆藏中的文学、艺术与历史 |
+| [美国国会图书馆 · 教学](https://blogs.loc.gov/teachers/feed/) | 如何把地图、照片和历史文献用于课堂 |
+
+### 把文章带到地铁上
+
+1. **发现文章**　在「书架」点「添加外刊」→「从发现选文」，或直接打开「发现」。点右上角「刷新」获取六个在线目录，每个来源最多取 40 篇，交错展示。也可先选一个来源，只刷新这一份。刷新失败的来源保留旧目录，其他来源正常更新。仅选「笺读双语」时，刷新只重新读取本机选文。
 2. **自主选文**　默认选中「全部」。横向点选经济、社会、教育、科技、人文，再选文章来源和一至五星难度，还可以搜索标题或摘要。列表即时显示同时符合条件的文章。「全部」只清除分类，刷新保留所有筛选。点「预览」可看当前文章的摘要，预览不会请求正文网页。
 3. **下载全文**　点某篇文章的「下载全文」，也可以点「多选」，勾选后点「下载所选」。应用依次访问所选文章的网页，提取并保存正文。已知的相同链接会去重。某一篇失败不影响其余文章，可单独「重试」或「移除」。中断后重新打开应用，需手动重试。
 4. **离线精读**　看到「已下载 · 阅读」后就可以断网了。到「书架」→「下载」打开文章，点英文单词看中文词义，给例句加书签，把生词留到「生词本」复习。
@@ -63,9 +74,11 @@
 
 ### 如何读懂文章卡片？
 
-每张卡片显示这篇文章的中英文标题、分类、词数、预计阅读时间和难度。笺读双语自带中文标题，NASA 的中文标题由设备翻译并缓存。首次翻译需确认下载英中模型，未就绪时会显示提示。
+「发现」「书架」「历史」和继续阅读卡片直接展示简短介绍与难度。精选和笺读双语有逐篇编写的中文简介，在线文章优先使用原站摘要，旧版下载和链接导入的文章可从正文提取导语。目录仅有标题时，展示来源方向和可提取的标题关键词。在线文章的中文标题由设备翻译并缓存，首次使用需确认下载英中模型。
 
-NASA 分类根据标题和源站标签判断。词数取自目录所附正文或已保存全文，阅读时间按每分钟 100 个英文词向上取整。星级根据平均句长和长词占比估算，仅供选文参考。目录缺少正文时，卡片会提示下载后统计，全文保存后更新指标。
+**同一套标准适用于各来源的英文文章。** 一星简单、二星较易、三星适中、四星较难、五星有挑战。分数为平均每句英文词数加上 40 倍长词占比（长度至少 7 的词占全部英文词的比例）。分数达到 13、18、24、31 时依次升一星。星级只反映文本特征，供选文参考。
+
+分类结合标题、源站标签与来源判断。目录附有完整正文时直接按正文计算。只有摘要或标题时难度标注「预估」，不把摘要长度当作全文词数。旧版保存的片段也标注「预估」。下载后按本机正文重新计算，阅读时间按每分钟 100 词向上取整。
 
 ### 已经有文章链接了？
 
@@ -73,7 +86,7 @@ NASA 分类根据标题和源站标签判断。词数取自目录所附正文或
 
 ### 离线保存了什么？
 
-链接支持 NASA（`www.nasa.gov`、`science.nasa.gov`）和 Our World in Data（`ourworldindata.org`）可识别的 HTTPS 公开英文文章。Our World in Data 通过粘贴或分享添加，仅支持站点根目录下用短横线分词的文章地址，不收录图表、数据工具或栏目页。「下载全文」提取文章文字并按阅读设置重新排版。图片、视频和原网页布局不会保存，需要这些内容时请联网查看原文。
+以上六个来源都支持粘贴和分享可识别的 HTTPS 公开英文文章链接。NASA 支持 `www.nasa.gov` 和 `science.nasa.gov`，Our World in Data 和 JSTOR Daily 支持站点根目录下用短横线分词的文章地址，MIT News 支持年份下的文章，国会图书馆支持文化和教学博客中按年、月发布的文章。图表、数据工具或栏目页不适合导入。「下载全文」提取文章文字并按阅读设置重新排版。图片、视频和原网页布局不会保存，需要这些内容时请联网查看原文。
 
 网页结构变化可能导致提取不全。内容太短、响应截断、响应超过 4 MiB 或正文超过 65 万字符时，下载可能失败。遇到缺段或下载失败，请打开原文核对。
 
@@ -186,7 +199,7 @@ aapt dump badging app/build/outputs/apk/debug/app-debug.apk
 aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```
 
-源码包不含签名密钥。其他机器会使用各自的调试密钥，生成的文件摘要可能与发布附件不同，签名不同时也无法直接覆盖安装。要按固定清单打包当前源码，可用 Python 3.10 或更新版本运行 `python tools/package-source-020.py dist/JianDu-main-source.zip`。目标已存在时会停止，以免覆盖旧文件。
+源码包不含签名密钥。其他机器会使用各自的调试密钥，生成的文件摘要可能与发布附件不同，签名不同时也无法直接覆盖安装。要按固定清单打包当前源码，可用 Python 3.10 或更新版本运行 `python tools/package-source-030.py dist/JianDu-main-source.zip`。目标已存在时会停止，以免覆盖旧文件。
 
 ## 已做的验证与复测方法
 
@@ -197,8 +210,8 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 | 横向整段翻译 | 在 320×568 视口核对跨页的 ① 和 ②、点选与取消、下滑和横滑。模拟模型通道验证下载确认、长段分片、切段和延迟响应。 |
 | 阅读交互 | Chrome 模拟了 390×844、844×390、320×640 和 1100×810 四种视口。点词、中文词性、字号、翻页、立即返回、重载续读、书签、笔记、生词复习、答题和搜索测试通过。 |
 | 文档导入 | TXT、GBK、DOCX、PPTX、文字 PDF、扫描件提示、重新加载和移除测试通过。 |
-| 发现与离线阅读 | 验证分类、来源、难度交集、保留条件刷新、搜索、逐篇预览和下载、多选、失败重试、链接确认、去重、中断恢复与旧文补全。回放 NASA 目录和两篇正文、Our World in Data 一篇正文，离线重载核对到末句。 |
-| Java 网络客户端 | JDK 17 下验证了地址、响应类型、大小与超时限制，实测 NASA 订阅源和两站共三篇文章的 HTTPS 请求。 |
+| 发现与离线阅读 | 验证分类、来源、难度交集、保留条件刷新、搜索、逐篇预览和下载、多选、失败重试、链接确认、去重、中断恢复与旧文补全。回放六个来源的目录与文章样本，测试部分来源刷新失败、旧缓存、下载前后评级、窄屏与离线重载。 |
+| Java 网络客户端 | JDK 17 下验证了地址、响应类型、大小与超时限制，实测六个在线目录和七篇文章的 HTTPS 请求。 |
 | 尚待设备确认 | Android 系统分享、文件选择器、实际 WebView 手势、设备联网、模型下载与翻译质量、安装和升级。 |
 
 复测网页功能需另装 Node.js、pnpm 和 Chrome，本次使用 Node.js 24 和 pnpm 11.28.5。若 Chrome 未安装在 Windows 的默认位置，将环境变量 `CHROME` 设为浏览器可执行文件的完整路径。在解压后的项目根目录运行
@@ -208,9 +221,9 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
-这会依次执行 `tests/study.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs` 和 `tests/bilingual.cjs`。截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站。外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照。没有相应样本时会跳过该组回放。
+这会依次执行 `tests/study.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs`、`tests/sources.cjs` 和 `tests/bilingual.cjs`。截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站。外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照。没有相应样本时会跳过该组回放。
 
-Java 客户端可用 JDK 17 独立复测。以下命令只运行离线测试，手动在第二条命令末尾追加 `--live` 才会请求 NASA 目录、两篇 NASA 文章和一篇 Our World in Data 文章。
+Java 客户端可用 JDK 17 独立复测。以下命令只运行离线测试，手动在第二条命令末尾追加 `--live` 才会请求六个在线目录、两篇 NASA 文章和其他来源各一篇文章。
 
 ```sh
 javac -encoding UTF-8 -d build/client-test app/src/main/java/cn/jiandu/reader/NasaClient.java tests/NasaClientTest.java
@@ -219,7 +232,7 @@ java -cp build/client-test cn.jiandu.reader.NasaClientTest
 
 ## 内容与第三方许可
 
-三篇精选文章及练习、五篇笺读双语短文均为原创练习材料。外刊来自 NASA 和 Our World in Data，使用时请保留出处并遵循源站的使用条款。设备英中翻译使用 Google ML Kit Translation 17.0.3。离线词库基于 ECDICT，经 npm 包 `ecdict` 0.0.4 取材并筛选。
+三篇精选文章及练习、五篇笺读双语短文均为原创练习材料。外刊来自 NASA、Our World in Data、MIT News、JSTOR Daily 及美国国会图书馆的文化和教学博客，使用时请保留出处并遵循源站的使用条款。设备英中翻译使用 Google ML Kit Translation 17.0.3。离线词库基于 ECDICT，经 npm 包 `ecdict` 0.0.4 取材并筛选。
 
 | 组件 | 许可 | 源码中的许可文件 |
 | --- | --- | --- |

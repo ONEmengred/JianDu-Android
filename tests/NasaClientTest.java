@@ -4,12 +4,20 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Run with the JDK, independently of Android. Only --live contacts the two publishers. */
+/** Run with the JDK, independently of Android. Only --live contacts the publishers. */
 public final class NasaClientTest {
     private static final String ARTICLE = "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/basic-object-motion/";
     private static final String SCIENCE = "https://science.nasa.gov/image-article/apod-2026-december-13-geminid-meteors-over-magic-telescopes/";
 
     private static final String OWID = "https://ourworldindata.org/how-much-development-aid-is-spent-on-climate-change";
+    private static final String[][] SOURCES = {
+        {"nasa", "https://www.nasa.gov/feed/", ARTICLE, "does not rotate."},
+        {"owid", "https://ourworldindata.org/atom.xml", OWID, "article-block__text"},
+        {"mit", "https://news.mit.edu/rss/feed", "https://news.mit.edu/2026/from-earth-new-view-of-universe-1211", "news-article--content--body"},
+        {"jstor", "https://daily.jstor.org/feed/", "https://daily.jstor.org/six-short-stories-for-a-complicated-christmas/", "entry-content"},
+        {"loc", "https://blogs.loc.gov/loc/feed/", "https://blogs.loc.gov/loc/2026/12/what-shades-of-blue-is-ulysses/", "entry-content"},
+        {"teachers", "https://blogs.loc.gov/teachers/feed/", "https://blogs.loc.gov/teachers/2026/11/biomimicry-engineering-designs-inspired-by-nature/", "entry-content"}
+    };
     private static void check(boolean value, String subject) {
         if (!value) throw new AssertionError(subject);
     }
@@ -32,7 +40,17 @@ public final class NasaClientTest {
         check(!NasaClient.allowed(ARTICLE, true), "Only the configured feed is allowed");
         check(NasaClient.allowed(ARTICLE, false) && NasaClient.allowed(SCIENCE, false), "NASA article links");
         check(NasaClient.allowed(OWID, false) && NasaClient.allowed(OWID + "/", false) && !NasaClient.allowed(OWID, true), "OWID articles");
+        check(NasaClient.FEED.equals(NasaClient.feedUrl(null)), "Original default feed");
+        check(NasaClient.feedUrl("unknown") == null && NasaClient.feedUrl(ARTICLE) == null, "Unknown feed");
+        for (String[] source : SOURCES) {
+            check(source[1].equals(NasaClient.feedUrl(source[0])), "Feed ID " + source[0]);
+            check(NasaClient.allowed(source[1], true) && !NasaClient.allowed(source[1], false), "Feed " + source[0]);
+            check(NasaClient.allowed(source[2], false) && !NasaClient.allowed(source[2], true), "Article " + source[0]);
+        }
+        check(NasaClient.validType("application/atom+xml; charset=utf-8", true), "Atom type");
         for (String invalid : new String[]{null, "", "http://www.nasa.gov/story/", "https://example.org/story/",
+                "https://news.mit.edu/topic/mathematics", "https://daily.jstor.org/tag/music/",
+                "https://blogs.loc.gov/loc/2026/12/", "https://blogs.loc.gov/other/2026/12/post/",
                 "https://ourworldindata.org/", "https://ourworldindata.org/atom.xml", "https://ourworldindata.org/grapher/data-series",
                 "https://www.nasa.gov/", "https://www.nasa.gov/search/", "https://www.nasa.gov/wp-content/file.txt"}) {
             check(!NasaClient.allowed(invalid, false), "Not an article link: " + invalid);
@@ -47,10 +65,18 @@ public final class NasaClientTest {
         expectFailure(new byte[10], System.nanoTime()-1);
         System.out.println("PASS Java feed and article destinations, media types, size limit and deadline");
         if (args.length == 1 && "--live".equals(args[0])) {
-            fetch(NasaClient.FEED, true, "<item>");
-            fetch(ARTICLE, false, "does not rotate.");
+            int failures = 0;
+            for (String[] source : SOURCES) {
+                try {
+                    fetch(source[1], true, source[0].equals("owid") ? "<entry" : "<item");
+                    fetch(source[2], false, source[3]);
+                } catch (IOException e) {
+                    System.err.println(source[0] + ": " + e);
+                    failures++;
+                }
+            }
             fetch(SCIENCE, false, "Geminid Meteors over MAGIC Telescopes");
-            fetch(OWID, false, "article-block__text");
+            check(failures == 0, failures + " publisher requests failed");
         }
     }
 }

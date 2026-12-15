@@ -67,7 +67,7 @@ public final class ReaderActivity extends Activity {
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
         try {
-            String address = feed ? NasaClient.FEED : uri.getQueryParameter("url");
+            String address = feed ? NasaClient.feedUrl(uri.getQueryParameter("source")) : uri.getQueryParameter("url");
             if (!NasaClient.allowed(address, feed)) return unavailable();
             NasaClient.Result result = NasaClient.get(address, feed);
             headers.put("X-Article-URL", result.url);
@@ -106,7 +106,7 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.3");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
@@ -128,10 +128,7 @@ public final class ReaderActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (HOME.equals(uri.toString())) return false;
-                String host = uri.getHost();
-                if (request.isForMainFrame() && "https".equals(uri.getScheme()) && host != null &&
-                        (host.equals("nasa.gov") || host.endsWith(".nasa.gov") || host.equals("ourworldindata.org"))
-                        && uri.getUserInfo() == null) {
+                if (request.isForMainFrame() && NasaClient.allowed(uri.toString(), false)) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
                     } catch (ActivityNotFoundException ignored) { message("没有可用于打开原文的浏览器"); }

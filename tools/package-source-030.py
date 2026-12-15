@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a 0.2.0 source archive from a fixed list of project files."""
+"""Create a 0.3.0 source archive from a fixed list of project files."""
 import argparse
 import io
 from pathlib import Path
@@ -24,11 +24,11 @@ FILES = (
     'web/vendor/LICENSE-fflate.txt', 'web/vendor/LICENSE-pdfjs-dist.txt',
     'web/vendor/pdf.js', 'web/vendor/worker.js', 'web/vendor/zip.js',
     'tests/fixtures.py', 'tests/imports.cjs', 'tests/reader.cjs', 'tests/discovery.cjs',
-    'tests/study.cjs', 'tests/bilingual.cjs',
+    'tests/study.cjs', 'tests/bilingual.cjs', 'tests/sources.cjs',
     'tests/NasaClientTest.java', 'tests/imports/gbk.txt', 'tests/imports/sample.txt',
     'tests/imports/sample.docx', 'tests/imports/sample.pptx', 'tests/imports/sample.pdf',
     'tests/imports/scan.pdf', 'tools/dictionary.py', 'tools/vendor.cjs',
-    'tools/package-source-020.py',
+    'tools/package-source-030.py',
 )
 
 

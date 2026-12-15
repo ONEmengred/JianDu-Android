@@ -2,6 +2,7 @@
 window.stories = [
   {
     id:'river', kind:'精选', topic:'城市与生态', art:'river', title:'A River Needs Room', zh:'给河流留一点转弯的余地',
+    intro:'河道拉直后，下游反而更易被淹。谁来为沿河农田蓄洪买单？',
     text:`For most of the past century, the measure of a successful river was how quickly it could leave town. Engineers straightened bends, lined banks with concrete and turned winding streams into efficient drains. From a bridge on a clear afternoon, the arrangement looked reassuring. The water was exactly where the map said it ought to be.
 
 Then came a curious complaint from towns further downstream. Even where rainfall had barely changed, the river seemed to arrive in a greater hurry. A bend that had once taken the water half a day to negotiate now took an hour. When several tributaries delivered their loads at the same moment, a modest storm could produce an extraordinary flood.
@@ -20,6 +21,7 @@ One useful response is to record the small events as carefully as the spectacula
   },
   {
     id:'stars', kind:'精选', topic:'科学与观察', art:'stars', title:'The Value of a Blurry Sky', zh:'模糊的星空，也有研究价值',
+    intro:'一张带划痕的百年星空底片，如何帮天文学家追溯恒星的亮度变化？',
     text:`The most useful photograph in an observatory may be one that nobody would put on a wall. The stars are pale, the corners are dark and a scratch runs through the middle. Its chief distinction is that it was taken on a particular night a hundred years ago.
 
 Consider a star that suddenly grows bright this week. A modern telescope can measure the change in exquisite detail. What it cannot do is turn back the clock. Was there a smaller outburst decades earlier? Did the star fade gradually before it brightened? An old glass plate, provided it covers the right patch of sky, may supply the missing evidence.
@@ -36,6 +38,7 @@ A sensible archive therefore keeps a record of its own imperfections. It tells l
   },
   {
     id:'paper',kind:'精选', topic:'教育与认知', art:'paper', title:'In Praise of a Slow Note', zh:'为什么慢一点记笔记',
+    intro:'同听一场讲座，为什么只画了箭头和水壶的人反而讲得更清楚？',
     text:`A student leaves a lecture with a near-perfect record of every sentence. Her friend has filled half a page with crooked arrows, three questions and a drawing of a kettle. Asked over lunch to explain the lecture, the friend gives the clearer account. What was she doing while the other student was busy keeping up?
 
 One possibility is that the friend was making decisions. Each time the lecturer introduced an example, she had to decide which claim it supported. The kettle earned its place because it reminded her of a point about energy. The arrows showed how that point was connected to an earlier argument.
