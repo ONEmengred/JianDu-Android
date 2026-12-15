@@ -89,6 +89,24 @@ function store(raw=null){
   console.log('PASS calendar streak across DST dates, timestamp zero and timeout boundary');
 }
 {
+  const storage=store(),study=create(storage);
+  const date=days=>+new Date(2026,2,10-days,12);
+  for(const days of [30,29,7,6,1,0,-1]){
+    const now=date(days);
+    study.observe('repeat',[[0,days+2]],true,now);
+    study.observe('repeat',[[0,days+2]],true,now+1000);
+    study.pause(now+2000);
+  }
+  const restored=create(storage),today=date(0);
+  assert.deepEqual(restored.summary(today),{ms:2000,words:2,completed:1,streak:2});
+  assert.deepEqual(restored.summary(today,7),{ms:6000,words:13,completed:3,streak:2});
+  assert.deepEqual(restored.summary(today,30),{ms:10000,words:53,completed:5,streak:2});
+  assert.deepEqual(restored.summary(today,Infinity),restored.summary(today));
+  assert.deepEqual(restored.summary(date(31),30),empty);
+  assert.deepEqual(restored.summary(date(-3),7),{ms:6000,words:6,completed:3,streak:0});
+  console.log('PASS inclusive 7/30 local dates, missing days, per-day deduplication, no future records, independent streak');
+}
+{
   const fail=()=>{throw Error('Storage unavailable')};
   for(const storage of [null,store('{'),store('null'),store('[]'),{getItem:fail,setItem:fail},{getItem:()=>null,setItem:fail}]){
     const study=create(storage);

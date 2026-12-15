@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
   const KEY='jd.study', MAX_GAP=15000;
+  const periods=Object.freeze([1,7,30]);
   // Consecutive local calendar dates are one apart even across a DST transition.
   function dayNumber(now){
     const d=new Date(now);
@@ -73,21 +74,26 @@
       last=null;
       save();
     }
-    function summary(now=Date.now()){
-      const n=dayNumber(now),today=days[n];
-      let words=0,completed=0,streak=0;
-      if(today)for(const doc of Object.values(today.docs)){
-        for(const [start,end] of doc.ranges)words+=end-start;
-        if(doc.done)completed++;
+    function summary(now=Date.now(),period=1){
+      const n=dayNumber(now),count=periods.includes(period)?period:1;
+      let ms=0,words=0,completed=0,streak=0;
+      // Sum daily records, including today. Ordinals avoid 23/25-hour DST days.
+      for(let i=n;i>n-count;i--){
+        const row=days[i];if(!row)continue;
+        ms+=row.ms;
+        for(const doc of Object.values(row.docs)){
+          for(const [start,end] of doc.ranges)words+=end-start;
+          if(doc.done)completed++;
+        }
       }
       // Today's streak is still open until the next midnight.
-      for(let i=today?n:n-1;days[i];i--)streak++;
-      return {ms:today?.ms||0,words,completed,streak};
+      for(let i=days[n]?n:n-1;days[i];i--)streak++;
+      return {ms,words,completed,streak};
     }
     return {observe,pause,summary};
   }
 
-  const api={create};
+  const api={create,periods};
   if(typeof window!=='undefined')window.JDStudy=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

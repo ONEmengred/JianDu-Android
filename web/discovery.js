@@ -2,21 +2,21 @@
 // Catalog rows contain metadata only. Saving an article always needs an explicit action.
 function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,findDocument,putDocument,documentInfo,difficulty,levelNames,goDiscover,refreshShelf}) {
   const topics=['全部','经济','社会','教育','科技','人文'];
-  const local=new Map(editions.map(d=>[d.url,d]));
+  const local=url=>editions.find(d=>d.url===url);
   function localCatalog(){
     return editions.map(({url,title,zh,intro,topic,source,text})=>({
       url,title,zh,intro,topic,source,summary:text.split('\n')[0],...Nasa.metrics(text)
     }));
   }
   const cached=read('catalog',{});
-  const supported=url=>!!url&&(local.has(url)||Nasa.permalink(url)===url);
+  const supported=url=>!!url&&(!!local(url)||Nasa.permalink(url)===url);
   let remote=Array.isArray(cached.rows)?cached.rows.filter(r=>r?.url&&Nasa.permalink(r.url)===r.url).map(r=>({
     ...r,...Nasa.catalogStats(r),source:Nasa.source(r.url),topic:r.topic||Nasa.category(r.title,Nasa.source(r.url))
   })):[];
   // Older releases had one timestamp for the NASA feed.
   const updated=cached.updated||{NASA:cached.fetched};
   const failuresBySource=new Set();
-  const bundled=localCatalog();
+  let bundled=localCatalog();
   let refreshing=false,keyword='',picking=false;
   let topic='全部',publisher='',level='',titleState='',translating=false;
   const selected=new Set(),tasks=new Map(),queue=[];
@@ -32,7 +32,8 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     const d=findDocument(row.url);
     if(!d?.full)return row;
     const info=documentInfo(d);
-    return {...row,...info,intro:row.intro||row.summary||info.intro,zh:row.zh||d.zh,topic:row.topic||d.topic};
+    const zh=row.zh||(row.title===d.title?d.zh:'');
+    return {...row,...info,intro:row.intro||row.summary||info.intro,zh,topic:row.topic||d.topic};
   }
   function rowFor(url){
     return withDocument(remote.find(r=>r.url===url)||bundled.find(r=>r.url===url)||tasks.get(url)?.row||
@@ -52,9 +53,11 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   function card(row){
     const {url,title,zh}=row,d=findDocument(url),task=tasks.get(url);
     const selectable=picking&&!d?.full&&(!task||task.error),on=selected.has(url);
-    const subtitle=zh||(translating?'正在翻译标题…':'');
-    const body=`<span class="label">${esc(row.source)}${row.date?' · '+date(row.date):''}</span><span class="title" lang="en">${esc(title)}</span>${subtitle?`<span class="desc">${esc(subtitle)}</span>`:''}<span class="intro clamp">${esc(Nasa.introduction(row))}</span>${details(row)}`;
-    return `<article class="discoverCard${on?' chosen':''}">${btn(selectable?'discoverSelect':'discoverPreview',body,'discoverText',url)}<div class="row">${btn('discoverPreview','预览','link grow',url)}${selectable?`<button type="button" data-do="discoverSelect" data-v="${esc(url)}" class="secondary" aria-pressed="${on}">${on?icon('check')+'已选':'选择'}</button>`:controls(row)}</div></article>`;
+    const subtitle=zh||(translating?'正在翻译标题…':Translation.available()?'中文标题待翻译':'中文标题需在应用内翻译');
+    const body=`<span class="title" lang="en">${esc(title)}</span><span class="desc${zh?'':' muted'}">${esc(subtitle)}</span><span class="intro clamp">${esc(Nasa.introduction(row))}</span>${details(row)}`;
+    const byline=`<span class="label grow">${esc(row.source)}${row.date?`<small>${date(row.date)}</small>`:''}</span>`;
+    const saveAction=selectable?`<button type="button" data-do="discoverSelect" data-v="${esc(url)}" class="secondary" aria-pressed="${on}">${on?icon('check')+'已选':'选择'}</button>`:controls(row);
+    return `<article class="discoverCard${on?' chosen':''}">${btn(selectable?'discoverSelect':'discoverPreview',body,'discoverText',url)}<div class="row">${byline}${btn('discoverPreview','预览','link',url)}${saveAction}</div></article>`;
   }
   function results(){
     const q=keyword.trim().toLowerCase();
@@ -107,6 +110,11 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
         const zh=await Translation.translate(row.title,download);
         if(batch!==remote)break;
         row.zh=zh;download=false;titleState='';
+        // Publish each title as it arrives, even when a later request is slow.
+        const subtitle=$(`.discoverText[data-v="${CSS.escape(row.url)}"] .desc`);
+        if(subtitle){subtitle.textContent=zh;subtitle.classList.remove('muted')}
+        else if(keyword.trim()&&zh.toLowerCase().includes(keyword.trim().toLowerCase()))update();
+        $('.modelHint')?.remove();
       }
     }catch(e){titleState=e.message==='model'?'首次翻译标题需联网下载英中模型。':'设备翻译未完成，请检查网络后重试。'}
     finally{
@@ -117,7 +125,10 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   window.addEventListener('translationready',()=>translateTitles());
   async function refresh(){
     if(refreshing)return;
-    if(publisher==='笺读双语')return toast('已刷新笺读双语选文');
+    if(!publisher||publisher==='笺读双语')bundled=localCatalog();
+    if(publisher==='笺读双语'){
+      update();return toast('已刷新笺读双语选文');
+    }
     const targets=Nasa.sources.filter(s=>!publisher||s.name===publisher);
     refreshing=true;update();
     try{
@@ -139,12 +150,12 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
       for(let i=0;i<Math.max(...groups.map(g=>g.length));i++){
         for(const group of groups)if(group[i])remote.push(group[i]);
       }
-      for(const url of selected)if(!local.has(url)&&!remote.some(r=>r.url===url))selected.delete(url);
+      for(const url of selected)if(!local(url)&&!remote.some(r=>r.url===url))selected.delete(url);
       cache();
     }finally{refreshing=false;update();translateTitles()}
   }
   function preview(url,shared=false){
-    const row=rowFor(url),d=findDocument(url),offline=local.has(url);
+    const row=rowFor(url),d=findDocument(url),offline=!!local(url);
     const note=d?.full?'这篇文章已保存，可离线阅读。':d?'旧版保存的内容可能不完整。补全后保留原有学习记录。':offline?'笺读原创双语短文，可直接保存到书架。':'确认下载后才会访问文章页面，提取正文并保存到本机。';
     show('discoverPreview',head(shared?'确认文章链接':'文章预览')+`<div class="label">${esc(row.source||Nasa.source(url))}${row.date?' · '+date(row.date):''}</div>${row.title!==url?`<h3 class="previewTitle">${esc(row.title)}</h3>`:''}${row.zh?`<p>${esc(row.zh)}</p>`:''}${row.topic?`<div class="previewStats">${details(row)}</div>`:''}${row.summary?`<p class="sheetText">${esc(row.summary)}</p>`:''}${offline?'':`<p class="meta">${esc(url)}</p>`}<p class="sheetText">${note}</p>`+controls(row,true)+(offline?'':btn('source','用浏览器打开原文 '+icon('open'),'link wide',url)));
   }
@@ -173,7 +184,8 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
       task.active=true;update();
       try{
         if(!findDocument(url)?.full){
-          const article=local.has(url)?{...local.get(url),...Nasa.metrics(local.get(url).text),kind:'下载',art:'paper',full:true}:await Nasa.loadArticle(url);
+          const edition=local(url);
+          const article=edition?{...edition,...Nasa.metrics(edition.text),kind:'下载',art:'paper',full:true}:await Nasa.loadArticle(url);
           if(!article.intro)article.intro=Nasa.introduction({...article,summary:task.row.summary});
           if(!article.date)article.date=task.row.date||0;
           if(task.row.topic)article.topic=task.row.topic;

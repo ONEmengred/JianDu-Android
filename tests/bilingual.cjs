@@ -28,6 +28,14 @@ async function run(){
    await advance(300);
  };
  const down=()=>swipe(4,146);
+ const trace=async(points,second=false,cancel=false)=>{
+   for(const [i,[x,y]] of points.entries()){
+     const touchPoints=[{x,y,id:1}];if(second)touchPoints.push({x:x+40,y,id:2});
+     await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints});
+   }
+   await cdp.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+   await settle();await advance(300);
+ };
  const marker=p=>action('paragraph',p);
  const choose=async p=>{
    await page.waitForSelector('.pages .paraNumber');
@@ -51,6 +59,10 @@ async function run(){
    await page.addInitScript(()=>{window.testNow=+new Date(2026,6,20,10);Date.now=()=>window.testNow});
    await page.goto(pathToFileURL(path.resolve('web/index.html')).href);await page.waitForSelector('.hero');
    assert.deepEqual(await stats(),['0 秒','0','0']);assert.match(await page.innerText('#overview'),/连续学习 0 天.*待复习 0 个/s);
+   const periods=page.locator('.studyHead button');
+   assert.deepEqual(await periods.allTextContents(),['今天','近7天','近30天']);
+   const picked=()=>page.locator('.studyHead [aria-pressed=true]').textContent();
+   assert.equal(await picked(),'今天');
    await click('read','river');await settle();const initial=await visible();assert.ok(initial.length>0);
    assert.equal(await marker(0).isVisible(),false);assert.equal((await summary()).words,initial.length);
    await advance(4000);await page.evaluate(()=>jianduSave());await advance(8000);await page.evaluate(()=>jianduResume());
@@ -75,14 +87,27 @@ async function run(){
    const due=await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.words'))[0].due);
    await advance(due-await page.evaluate(()=>Date.now()));await page.evaluate(()=>jianduResume());
    assert.deepEqual(await stats(),['0 秒','0','0']);assert.match(await page.innerText('#overview'),/连续学习 1 天.*待复习 1 个/s);
-   await click('read','river');await click('back');assert.equal((await summary()).completed,0);
-   assert.match(await page.innerText('#overview'),/连续学习 2 天/);await screen('study-after-reading');
-   console.log('PASS 13s foreground, pause and dialog exclusion, visible positions, jumps, review, completion, restart and rollover');
+   const yesterdayWords=new Set([...viewed,...end]).size;
+   await click('studyPeriod','7');assert.equal(await picked(),'近7天');
+   assert.deepEqual(await stats(),['13 秒',String(yesterdayWords),'1']);
+   await click('read','river');await settle();const todayWords=(await visible()).length;await advance(2000);
+   await click('back');assert.equal((await summary()).completed,0);
+   assert.equal(await picked(),'近7天');assert.deepEqual(await stats(),['15 秒',String(yesterdayWords+todayWords),'1']);
+   assert.match(await page.innerText('#overview'),/连续学习 2 天.*待复习 1 个/s);await screen('study-after-reading');
+   await advance(6*86400000);await page.evaluate(()=>jianduResume());
+   assert.deepEqual(await stats(),['2 秒',String(todayWords),'0']);
+   await click('studyPeriod','30');assert.equal(await picked(),'近30天');
+   assert.deepEqual(await stats(),['15 秒',String(yesterdayWords+todayWords),'1']);
+   assert.match(await page.innerText('#overview'),/连续学习 0 天.*待复习 1 个/s);
+   await click('studyPeriod','1');assert.deepEqual(await stats(),['0 秒','0','0']);
+   await page.setViewportSize({width:320,height:568});await settle();
+   assert.ok(await page.locator('.studyHead').evaluate(h=>h.scrollWidth<=h.clientWidth&&h.clientHeight<=45));
+   console.log('PASS foreground time, pause and dialog exclusion, visible positions, review, completion, restart, rollover, 7/30-day totals and 320px controls');
 
    const stories=await page.evaluate(()=>window.stories.map(s=>({en:s.text.split(/\n+/),zh:storyTranslations[s.id]})));
    for(const d of stories){assert.equal(d.en.length,d.zh.length);assert.ok(d.zh.every(z=>/[\u4e00-\u9fff]/.test(z)))}
    await click('read','river');await click('contents');await click('toAnchor','-1');
-   await page.setViewportSize({width:320,height:568});await settle();await mode('page');
+   await mode('page');
    const first=stories[0];assert.equal(await page.locator('.paraNumber').count(),first.en.length);
    assert.equal(await marker(0).getAttribute('data-number'),'①');assert.equal(await marker(1).getAttribute('data-number'),'②');
    assert.deepEqual(await page.locator('#flow p[data-p]').allTextContents(),first.en);
@@ -93,19 +118,37 @@ async function run(){
    await marker(0).click();assert.equal(await marker(0).getAttribute('aria-pressed'),'false');
    await down();assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
    await choose(0);await screen('paragraph-selected');await swipe(0,-140);await swipe(90,90);await swipe(0,33);
+   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 下滑翻译');
+   await trace([[150,200],[90,200],[100,300],[140,360]]); // horizontal, then down
+   await trace([[150,200],[150,325],[150,270]]); // release after retracting
+   await trace([[150,200],[150,275],[150,330]],true);
+   await trace([[150,200],[150,330]],false,true);
    assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
    await down();await verifyPair(0,first.en[0],first.zh[0]);assert.equal(await pos(),start);
    assert.match(await page.textContent('.translationText'),/一分不差。$/);await screen('paragraph-translated');await click('close');
    await swipe(-215,7);assert.notEqual(await pos(),start);assert.equal(await page.isHidden('#sheet'),true);
    assert.equal(await marker(0).getAttribute('aria-pressed'),'true');await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
+   const continuation=await pos(),label=await action('paragraphStatus',0).boundingBox();
+   const x=label.x+label.width/2,y=label.y+label.height/2;
+   await trace([[x,y],[x,y+120]]);await trace([[x,y],[x+80,y]]);
+   assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),continuation);
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
+   await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
+   await action('paragraphStatus',0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="false"]');
+   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 接上页');
+   await down();assert.equal(await page.isHidden('#sheet'),true);
+   await action('paragraphStatus',0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="true"]');
+   await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
    assert.ok((await summary()).words>=beforeTurn.words);
    assert.ok((await summary()).words>=new Set([...visibleFirst,...await visible()]).size,'visible words from both columns must be counted');
    await choose(1);assert.equal(await marker(0).getAttribute('aria-pressed'),'false');await down();await verifyPair(1,first.en[1],first.zh[1]);
    assert.match(await page.textContent('.translationText'),/大洪水。$/);await click('close');
    await marker(1).tap();await down();assert.equal(await page.isHidden('#sheet'),true);
-   await swipe(215,3);assert.equal(await pos(),start);await choose(0);await mode('scroll');assert.equal(await marker(0).isVisible(),false);
+   await choose(1);await swipe(215,3);assert.equal(await pos(),start);
+   assert.equal(await marker(1).getAttribute('aria-pressed'),'false');await down();assert.equal(await page.isHidden('#sheet'),true);
+   await choose(0);await mode('scroll');assert.equal(await marker(0).isVisible(),false);
    await down();assert.equal(await page.isHidden('#sheet'),true);await click('back');
-   console.log('PASS ①/② selection, full text across page turns, unselected, up, diagonal, short and horizontal swipes, scroll mode');
+   console.log('PASS ①/②, full text and direct selection on continuation pages, clearing, tap, reversal, turn, multitouch, cancel and scroll mode');
 
    await page.setViewportSize({width:390,height:844});await click('tab','discover','#nav');
    await click('discoverDownload','edition:bench');await page.locator('.discoverCard [data-do=read]').waitFor();

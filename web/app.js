@@ -31,15 +31,20 @@ function transact(mode,run){return new Promise((resolve,reject)=>{
 const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),history=read('history',{}),marks=read('marks',[]),words=read('words',[]),scores=read('scores',{});
 let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
 const study=JDStudy.create();
+let studyPeriod=1;
 let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0;
 const dueCount=now=>words.filter(w=>w.due<=now).length;
 function overview(){
-  const now=Date.now(),s=study.summary(now),minutes=Math.floor(s.ms/60000);
+  const periods=JDStudy.periods.map(n=>`<button type="button" data-do="studyPeriod" data-v="${n}" aria-pressed="${n===studyPeriod}">${n===1?'今天':`近${n}天`}</button>`).join('');
+  return `<div class="row studyHead"><h2>学习概览</h2><div class="segment" role="group" aria-label="统计周期">${periods}</div></div><div id="studySummary">${studySummary()}</div>`;
+}
+function studySummary(){
+  const now=Date.now(),s=study.summary(now,studyPeriod),minutes=Math.floor(s.ms/60000);
   const stat=(value,label)=>`<div><strong>${value}</strong><small>${label}</small></div>`;
-  return `<div class="row"><h2 class="grow">学习概览</h2><span class="meta">今天 · ${fmt(now)}</span></div><div class="studyStats">${stat(minutes?minutes+' 分':Math.floor(s.ms/1000)+' 秒','阅读时长')}${stat(s.words,'阅读词数')}${stat(s.completed,'完成篇数')}</div><div class="row studyBottom"><span class="grow">连续学习 ${s.streak} 天</span>${btn('tab',`待复习 ${dueCount(now)} 个 `+icon('arrow'),'link','words')}</div>`;
+  return `<div class="studyStats">${stat(minutes?minutes+' 分':Math.floor(s.ms/1000)+' 秒','阅读时长')}${stat(s.words,'阅读词数')}${stat(s.completed,'完成篇数')}</div><div class="row studyBottom"><span class="grow">连续学习 ${s.streak} 天</span>${btn('tab',`待复习 ${dueCount(now)} 个 `+icon('arrow'),'link','words')}</div>`;
 }
 function refreshOverview(){
-  const box=$('#overview');if(!current&&box&&!document.hidden&&!paused)box.innerHTML=overview();
+  const box=$('#studySummary');if(!current&&box&&!document.hidden&&!paused)box.innerHTML=studySummary();
 }
 // English words have stable ordinals even when the shared text anchors include non-English spans.
 function visibleWords(){
@@ -92,7 +97,7 @@ function lengthInfo(d){
 }
 function metadata(d){return [esc(d.topic),lengthInfo(d)].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
-function hide(){lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(current)scheduleStudy()}
+function hide(){const translated=modal==='translation';lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(translated&&current)syncParagraph();if(current)scheduleStudy()}
 function show(name,content){if(current)study.pause(Date.now());modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
 function blank(symbol,title,description,action=''){return `<div class="blank">${icon(symbol)}<h3>${title}</h3><p>${description}</p>${action}</div>`}
 const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
@@ -162,12 +167,32 @@ function clearParagraph(){
   if(!chosen)return;
   chosen.button.setAttribute('aria-pressed','false');chosen.button.parentElement?.classList.remove('chosenParagraph');chosen=null;
 }
-function chooseParagraph(p,button){
-  if(!current||!isPaged()||!paragraphs[p])return;
+function syncParagraph(){
+  const label=$('#readingLabel');
+  label.textContent=current.topic;
+  if(!isPaged())return;
+  const t=track.getBoundingClientRect();
+  const visible=el=>Array.from(el.getClientRects()).some(r=>r.right>t.left&&r.left<t.right&&r.top<t.bottom&&r.bottom>t.top);
+  // A paragraph can have one rectangle per column. Keep an open translation
+  // alive during reflow, then recheck its selection when the sheet closes.
+  if(chosen&&modal!=='translation'&&!visible(chosen.button.parentElement))clearParagraph();
+  if(chosen){
+    label.innerHTML=btn('paragraphStatus',`第 ${chosen.p+1} 段 · 下滑翻译`,'link',chosen.p,`取消选择第 ${chosen.p+1} 段`);
+  }else if(pageNo>0){
+    const paragraph=wordIndex[anchor()]?.closest('p[data-p]'),marker=paragraph?.querySelector('.paraNumber');
+    if(marker&&visible(paragraph)&&!visible(marker)){
+      label.innerHTML=btn('paragraphStatus',`第 ${+marker.dataset.v+1} 段 · 接上页`,'link',marker.dataset.v,'选择上页延续的段落，下滑查看译文');
+    }
+  }
+}
+function chooseParagraph(control){
+  const p=+control.dataset.v;
+  const button=control.dataset.do==='paragraph'?control:flow.querySelector(`.paraNumber[data-v="${p}"]`);
+  if(!current||!isPaged()||!button||!paragraphs[p])return;
   const same=chosen?.button===button;clearParagraph();
-  if(same){toast('');return}
+  if(same){syncParagraph();toast('');return}
   chosen={doc:current,p,button};button.setAttribute('aria-pressed','true');button.parentElement.classList.add('chosenParagraph');
-  toast(`已选第 ${p+1} 段 · 下滑查看译文`,1500);
+  syncParagraph();toast(`已选第 ${p+1} 段 · 下滑查看译文`,1500);
 }
 async function translateParagraph(download=false){
   if(!chosen||chosen.doc!==current||!isPaged())return;
@@ -196,7 +221,7 @@ function openDoc(id,at=null){
   if(current){capture();study.pause()}
   clearParagraph();start=null;ignoreClick=0;
   hide();if(!current)readingScroll=shelf.scrollTop;current=d;lib.hidden=true;reader.hidden=false;theme();
-  bar.innerHTML=ib('back','back','返回')+`<div class="grow single">${esc(d.topic)}</div>`+ib('contents','list','段落与书签')+ib('bookmark','mark','添加书签')+btn('settings','Aa','icon aa','','阅读设置');
+  bar.innerHTML=ib('back','back','返回')+`<div id="readingLabel" class="grow single"></div>`+ib('contents','list','段落与书签')+ib('bookmark','mark','添加书签')+btn('settings','Aa','icon aa','','阅读设置');
   const external=Nasa.permalink(d.url),source=d.source||(external?Nasa.source(external):d.kind==='精选'?'笺读原创':'本地文档');
   foot.innerHTML=ib('prev','prev','上一页')+btn('progress','<div class="meta" id="percent"></div><div class="barline"><i id="line"></i></div>','meter','','跳转进度')+ib('next','next','下一页')+(d.quiz?btn('quiz',icon('pen')+'练习','quizLink'):external?btn('source',icon('open')+'原文','quizLink'):'');
   flow.innerHTML=`<div class="lead"><div class="topic">${esc(d.topic)} · ${esc(source)}${d.date?' · '+fmt(d.date):''}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`+tokenize(d.text,d)+`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):external?btn('source','查看原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
@@ -237,7 +262,7 @@ function restore(at=null){
     else track.scrollTop=Math.max(0,r.top-t.top-9);
   }
   if(at!==null&&position>=0){const w=wordIndex[position];w.classList.add('found');setTimeout(()=>w.classList.remove('found'),2500)}
-  savePosition(saved?.done);observeStudy();
+  savePosition(saved?.done);syncParagraph();observeStudy();
 }
 // Store the exact pixel offset or page for this layout, plus a text anchor for reflow.
 function offset(){return isPaged()?pageNo:track.scrollTop}
@@ -268,10 +293,7 @@ function capture(completed=false){
   position=anchor();savePosition(completed);
   // Restoring a finished article never counts as another completion.
   observeStudy(completed||percent===100);
-  if(chosen){
-    const t=track.getBoundingClientRect();
-    if(!Array.from(chosen.button.parentElement.getClientRects()).some(r=>r.right>t.left&&r.left<t.right))clearParagraph();
-  }
+  if(isPaged())syncParagraph();
 }
 function step(delta){
   if(!current)return;
@@ -284,26 +306,48 @@ track.addEventListener('scroll',()=>{
 },{passive:true});
 new ResizeObserver(()=>{if(!current||!track.clientWidth||!track.clientHeight)return;if(seenWidth!==track.clientWidth||seenHeight!==track.clientHeight){capture();restore()}}).observe(track);
 let start=null,ignoreClick=0;
-track.addEventListener('touchstart',e=>{
-  const t=e.touches[0];start=isPaged()&&!modal&&e.touches.length===1?[t.clientX,t.clientY,chosen]:null;
+reader.addEventListener('touchstart',e=>{
+  const t=e.touches[0],status=e.target.closest('[data-do="paragraphStatus"]');
+  start=current&&isPaged()&&!modal&&e.touches.length===1&&(status||track.contains(e.target))?
+    {x:t.clientX,y:t.clientY,id:t.identifier,selection:chosen,status,direction:'',peak:0}:null;
 },{passive:true});
-track.addEventListener('touchend',e=>{
+// Lock on the first deliberate movement. A turn or a substantial reversal
+// cannot become a tap, a different gesture or a second action on release.
+function movement(g,t){
+  const dx=t.clientX-g.x,dy=t.clientY-g.y,x=Math.abs(dx),y=Math.abs(dy);
+  if(!g.direction&&Math.max(x,y)>=16){
+    g.direction=x>y*1.2?(dx>0?'right':'left'):dy>x*1.4?'down':'cancel';
+  }
+  if(!g.direction||g.direction==='cancel')return 0;
+  const distance=g.direction==='down'?dy:g.direction==='left'?-dx:dx;
+  g.peak=Math.max(g.peak,distance);
+  if(g.peak-distance>24||(g.direction==='down'?x>y:y>x))g.direction='cancel';
+  return distance;
+}
+reader.addEventListener('touchmove',e=>{
+  if(!start)return;
+  if(e.touches.length!==1||e.touches[0].identifier!==start.id){start=null;return}
+  movement(start,e.touches[0]);
+},{passive:true});
+reader.addEventListener('touchend',e=>{
   const gesture=start;start=null;
   if(!gesture||!current||modal||!isPaged()||e.touches.length)return;
-  const t=e.changedTouches[0],dx=t.clientX-gesture[0],dy=t.clientY-gesture[1];
-  const marker=e.target.closest('.paraNumber');
-  // A WebView may suppress the compatibility click after a swipe. Handle a
-  // deliberate tap here, retaining ordinary button clicks for keyboard users.
-  if(marker&&e.cancelable)e.preventDefault();
-  if(Math.max(Math.abs(dx),Math.abs(dy))<16){
-    if(marker&&e.cancelable)chooseParagraph(+marker.dataset.v,marker);
+  const t=e.changedTouches[0];if(t.identifier!==gesture.id)return;
+  const distance=movement(gesture,t),direction=gesture.direction;
+  // A quick tap after a swipe may have no synthetic click, including on the continuation label.
+  const marker=gesture.status||e.target.closest('.paraNumber');
+  if((marker||direction)&&e.cancelable)e.preventDefault();
+  if(!direction){
+    if(marker&&e.cancelable)chooseParagraph(marker);
     return;
   }
+  if(gesture.status)return;
   ignoreClick=Date.now()+280;
-  if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.2)step(dx>0?-1:1);
-  else if(dy>52&&dy>Math.abs(dx)*1.4&&chosen&&chosen===gesture[2])translateParagraph();
+  if(direction==='down'){
+    if(distance>52&&distance>Math.abs(t.clientX-gesture.x)*1.4&&chosen&&chosen===gesture.selection)translateParagraph();
+  }else if(direction!=='cancel'&&distance>38&&distance>Math.abs(t.clientY-gesture.y)*1.2)step(direction==='right'?-1:1);
 },{passive:false});
-track.addEventListener('touchcancel',()=>start=null,{passive:true});
+reader.addEventListener('touchcancel',()=>start=null,{passive:true});
 function exitReader(forceDone=false){
   if(!current)return;
   capture(forceDone);study.pause();clearParagraph();start=null;current=null;hide();
@@ -400,7 +444,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.3.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
@@ -410,7 +454,12 @@ async function action(a,v,b){
     case 'addPublication':show('addPublication',head('添加外刊')+
       `<p class="sheetText">从「发现」选文，或粘贴、分享 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章链接。确认下载后，可在「书架 · 下载」离线阅读。</p>`+
       '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」。</p>');break;
-    case 'paragraph':chooseParagraph(+v,b);break;
+    case 'studyPeriod':
+      if(!JDStudy.periods.includes(+v))break;
+      studyPeriod=+v;
+      for(const button of document.querySelectorAll('#overview [data-do="studyPeriod"]'))button.setAttribute('aria-pressed',String(button===b));
+      refreshOverview();break;
+    case 'paragraph':case 'paragraphStatus':chooseParagraph(b);break;
     case 'translateDownload':case 'translateRetry':return translateParagraph(a==='translateDownload');
     case 'filter':filter=v;render();break;
     case 'read':openDoc(v);break;

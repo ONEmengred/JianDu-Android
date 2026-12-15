@@ -113,6 +113,13 @@ async function run(){
    assert.ok(new Set(rows.map(r=>r.level)).size>=3);
    await snap('discover-bilingual');
    await page.selectOption('#discoverSource','笺读双语');
+   const firstRow=rows[0];
+   await click('discoverTopic',firstRow.topic);await page.selectOption('#discoverLevel',String(firstRow.level));
+   await page.evaluate(()=>editions[0].title+=' (revised)');
+   await click('discoverRefresh');assert.deepEqual(await titles(),[firstRow.title+' (revised)']);
+   await page.evaluate(title=>editions[0].title=title,firstRow.title);
+   await click('discoverRefresh');assert.deepEqual(await titles(),[firstRow.title]);
+   await page.selectOption('#discoverLevel','');
    for(const d of rows){
      await click('discoverTopic',d.topic);assert.deepEqual(await titles(),[d.title]);
      await page.selectOption('#discoverLevel',String(d.level%5+1));assert.deepEqual(await titles(),[]);
@@ -129,6 +136,14 @@ async function run(){
    assert.equal(await page.locator('.discoverCard').count(),4);
    assert.deepEqual(calls,['feed']);assert.deepEqual(await saved(),[]);
    await snap('discover');await page.setViewportSize({width:320,height:640});await noOverflow();
+   assert.ok(await page.locator('.discoverTopics').evaluate(t=>t.scrollWidth<=t.clientWidth&&new Set([...t.children].map(b=>b.offsetTop)).size===1));
+   assert.ok(await page.locator('.discoverFilters').evaluate(f=>f.children[0].offsetTop===f.children[1].offsetTop));
+   assert.ok(await page.locator('.discoverCard>.row').evaluateAll(rows=>rows.every(r=>{
+     const [preview,download]=r.querySelectorAll('button');
+     const p=preview.getBoundingClientRect(),d=download.getBoundingClientRect(),box=r.getBoundingClientRect();
+     return p.left>box.left+box.width/4&&p.right<=d.left&&Math.abs(d.right-box.right)<1&&Math.abs(p.top-d.top)<2;
+   })));
+   assert.match(await page.locator('.discoverText .desc').first().textContent(),/中文标题需在应用内翻译/);
    await page.setViewportSize({width:1100,height:810});await noOverflow();await snap('discover-tablet');
    await page.setViewportSize({width:390,height:844});
    await page.fill('#discoverQ','WETLAND');assert.equal(await page.locator('.discoverCard').count(),1);
@@ -247,12 +262,18 @@ async function run(){
      const c=new MessageChannel();window.titleRequests=[];let installed=false;
      c.port1.onmessage=({data})=>{
        const q=JSON.parse(data);window.titleRequests.push(q);installed||=q.download;
-       c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:'中文 · '+q.text}:{id:q.id,error:'model'}));
+       const reply=()=>c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:'中文 · '+q.text}:{id:q.id,error:'model'}));
+       if(q.text==='Community buses')window.finishTitle=reply;else reply();
      };
      window.postMessage('jiandu-translation','*',[c.port2]);
    });
    await action('discoverTranslate').waitFor();assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false]);
-   await click('discoverTranslate');await page.getByText('中文 · Community buses',{exact:true}).waitFor();
+   await click('discoverTranslate');await page.waitForFunction(()=>!!window.finishTitle);
+   await page.getByText('中文 · History of a road',{exact:true}).waitFor();
+   await page.fill('#discoverQ','中文 · History');assert.deepEqual(await titles(),['History of a road']);
+   await page.fill('#discoverQ','');await page.evaluate(()=>window.finishTitle());
+   await page.getByText('中文 · Community buses',{exact:true}).waitFor();
+   await page.getByText('中文 · Community weather instruments',{exact:true}).waitFor();
    assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false,true,false,false]);
    await click('discoverTopic','社会');await page.selectOption('#discoverLevel',String(easy.level));
    assert.deepEqual(await titles(),['Community buses']);await page.selectOption('#discoverSource','');
