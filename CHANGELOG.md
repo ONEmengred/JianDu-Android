@@ -2,7 +2,7 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.1`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.1` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `757511b`（应用代码与 `e801e22` 相同，后两个提交只增加发布工作流），资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件。`0.3.0` 和 `0.4.0` 已推送源码提交，但尚未创建独立标签、GitHub Release 或 APK 附件，需要从源码构建。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.1` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `757511b`（应用代码与 `e801e22` 相同，后两个提交只增加发布工作流），资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件。界面预览见 [README 的界面预览](README.md#界面预览)。
 
 ## 0.4.1 — 2026-12-16
 
@@ -30,7 +30,11 @@
 
 ## 0.4.0 — 2026-12-15
 
-`versionCode` 4 · 提交 [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9)
+`versionCode` 4 · 提交 [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9) · 标签 `v0.4.0` 指向同一提交
+
+### 发布
+
+- 发布页提供 `JianDu-0.4.0-debug.apk`（调试签名，`versionCode` 4）和 `JianDu-0.4.0-source.zip`（91 个文件，与提交内容一致）。调试签名与 v0.2.0 相同，可直接覆盖升级；尚未在真机或模拟器上验证安装和升级。
 
 ### 新增与改进
 
@@ -47,7 +51,11 @@
 
 ## 0.3.0 — 2026-12-15
 
-`versionCode` 3 · 提交 [`80325e6`](https://github.com/ONEmengred/JianDu-Android/commit/80325e6382c21296229fca0017dfdb51b31abdcb)（功能准备：[`6c0ea1d`](https://github.com/ONEmengred/JianDu-Android/commit/6c0ea1d037b93190102236bcd189c8ee03150a1e)，2026-12-14）
+`versionCode` 3 · 提交 [`80325e6`](https://github.com/ONEmengred/JianDu-Android/commit/80325e6382c21296229fca0017dfdb51b31abdcb)（功能准备：[`6c0ea1d`](https://github.com/ONEmengred/JianDu-Android/commit/6c0ea1d037b93190102236bcd189c8ee03150a1e)，2026-12-14） · 标签 `v0.3.0` 指向 `80325e6`
+
+### 发布
+
+- 发布页提供 `JianDu-0.3.0-debug.apk`（调试签名，`versionCode` 3）和 `JianDu-0.3.0-source.zip`（83 个文件，含应用源码、资源、测试与构建脚本；不含 `agents.md` 和 `docs/` 截图）。调试签名与 v0.2.0 相同，可直接覆盖升级；尚未在真机或模拟器上验证安装和升级。
 
 ### 新增
 
@@ -74,5 +82,6 @@
 不改变应用功能，补充 0.3.0、0.4.x 的版本记录与界面预览：
 
 - 新增本文件，以及 `docs/screenshots/v0.3.0/`、`docs/screenshots/v0.4.0/`、`docs/screenshots/v0.4.1/` 下的 Chrome 模拟视口预览图（由对应版本的网页资源与本地样本生成，不是真机截图）。
-- README 更新版本说明、界面预览和发布状态，区分已发布的 v0.4.1 工作流 APK、v0.2.0 附件以及尚未单独发布附件的 0.3.0 / 0.4.0。
+- README 更新版本说明、界面预览和发布状态，整理 v0.4.1 工作流 APK、v0.2.0 附件与 0.3.0 / 0.4.0 的发布记录。
 - 源码打包脚本改名为 `tools/package-source.py`，文件清单加入 `tests/notes.cjs`，使按当前源码打出的压缩包也能运行完整的 `pnpm test`。
+- 为 `80325e6` 和 `8b07f4a` 创建 `v0.3.0`、`v0.4.0` 附注标签并发布 GitHub Release，上传对应调试 APK 与源码包；README 与本节同步补充发布链接、安装说明和校验值。
