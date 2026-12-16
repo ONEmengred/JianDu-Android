@@ -99,10 +99,15 @@ jobs:
               *unsigned*) echo "跳过未签名包：$apk"; continue ;;
             esac
             checked=$((checked + 1))
-            cert_digest="$("$apksigner" verify --print-certs "$apk" 2>/dev/null \
-              | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]' | tr 'A-F' 'a-f')"
+            cert_raw="$("$apksigner" verify --print-certs "$apk" 2>&1 || true)"
+            cert_digest="$(printf '%s\n' "$cert_raw" \
+              | grep -i 'SHA-256 digest' | head -n 1 \
+              | sed -E 's/.*:[[:space:]]*//' | tr -d '[:space:]' | tr 'A-F' 'a-f')"
             if [ "$cert_digest" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "::error::$apk 签名证书指纹为 $cert_digest，期望 $EXPECTED_CERT_SHA256（与 0.2/0.3/0.4.0 相同的调试密钥），签名不一致将导致无法覆盖升级"
+              echo "::error::$apk 签名证书指纹为「$cert_digest」，期望 $EXPECTED_CERT_SHA256（与 0.2/0.3/0.4.0 相同的调试密钥），签名不一致将导致无法覆盖升级"
+              echo "----- apksigner 原始输出 -----"
+              printf '%s\n' "$cert_raw"
+              echo "------------------------------"
               exit 1
             fi
             echo "签名校验通过：$apk -> $cert_digest"
