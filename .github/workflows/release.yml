@@ -1,0 +1,154 @@
+name: Publish APKs to GitHub Release
+
+# 推送到 main 或 v* 标签后构建项目，并把全部 APK 发布到对应 Release。
+# 推送到 main 时，目标标签为 v{versionName}（来自 app/build.gradle）；
+# 推送标签时直接使用该标签；也支持在 Actions 页面手动指定标签。
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '目标 Release 标签（如 v0.4.1；留空则使用 v+app/build.gradle 的 versionName）'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+# 串行发布，避免分支推送与标签推送同时创建或上传同一个 Release。
+concurrency:
+  group: publish-apks-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build all APK variants
+        run: gradle --no-daemon :app:assemble
+
+      - name: Collect APK build outputs
+        id: apks
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/apks.txt"
+          find app/build/outputs -type f -name '*.apk' | sort > "$list"
+          count=$(wc -l < "$list" | tr -d ' ')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::构建成功，但在 app/build/outputs 下没有找到任何 APK 文件"
+            exit 1
+          fi
+          duplicates=$(xargs -r -n1 basename < "$list" | sort | uniq -d)
+          if [ -n "$duplicates" ]; then
+            echo "::error::发现同名 APK，上传到同一个 Release 会互相覆盖，请检查构建配置：$duplicates"
+            exit 1
+          fi
+          echo "共找到 $count 个 APK："
+          cat "$list"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve release tag
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+          else
+            version=$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\"]([^'\"]+)['\"].*$/\1/p" app/build.gradle | head -n 1)
+            if [ -z "$version" ]; then
+              echo "::error::无法从 app/build.gradle 解析 versionName"
+              exit 1
+            fi
+            tag="v$version"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9] ]]; then
+            echo "::error::Release 标签必须以 v 开头并跟随版本号，实际为：$tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "目标 Release：$tag"
+
+      - name: Ensure release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，将上传并覆盖同名资产"
+          else
+            echo "Release $TAG 不存在，正在创建…"
+            if ! gh release create "$TAG" --target "$TARGET_SHA" --title "$TAG" --generate-notes; then
+              echo "::error::Release $TAG 不存在且创建失败，请检查 permissions.contents 是否为 write，以及标签或分支保护设置"
+              exit 1
+            fi
+          fi
+
+      - name: Upload every APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r apk; do
+            [ -n "$apk" ] || continue
+            echo "上传 $apk -> $TAG/$(basename "$apk")"
+            if ! gh release upload "$TAG" "$apk" --clobber; then
+              echo "::error::上传 APK 失败：$apk"
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/apks.txt"
+
+      - name: Verify release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          expected="$RUNNER_TEMP/expected-assets.txt"
+          actual="$RUNNER_TEMP/actual-assets.txt"
+          xargs -r -n1 basename < "$RUNNER_TEMP/apks.txt" | sort > "$expected"
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort > "$actual"
+          missing=$(comm -23 "$expected" "$actual")
+          if [ -n "$missing" ]; then
+            echo "::error::以下 APK 未出现在 Release $TAG 的资产列表中：$(echo "$missing" | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "Release $TAG 已包含全部 APK 资产："
+          cat "$expected"
+          echo "发布地址：${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"

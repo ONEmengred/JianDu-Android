@@ -202,6 +202,10 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 
 源码包不含签名密钥。其他机器会使用各自的调试密钥，生成的文件摘要可能与发布附件不同，签名不同时也无法直接覆盖安装。要按固定清单打包当前源码，可用 Python 3.10 或更新版本运行 `python tools/package-source-030.py dist/JianDu-main-source.zip`。目标已存在时会停止，以免覆盖旧文件。
 
+### 自动发布 APK
+
+`.github/workflows/release.yml` 在推送到 `main` 或 `v*` 标签时运行 `gradle --no-daemon :app:assemble`，收集 `app/build/outputs` 下全部 `*.apk` 并逐个上传为对应 Release 的资产。推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.1`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。Release 不存在时会自动创建；同名资产使用 `gh release upload --clobber` 覆盖；上传后工作流会核对 Release 资产列表包含本次构建的全部 APK。未配置正式签名时，`assemble` 会同时产出 `app-debug.apk` 和 `app-release-unsigned.apk`，两者都会上传。
+
 ## 已做的验证与复测方法
 
 | 范围 | 结果与边界 |
