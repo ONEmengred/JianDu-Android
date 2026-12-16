@@ -2,11 +2,15 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　GitHub Releases 目前只有 `v0.1.0`（预发布）和 `v0.2.0` 上传了调试 APK 与源码包。`main` 上的 0.3.0、0.4.0、0.4.1 已推送源码提交，但尚未创建对应的 Git 标签、GitHub Release 或官方 APK 附件，需要从源码构建；界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.1`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.1` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `757511b`（应用代码与 `e801e22` 相同，后两个提交只增加发布工作流），资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件。`0.3.0` 和 `0.4.0` 已推送源码提交，但尚未创建独立标签、GitHub Release 或 APK 附件，需要从源码构建。界面预览见 [README 的界面预览](README.md#界面预览)。
 
 ## 0.4.1 — 2026-12-16
 
-`versionCode` 5 · 提交 [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8)
+`versionCode` 5 · 应用代码提交 [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8) · 发布标签 `v0.4.1` 指向 [`757511b`](https://github.com/ONEmengred/JianDu-Android/commit/757511bc3a8d40ee9a6d86ccd75789bd559167ac)
+
+### 发布
+
+- 推送到 `main` 后，GitHub Actions 工作流「Publish APKs to GitHub Release」构建并发布 `v0.4.1`，上传 `app-debug.apk` 与 `app-release-unsigned.apk` 两个资产。`app-debug.apk` 为调试签名，可安装试用；`app-release-unsigned.apk` 未签名，需自行签名后才能安装。尚未在真机或模拟器上验证安装和升级。
 
 ### 新增
 
@@ -70,5 +74,5 @@
 不改变应用功能，补充 0.3.0、0.4.x 的版本记录与界面预览：
 
 - 新增本文件，以及 `docs/screenshots/v0.3.0/`、`docs/screenshots/v0.4.0/`、`docs/screenshots/v0.4.1/` 下的 Chrome 模拟视口预览图（由对应版本的网页资源与本地样本生成，不是真机截图）。
-- README 更新版本说明、界面预览和发布状态，修正把 0.4.1 源码与已发布 0.2.0 附件混写的描述。
+- README 更新版本说明、界面预览和发布状态，区分已发布的 v0.4.1 工作流 APK、v0.2.0 附件以及尚未单独发布附件的 0.3.0 / 0.4.0。
 - 源码打包脚本改名为 `tools/package-source.py`，文件清单加入 `tests/notes.cjs`，使按当前源码打出的压缩包也能运行完整的 `pnpm test`。

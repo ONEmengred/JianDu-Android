@@ -6,7 +6,7 @@
 
 > **版本说明**　本文介绍 `main` 分支的 **0.4.1**（`versionCode` 5）。0.4.1 为收藏的句子增加书签笔记，并让词卡同步显示书签状态；0.4.0 带来了学习概览的「今天 / 近 7 天 / 近 30 天」统计周期、发现页刷新与筛选改进，以及横向翻页时在续页直接选择跨页段落；0.3.0 扩充到六个外刊来源，在文章卡片上展示简介和统一难度。各版本变化详见 [CHANGELOG.md](CHANGELOG.md)。
 >
-> 体验当前版本请[从源码构建](#从源码构建)。GitHub Releases 目前只有 `v0.1.0` 和 `v0.2.0` 的调试 APK 与源码包；0.3.0 至 0.4.1 尚未创建标签或发布附件。下方下载链接、安装升级说明与校验值对应已发布的 v0.2.0 附件，附件保持原样。
+> 体验当前版本：[v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) 提供发布工作流构建的 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后才能安装），也可[从源码构建](#从源码构建)。0.3.0 与 0.4.0 尚未创建独立标签或发布附件，可按[版本记录](#版本记录)中的提交哈希检出或从源码构建。下方下载链接、安装升级说明与校验值对应已发布的 v0.2.0 附件，附件保持原样。
 
 [下载 0.2.0 调试版 APK](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-debug.apk) · [版本说明](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) · [安装与升级](#安装与升级) · [下载源码包](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-source.zip) · [从源码构建](#从源码构建)
 
@@ -99,7 +99,7 @@
 
 | 版本 | `versionCode` | 提交 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
-| 0.4.1 | 5 | [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8) | 书签笔记（写下、修改、清除，仅存本机）；词卡同步书签状态，避免重复收藏同一句。 | 暂无，从源码构建 |
+| 0.4.1 | 5 | [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8)（标签 `v0.4.1` 指向 [`757511b`](https://github.com/ONEmengred/JianDu-Android/commit/757511bc3a8d40ee9a6d86ccd75789bd559167ac)） | 书签笔记（写下、修改、清除，仅存本机）；词卡同步书签状态，避免重复收藏同一句。 | [v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.0 | 4 | [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9) | 学习概览支持今天 / 近 7 天 / 近 30 天；发现页刷新与标题回填改进；横向翻页支持在续页选择跨页段落，重做翻页与下滑手势判定。 | 暂无，从源码构建 |
 | 0.3.0 | 3 | [`80325e6`](https://github.com/ONEmengred/JianDu-Android/commit/80325e6382c21296229fca0017dfdb51b31abdcb)（功能准备 [`6c0ea1d`](https://github.com/ONEmengred/JianDu-Android/commit/6c0ea1d037b93190102236bcd189c8ee03150a1e)） | 扩充到六个外刊来源；添加外刊与链接导入；文章卡片展示简介和统一难度；发现页组合筛选；学习概览；横向翻页整段译文；5 篇笺读双语短文。 | 暂无，从源码构建 |
 | 0.2.0 | 2 | [`e6d6be4`](https://github.com/ONEmengred/JianDu-Android/commit/e6d6be4) | 自选 NASA 文章、下载后离线精读，支持导入本地文档。 | [v0.2.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0)（APK、源码包） |
@@ -145,9 +145,12 @@
 
 ## 安装与升级
 
-**需要 Android 8.0（API 26）及以上版本。** GitHub Releases 中的 v0.1.0（预发布）和 v0.2.0 提供调试签名 APK，尚未在 Android 真机或模拟器上验证安装和升级；0.3.0 起的版本目前没有发布附件，需要从源码构建调试 APK。建议将系统 WebView 更新至设备可用的最新版本。
+**需要 Android 8.0（API 26）及以上版本。** 仓库中的 APK 均为调试签名构建或未签名构建产物，尚未在 Android 真机或模拟器上验证安装和升级。最新 [v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) 提供由发布工作流构建的 `app-debug.apk`（调试签名，可直接安装试用）与 `app-release-unsigned.apk`（未签名，需自行签名后才能安装）；v0.1.0（预发布）和 v0.2.0 另行提供以版本命名的调试 APK 与源码包；0.3.0 和 0.4.0 没有独立发布附件，需要从源码构建。建议将系统 WebView 更新至设备可用的最新版本。
 
 ### 首次安装
+
+- **v0.4.1**：在 [v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) 的 Assets 中下载 `app-debug.apk`（调试签名，可直接安装试用）；`app-release-unsigned.apk` 未签名，需自行签名后才能安装。发布页由 `.github/workflows/release.yml` 自动创建，没有随附源码包附件，源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。
+- **v0.2.0 / v0.1.0**：以下步骤以已发布的 v0.2.0 附件为例。`v0.1.0` 为预发布，附件名以 `JianDu-0.1.0-` 开头，安装前同样应确认来源。
 
 1. 在 [v0.2.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) 的 Assets 中下载 `JianDu-0.2.0-debug.apk`。可先[核对 SHA-256](#核验下载文件)，如不一致请停止安装并重新下载。
 2. 用手机或平板的文件管理器打开 APK。若系统提示「允许来自此来源的应用」，只给可信的下载工具或文件管理器临时授权，安装后可关闭。设备有管理限制时请遵循设备规定。
@@ -212,7 +215,7 @@
 
 ## 核验下载文件
 
-应用 ID 为 `cn.jiandu.reader`，版本为 `0.2.0`，`versionCode` 为 `2`，目标 API 为 `35`。下列 SHA-256 对应发布页上这两个同名附件。
+以下校验信息对应 **v0.2.0** 发布附件：应用 ID 为 `cn.jiandu.reader`，版本为 `0.2.0`，`versionCode` 为 `2`，目标 API 为 `35`。下列 SHA-256 对应发布页上这两个同名附件。v0.4.1 的 `app-debug.apk` 和 `app-release-unsigned.apk` 由发布工作流构建，暂未在此固定 SHA-256；下载后可用同一命令查看摘要。
 
 ```text
 549ab0fc2461daea2ff1d4ac66536fe12548191716f04f80c54ae8e27675b168  JianDu-0.2.0-debug.apk
@@ -235,7 +238,7 @@ git clone --branch main --single-branch https://github.com/ONEmengred/JianDu-And
 cd JianDu-Android
 ```
 
-如需复现旧版，请使用 [v0.2.0 标签](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0) 或对应的发布源码包。0.3.0 至 0.4.1 尚未创建标签，可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可。构建 APK 无需运行 Node.js 或重新生成词典。
+如需复现旧版，请使用 [v0.2.0 标签](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0) 或对应的发布源码包。0.3.0 和 0.4.0 尚未创建标签；`v0.4.1` 标签指向包含发布工作流的 `757511b`（应用代码与 `e801e22` 相同），也可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可。构建 APK 无需运行 Node.js 或重新生成词典。
 
 1. 准备 JDK 17、Gradle 8.9、Android SDK Platform 35 和 Build Tools 35.0.0。项目使用 Android Gradle Plugin 8.7.2，未附 Gradle Wrapper。
 2. 设置 `JAVA_HOME` 和 `ANDROID_HOME` 分别指向 JDK 和 Android SDK，将 Gradle 的 `bin` 目录加入 `PATH`。首次构建通常需要联网获取依赖，已有完整缓存时可加 `--offline`。
