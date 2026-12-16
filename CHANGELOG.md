@@ -2,11 +2,11 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.1` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `757511b`（应用代码与 `e801e22` 相同，后两个提交只增加发布工作流），资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件；`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
 
 ## 0.4.2 — 2026-12-16
 
-`versionCode` 6 · 应用代码提交见 `v0.4.2` 标签 · 发布标签 `v0.4.2`
+`versionCode` 6 · 提交 [`d68ed0d`](https://github.com/ONEmengred/JianDu-Android/commit/d68ed0dd82dc421c3c3602f2ace9e7a3e9c1aa44) · 发布标签 `v0.4.2` 指向同一提交
 
 ### 发布
 
