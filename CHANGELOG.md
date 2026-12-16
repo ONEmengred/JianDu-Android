@@ -2,11 +2,15 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
 
 ## 0.4.4 — 2026-12-16
 
-`versionCode` 8 · 发布标签 `v0.4.4`
+`versionCode` 8 · 提交 [`eacb1fb`](https://github.com/ONEmengred/JianDu-Android/commit/eacb1fb916f6bcd86aeabd869b63487fec503805) · 发布标签 `v0.4.4` 指向同一提交
+
+### 发布
+
+- 推送到 `main` 后，GitHub Actions 工作流「Publish APKs to GitHub Release」构建并发布 `v0.4.4`，上传 `app-debug.apk`（35,814,107 B）与 `app-release-unsigned.apk`（32,729,195 B）两个资产。`app-debug.apk` 为调试签名，证书 SHA-256 指纹 `f994eb3d…36ba`，可直接覆盖升级 0.2.0 / 0.3.0 / 0.4.0 / 0.4.3；`app-release-unsigned.apk` 未签名，需自行签名后才能安装。本地构建通过 `aapt` 检查包名 `cn.jiandu.reader`、`versionCode` 8、`versionName` 0.4.4 与权限，4 个 ABI 的 `libtranslate_jni.so` 均保留，`apksigner` v2 签名验证通过；尚未在 Android 真机或模拟器上验证安装、覆盖升级与 WebView 实际下载。
 
 ### 修复
 
