@@ -58,7 +58,8 @@ window.Importer=(()=>{
       s.onerror=()=>{delete loaded[lib];reject(new Error('找不到本地 PDF 解析组件。'))};document.head.append(s);
     });
   }
-  async function pdf(bytes,progress){
+  async function pdf(bytes,progress,limits){
+    const maxChars=limits.maxChars, maxPages=limits.maxPages, charError=limits.charError;
     await load('worker');await load('pdf');
     const task=pdfjsLib.getDocument({data:bytes,isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:true,stopAtErrors:false});
     let empty=0,total=0;
@@ -81,7 +82,7 @@ window.Importer=(()=>{
         if(row)rows.push(row);
         const text=rows.map(s=>s.trim()).filter(Boolean).join('\n').replace(/([a-z])-\n([a-z])/g,'$1$2').replace(/([^.!?。！？:：])\n(?=[a-zA-Z])/g,'$1 ');
         if(!text.trim())empty++; else pages.push(text);
-        total+=text.length;if(total>maxChars)fail('正文过长，请将文章拆分后再导入。');page.cleanup();
+        total+=text.length;if(total>maxChars)fail(charError);page.cleanup();
       }
       if(!pages.length)fail('这份 PDF 没有可提取的文字，可能是扫描件。请先用 OCR 识别后再导入。');
       return {text:pages.join('\n\n'),warning:empty?`有 ${empty} 页没有可提取的文字，扫描页需要先做 OCR。`:''};
@@ -91,14 +92,15 @@ window.Importer=(()=>{
       fail('PDF 解析失败，请确认文件完整，或更新系统 WebView 后重试。');
     }finally{await task.destroy().catch(()=>{})}
   }
-  async function parse(file,progress=()=>{}){
+  async function parse(file,progress=()=>{},options={}){
+    const limitBytes=options.maxBytes??maxBytes, limitChars=options.maxChars??maxChars, limitPages=options.maxPages??maxPages;
     const ext=file.name.split('.').pop().toLowerCase();
     if(!['pdf','txt','docx','pptx'].includes(ext))fail('请选择 DOCX、PPTX、PDF 或 TXT 文件。');
-    if(file.size>maxBytes)fail('文件超过 20 MB，请拆分后导入。');
+    if(file.size>limitBytes)fail(options.sizeError||'文件超过 20 MB，请拆分后导入。');
     if(!file.size)fail('这个文件没有内容。');
     const bytes=new Uint8Array(await file.arrayBuffer());
-    const result=ext==='pdf'?await pdf(bytes,progress):{text:ext==='txt'?decode(bytes):office(bytes,ext)};
-    if(result.text.length>maxChars)fail('正文超过 65 万字符，请拆分后再导入。');
+    const result=ext==='pdf'?await pdf(bytes,progress,{maxChars:limitChars,maxPages:limitPages,charError:options.charError||'正文过长，请将文章拆分后再导入。'}):{text:ext==='txt'?decode(bytes):office(bytes,ext)};
+    if(result.text.length>limitChars)fail(options.charError||'正文超过 65 万字符，请拆分后再导入。');
     const text=lines(result.text).join('\n\n');
     if(!text)fail('未发现可读正文。图片中的文字需要先做 OCR。');
     return {title:file.name.replace(/\.[^.]+$/,'').slice(0,130)||'未命名文档',kind:'导入',topic:ext.toUpperCase(),text,warning:result.warning||''};

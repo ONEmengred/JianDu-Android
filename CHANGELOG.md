@@ -4,6 +4,33 @@
 
 > **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.1` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `757511b`（应用代码与 `e801e22` 相同，后两个提交只增加发布工作流），资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件。界面预览见 [README 的界面预览](README.md#界面预览)。
 
+## 0.4.2 — 2026-12-16
+
+`versionCode` 6 · 应用代码提交见 `v0.4.2` 标签 · 发布标签 `v0.4.2`
+
+### 发布
+
+- 推送到 `main` 后，GitHub Actions 工作流「Publish APKs to GitHub Release」构建并发布 `v0.4.2`，上传 `app-debug.apk` 与 `app-release-unsigned.apk` 两个资产。`app-debug.apk` 为调试签名，可安装试用；`app-release-unsigned.apk` 未签名，需自行签名后才能安装。尚未在真机或模拟器上验证安装和升级。
+
+### 新增
+
+- **外刊杂志合订本**：在「发现」右上角和「添加外刊」菜单新增「外刊杂志」弹层，从 GitHub 公开仓库 [`hehonghui/awesome-english-ebooks`](https://github.com/hehonghui/awesome-english-ebooks) 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的公开合订本（EPUB / PDF；Wired 仅 EPUB；MOBI 等格式不支持）。
+- **目录与往期**：每刊最多保留 4 期，目录缓存在本机 6 小时；「刷新」重新拉取最新目录，某个来源失败时保留它的旧目录；「加载往期」按日期追加更早的期号；被限流（HTTP 403 / 429）时提示稍后再试。
+- **本机解析与保存**：EPUB 按 OPF 书脊顺序提取各章正文（跳过脚本、样式、导航、图表等非正文元素），PDF 复用导入解析（最多 400 页）；文件上限 64 MB、正文上限 150 万字符，超限会在请求前或解析时提示。解析成功后以「下载」分类存入书架，记录刊物、期号、格式、路径与来源，同一路径已保存时直接打开，不重复下载。
+- **Java 网络层**：新增 `EbookClient`，通过 `/api/ebooks` 与 `/api/ebook` 代理 GitHub Contents API 与原始文件请求，校验仓库目录和文件路径白名单、响应类型、魔数（EPUB 的 ZIP 头或 PDF 头）、重定向前缀与大小上限，目录超时 25 秒、文件超时 240 秒，UA 更新为 `JianDu/0.4.2`。
+
+### 兼容与边界
+
+- 只保存提取出的文字正文与元数据，不保存原始 EPUB / PDF 文件、图片和原版排版；电子书正文可能包含原文件自带的推广页或目录文字。
+- 旧的文章、书签笔记与阅读进度不受影响；移除已保存的合订本会一并清除其进度和书签。
+- 电子书下载与目录缓存在设备本机完成，访问 GitHub 时源站会收到相应请求信息；匿名访问 GitHub API 约每小时 60 次，文件下载不计入该限额。
+
+### 测试与文档
+
+- 新增 `tests/ebooks.cjs` 并纳入 `pnpm test`，在 Chrome 中模拟 `/api/ebooks`、`/api/ebook` 与真实格式的 EPUB、PDF 样本，覆盖四刊目录、8 次目录请求与缓存复用、320px 窄屏、64 MB 上限不发请求、EPUB 书脊顺序与去脚本 / 导航、PDF 经 Importer 解析、失败内联提示与重试、离线保留缓存、加载往期、重载持久化与损坏 EPUB 拒绝。
+- 新增 `tests/EbookClientTest.java`，离线检查路径白名单、MIME、魔数和读取上限，`--live` 请求真实目录并下载一期 EPUB 校验魔数。
+- README 补充「下载外刊杂志合订本」、版本说明、预览图与验证说明；`tools/package-source.py` 文件清单加入新源码与测试；`package.json` 与 `app/build.gradle` 的版本号升至 0.4.2（`versionCode` 6）。
+
 ## 0.4.1 — 2026-12-16
 
 `versionCode` 5 · 应用代码提交 [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8) · 发布标签 `v0.4.1` 指向 [`757511b`](https://github.com/ONEmengred/JianDu-Android/commit/757511bc3a8d40ee9a6d86ccd75789bd559167ac)

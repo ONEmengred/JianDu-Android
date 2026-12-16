@@ -33,6 +33,10 @@ let docs=[],tab='home',filter='全部',query='',current=null,selected=null,recor
 const study=JDStudy.create();
 let studyPeriod=1;
 let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0;
+const EBOOK_TTL=6*3600*1000,EBOOK_MAX=4,EBOOK_LIMIT=64*1024*1024;
+let ebookData=read('ebooks',null);
+if(!ebookData||typeof ebookData!=='object'||!ebookData.pubs||typeof ebookData.pubs!=='object')ebookData={updated:0,pubs:{}};
+let ebookBusy=false,ebookError='',ebookTask=null,ebookFailure=null;
 const dueCount=now=>words.filter(w=>w.due<=now).length;
 function overview(){
   const periods=JDStudy.periods.map(n=>`<button type="button" data-do="studyPeriod" data-v="${n}" aria-pressed="${n===studyPeriod}">${n===1?'今天':`近${n}天`}</button>`).join('');
@@ -131,7 +135,7 @@ function render(keep=false){
     top=`<div class="brand grow"><img src="icon.svg" alt=""><div><h1>笺读</h1><small>外刊英语精读</small></div></div>${btn('addPublication',icon('plus')+'添加外刊','primary')}`;
     body=`<section id="overview" aria-label="学习概览">${overview()}</section>`+shelfList();
   }else if(tab==='discover'){
-    top=`<h1 class="grow">发现文章</h1>${btn('discoverRefresh',icon('sync')+'刷新','link')}`;
+    top=`<h1 class="grow">发现文章</h1>${btn('ebooks',icon('book')+'外刊杂志','link')}${btn('discoverRefresh',icon('sync')+'刷新','link')}`;
     body=discovery.body();
   }else if(tab==='history'){
     const items=all().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
@@ -425,6 +429,150 @@ async function importFile(input){
   finally{busy=false;file.value=''}
 }
 file.addEventListener('change',()=>importFile(file.files[0]));
+const ebookPub=id=>Ebooks.publications.find(p=>p.id===id);
+const ebookIssues=pub=>Object.values(ebookData.pubs[pub.id]?.issues||{}).filter(issue=>issue&&Array.isArray(issue.files)).sort((a,b)=>b.time-a.time);
+const ebookSaved=path=>docs.find(d=>d.kind==='下载'&&d.ebook?.path===path);
+const ebookSize=n=>n>=1048576?`${(n/1048576).toFixed(n>=10485760?0:1)} MB`:`${Math.max(1,Math.round(n/1024))} KB`;
+function ebookFile(path){
+  for(const pub of Ebooks.publications){
+    for(const issue of ebookIssues(pub)){
+      for(const file of issue.files){
+        if(file.path===path)return {...file,pub,issue};
+      }
+    }
+  }
+  return null;
+}
+function ebookSheet(){
+  const sections=Ebooks.publications.map(pub=>{
+    const state=ebookData.pubs[pub.id]||{dirs:[],issues:{}},issues=ebookIssues(pub);
+    const list=issues.map(issue=>{
+      const files=(issue.files||[]).map(file=>{
+        const saved=ebookSaved(file.path),active=ebookTask?.path===file.path,failure=ebookFailure?.path===file.path;
+        let control;
+        if(saved)control=btn('ebookRead',icon('check')+`已保存 · 阅读 ${file.ext.toUpperCase()}`,'primary',saved.id);
+        else if(active)control=`<span class="meta" role="status">${esc(ebookTask.text)}</span>`;
+        else{
+          const big=file.size>EBOOK_LIMIT;
+          control=btn('ebookDownload',icon('download')+`下载 ${file.ext.toUpperCase()}${file.size?' · '+ebookSize(file.size):''}`,'secondary',file.path,big?'文件过大，暂不支持本机保存':'下载 '+file.ext.toUpperCase());
+        }
+        return `<div class="ebookFile">${control}${failure?`<small class="failed">${esc(ebookFailure.msg)}</small>`:''}</div>`;
+      }).join('');
+      return `<div class="ebookIssue"><div class="row"><strong class="grow">${esc(issue.date)} 期</strong><small>${esc(pub.zh)}</small></div><div class="ebookActions">${files}</div></div>`;
+    }).join('');
+    const dirs=Array.isArray(state.dirs)?state.dirs:[];
+    const canOlder=issues.length<EBOOK_MAX&&dirs.some(dir=>!issues.some(issue=>issue.dir===dir));
+    return `<section class="ebookPub"><div class="label">${esc(pub.name)} · ${esc(pub.zh)}</div><p class="meta">${esc(pub.focus)} · 支持 ${pub.formats.map(ext=>ext.toUpperCase()).join(' / ')}</p>${list||`<p class="meta">${ebookBusy?'正在获取最新一期…':'暂无目录，请刷新重试。'}</p>`}${canOlder?`<button type="button" data-do="ebookOlder" data-v="${pub.id}" class="link"${ebookBusy?' disabled':''}>${icon('clock')}加载往期</button>`:''}</section>`;
+  }).join('');
+  return head('外刊杂志')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本，解析为文字后保存到本机书架，可离线精读。仅支持 EPUB 与 PDF，图片和原版式不保留。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录来自 GitHub 公开接口，匿名请求每小时限 60 次；下载文件不计入该限额。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
+}
+function paintEbooks(){
+  if(modal!=='ebooks')return;
+  const top=sheet.scrollTop;
+  sheet.innerHTML=ebookSheet();
+  sheet.scrollTop=top;
+}
+function openEbooks(){
+  ebookError='';ebookFailure=null;
+  show('ebooks',ebookSheet());
+  loadEbooks(false).catch(()=>toast('外刊目录加载未完成，请稍后重试。'));
+}
+async function loadEbooks(force=false){
+  if(ebookBusy)return;
+  const now=Date.now();
+  const due=Ebooks.publications.filter(pub=>force||now-(ebookData.pubs[pub.id]?.at||0)>=EBOOK_TTL||!ebookIssues(pub).length);
+  if(!due.length)return;
+  ebookBusy=true;ebookError='';ebookFailure=null;paintEbooks();
+  let failed=0,rate=false,savedAny=false;
+  try{
+    for(const pub of due){
+      const old=ebookData.pubs[pub.id]||{dirs:[],issues:{}};
+      try{
+        const dirs=await Ebooks.listDirs(pub);
+        if(!dirs.length)throw new Error('目录为空');
+        const issue=await Ebooks.fetchIssue(pub,dirs[0]);
+        const issues={...(old.issues||{}),[dirs[0]]:issue};
+        const trimmed=Object.fromEntries(Object.entries(issues).sort((a,b)=>b[1].time-a[1].time).slice(0,EBOOK_MAX));
+        ebookData.pubs[pub.id]={dirs,issues:trimmed,at:Date.now()};
+        savedAny=true;
+      }catch(e){
+        failed++;
+        if(e?.status===429||e?.status===403)rate=true;
+        if(!ebookIssues(pub).length)ebookData.pubs[pub.id]=old;
+      }
+      paintEbooks();
+    }
+    if(savedAny)ebookData.updated=Date.now();
+    save('ebooks',ebookData);
+    if(failed){
+      const cached=Ebooks.publications.some(pub=>ebookIssues(pub).length>0);
+      ebookError=rate?'GitHub 目录接口请求过于频繁，请稍后再试。'+(cached?'已保留上次的目录。':''):(cached?'部分来源刷新失败，已保留上次的目录。':'暂时无法获取外刊目录，请检查网络后重试。');
+    }else if(force)toast('外刊目录已更新');
+  }finally{ebookBusy=false;paintEbooks()}
+}
+async function loadOlderEbooks(id){
+  if(ebookBusy)return;
+  const pub=ebookPub(id),state=ebookData.pubs[id];
+  if(!pub||!state)return;
+  const used=new Set(Object.keys(state.issues||{}));
+  const dir=(state.dirs||[]).find(name=>!used.has(name));
+  if(!dir||used.size>=EBOOK_MAX)return;
+  ebookBusy=true;ebookError='';ebookFailure=null;paintEbooks();
+  try{
+    const issue=await Ebooks.fetchIssue(pub,dir);
+    ebookData.pubs[id]={...state,issues:{...(state.issues||{}),[dir]:issue},at:state.at||Date.now()};
+    save('ebooks',ebookData);
+  }catch(e){
+    ebookError=(e?.status===429||e?.status===403)?'GitHub 目录接口请求过于频繁，请稍后再试。':'往期目录获取失败，请稍后重试。';
+  }finally{ebookBusy=false;paintEbooks()}
+}
+async function downloadEbook(path){
+  if(ebookTask)return toast('还有一本外刊正在处理，请稍候');
+  const info=ebookFile(path);
+  if(!info)return toast('找不到这本外刊的信息，请刷新目录。');
+  const {pub,issue,ext,name,size}=info;
+  const existing=ebookSaved(path);
+  if(existing)return openDoc(existing.id);
+  if(size>EBOOK_LIMIT)return toast('文件超过 64 MB，暂不支持本机保存。',4000);
+  ebookTask={path,text:'正在下载…'};ebookFailure=null;ebookError='';paintEbooks();
+  try{
+    const bytes=await Ebooks.download(path);
+    ebookTask={path,text:'正在提取正文…'};paintEbooks();
+    let parsed;
+    if(ext==='epub'){
+      parsed=Ebooks.parseEpub(bytes);
+    }else{
+      const file=new File([bytes],name,{type:'application/pdf'});
+      const result=await Importer.parse(file,text=>{ebookTask={path,text};paintEbooks();},{
+        maxBytes:EBOOK_LIMIT,maxChars:1500000,maxPages:400,
+        sizeError:'文件超过 64 MB，暂不支持本机保存。',
+        charError:'本期正文超过 150 万字符，暂不支持保存。'
+      });
+      parsed={title:result.title,text:result.text};
+    }
+    const saved=ebookSaved(path);
+    if(saved){ebookTask=null;paintEbooks();openDoc(saved.id);return}
+    const title=(parsed.title||`${pub.name} ${issue.date}`).slice(0,220);
+    const doc={id:'ebook-'+uid(),title,kind:'下载',topic:pub.topic,source:pub.name,
+      url:`https://github.com/hehonghui/awesome-english-ebooks/blob/master/${path}`,
+      aliases:['ebook:'+path],text:parsed.text,full:true,added:Date.now(),date:issue.time||0,
+      ebook:{pub:pub.id,issue:issue.dir,path,format:ext,size:size||bytes.length}};
+    await transact('readwrite',store=>store.put(doc));
+    docs.unshift(doc);ebookTask=null;
+    if(!current&&(tab==='home'||tab==='history'))render(true);
+    paintEbooks();
+    toast(`《${title}》已保存到书架`);
+  }catch(e){
+    ebookTask=null;
+    let msg;
+    if(e?.status===429)msg='GitHub 下载请求过于频繁，请稍后重试。';
+    else if(e?.aborted)msg='下载超时，请检查网络后重试。';
+    else if(e?.message==='http'||e?.message==='rate')msg='下载失败，请检查网络后重试。';
+    else msg=e?.message||'下载未完成，请重试。';
+    ebookFailure={path,msg};paintEbooks();
+    toast(msg,4500);
+  }
+}
 function findDocument(url){
   return docs.find(d=>d.kind==='下载'&&(d.url===url||Nasa.permalink(d.url)===url||d.aliases?.includes(url)));
 }
@@ -449,7 +597,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.1　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.2　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
@@ -457,8 +605,13 @@ async function action(a,v,b){
     case 'back':back();break;
     case 'tab':hide();tab=v;render();break;
     case 'addPublication':show('addPublication',head('添加外刊')+
-      `<p class="sheetText">从「发现」选文，或粘贴、分享 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章链接。确认下载后，可在「书架 · 下载」离线阅读。</p>`+
-      '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」。</p>');break;
+      `<p class="sheetText">从「发现」选文，粘贴或分享 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章链接，或下载外刊杂志合订本。确认下载后，可在「书架 · 下载」离线阅读。</p>`+
+      '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('ebooks',icon('book')+'外刊杂志')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」。</p>');break;
+    case 'ebooks':openEbooks();break;
+    case 'ebookRefresh':return loadEbooks(true);
+    case 'ebookOlder':return loadOlderEbooks(v);
+    case 'ebookDownload':return downloadEbook(v);
+    case 'ebookRead':{const d=byId(v);if(d)return openDoc(d.id);break}
     case 'studyPeriod':
       if(!JDStudy.periods.includes(+v))break;
       studyPeriod=+v;

@@ -4,13 +4,13 @@
 
 笺读是一款面向英语学习者的中文阅读器，适用于 Android 手机和平板。出门前挑几篇感兴趣的文章放进书架，通勤时断网也能逐段读原文、点词查义、收藏例句、写笔记；下次打开，从上次读到的地方继续。
 
-**Android 8.0（API 26）及以上** · 当前版本 **0.4.1**（`versionCode` 5）
+**Android 8.0（API 26）及以上** · 当前版本 **0.4.2**（`versionCode` 6）
 
-[体验 0.4.1](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
+[体验 0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
 
-> **当前版本说明**　`main` 分支为 **0.4.1**（`versionCode` 5）：可以为收藏的句子写下、修改或清除笔记，词卡会同步显示书签状态。0.4.0 带来「今天 / 近 7 天 / 近 30 天」学习概览、发现页刷新改进与跨页选段；0.3.0 将外刊来源扩充到六个，并在文章卡片上展示简介和统一难度。完整变化见 [CHANGELOG.md](CHANGELOG.md)。
+> **当前版本说明**　`main` 分支为 **0.4.2**（`versionCode` 6）：在「发现」和「添加外刊」中新增「外刊杂志」，可从 GitHub 公开仓库 [`hehonghui/awesome-english-ebooks`](https://github.com/hehonghui/awesome-english-ebooks) 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的公开合订本，下载后在设备本机解析 EPUB 或 PDF 并保存到「书架 · 下载」，供离线精读。0.4.1 为书签增加笔记，词卡同步显示书签状态；0.4.0 带来「今天 / 近 7 天 / 近 30 天」学习概览、发现页刷新改进与跨页选段；0.3.0 将外刊来源扩充到六个，并在文章卡片上展示简介和统一难度。完整变化见 [CHANGELOG.md](CHANGELOG.md)。
 >
-> v0.4.1 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后安装），也可[从源码构建](#从源码构建)。v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
+> v0.4.2 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后安装），也可[从源码构建](#从源码构建)。v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
 
 ## 核心亮点
 
@@ -19,11 +19,21 @@
 - **点词查义与整段译文**　内置 58,226 个词头、32,411 条词形映射的离线词库；点词查看中文词义，左右翻页时可点段号或跨页「接上页」查看整段原文与译文。
 - **留下学习痕迹**　内置 3 篇带注释与练习的原创精选、5 篇笺读双语短文；支持生词本、例句书签与笔记，以及「今天 / 近 7 天 / 近 30 天」学习概览。
 - **导入自己的阅读材料**　支持 TXT、DOCX、PPTX 与文字型 PDF，也可粘贴文章链接或从 Android 浏览器分享给笺读。
+- **外刊杂志合订本**　从 GitHub 公开仓库 `awesome-english-ebooks` 浏览《经济学人》《纽约客》《大西洋月刊》《连线》的往期目录，下载 EPUB 或 PDF 后在设备本机提取正文，作为普通文章离线精读。
 - **本机优先**　目录、正文、进度、书签与生词保存在本机，没有云端同步；文件解析与英中翻译均在设备上完成。
 
 ## 界面预览
 
 截图由对应版本的 `web/` 网页界面在 Chrome 模拟视口中回放项目内置样本或本地测试样本生成，**不是 Android 真机或模拟器截图**；仓库目前没有设备实拍截图。点击图片可查看大图。
+
+<p align="center">
+  <strong>外刊杂志合订本（v0.4.2）</strong><br>
+  <a href="docs/screenshots/v0.4.2/ebooks.png"><img src="docs/screenshots/v0.4.2/ebooks.png" width="220" alt="v0.4.2 外刊杂志弹层：四刊切换、往期目录与 EPUB / PDF 下载按钮"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.2/ebooks-narrow.png"><img src="docs/screenshots/v0.4.2/ebooks-narrow.png" width="180" alt="v0.4.2 在 320 像素窄屏下的外刊杂志弹层"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.2/discover-narrow.png"><img src="docs/screenshots/v0.4.2/discover-narrow.png" width="180" alt="v0.4.2 发现页头部的外刊杂志入口"></a>
+</p>
 
 <p align="center">
   <strong>学习概览、发现页与书签笔记</strong><br>
@@ -103,6 +113,7 @@
 | 版本 | 发布附件 | 说明 |
 | --- | --- | --- |
 | [v0.4.1](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建。前者为调试签名，可直接安装试用；后者未签名，需自行签名后安装。发布页没有源码包附件，源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
+| [v0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建，附件说明同 v0.4.1。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.3.0) | `JianDu-版本号-debug.apk`、`JianDu-版本号-source.zip` | 调试签名与 v0.2.0 相同，可直接覆盖升级。 |
 | [v0.2.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) | [`JianDu-0.2.0-debug.apk`](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-debug.apk)、[`JianDu-0.2.0-source.zip`](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-source.zip) | 已发布附件，可直接下载；下方安装步骤以它为例。 |
 | [v0.1.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)（预发布） | 以 `JianDu-0.1.0-` 开头 | 安装前同样应确认来源。 |
@@ -132,6 +143,7 @@
 | --- | --- |
 | 科技、经济、社会、教育与人文 | 在「发现」刷新六个在线目录，按来源、主题和难度选文。 |
 | 浏览器里看到的外刊 | 在「书架」点「添加外刊」粘贴链接，或将下列来源的公开文章分享给笺读。 |
+| 《经济学人》《纽约客》等杂志合订本 | 在「发现」或「添加外刊」点「外刊杂志」，选一刊与往期，下载 EPUB 或 PDF 合订本，解析后存到「书架 · 下载」离线阅读。 |
 | 离线双语短文 | 在「发现」选择来源「笺读双语」，预览并保存自带整段译文的短文。 |
 | 自己的讲义或阅读材料 | 从书架导入 TXT、DOCX、PPTX 或文字型 PDF，按习惯调整字号、行距和翻页方式。 |
 | 一篇带讲解的短文 | 无需联网，打开「精选」中的 3 篇原创文章，结合语境注释和 6 道带中文解析的练习题自测。 |
@@ -167,6 +179,24 @@
 六个来源均支持粘贴和分享可识别的 HTTPS 公开英文文章链接：NASA 支持 `www.nasa.gov` 和 `science.nasa.gov`；Our World in Data 和 JSTOR Daily 支持站点根目录下用短横线分词的文章地址；MIT News 支持年份下的文章；国会图书馆支持文化和教学博客中按年、月发布的文章。图表、数据工具或栏目页不适合导入。「下载全文」会提取文章文字并按阅读设置重新排版，不保存图片、视频和原网页布局；需要这些内容时请联网查看原文。
 
 网页结构变化可能导致提取不全。内容太短、响应截断、响应超过 4 MiB 或正文超过 65 万字符时，下载可能失败；遇到缺段或下载失败，请打开原文核对。
+
+### 下载外刊杂志合订本
+
+在「发现」右上角或「书架」→「添加外刊」中打开「外刊杂志」。这里从 GitHub 公开仓库 [`hehonghui/awesome-english-ebooks`](https://github.com/hehonghui/awesome-english-ebooks) 获取各刊公开合订本的目录和文件，版权归原出版方所有；下载后只保存提取出的文字正文，不保存封面、插图或原版排版。
+
+| 刊物 | 仓库目录 | 期号目录 | 可下载格式 |
+| --- | --- | --- | --- |
+| 经济学人 The Economist | `01_economist` | `te_YYYY.MM.DD` | `.epub`、`.pdf` |
+| 纽约客 The New Yorker | `02_new_yorker` | `YYYY.MM.DD` | `.epub`、`.pdf` |
+| 大西洋月刊 The Atlantic | `04_atlantic` | `YYYY.MM.DD` | `.epub`、`.pdf` |
+| 连线 Wired | `05_wired` | `YYYY.MM.DD` | `.epub` |
+
+1. **打开目录。** 弹层列出四刊及各自最新一期，目录缓存在本机，6 小时内再次打开不重复请求；点「刷新」可重新拉取，点「加载往期」可按日期追加更早的期号，每刊最多保留 4 期。某个来源刷新失败时保留它的上次目录并给出提示。
+2. **下载合订本。** 每期列出可用的 `.epub`、`.pdf` 文件与大小。点某个格式即可下载：应用从该仓库的公开文件地址获取（最大 64 MB），随后在本机解析。EPUB 按书脊顺序读取各章正文；PDF 适合文字型文件，最多 400 页。文件超过 64 MB 会在请求前提示且不发起下载，Wired 只提供 EPUB，MOBI 等格式不在支持范围。
+3. **保存与阅读。** 解析成功后，合订本以「下载」分类存入书架，标题取电子书标题（缺失时用刊物名与日期），主题随刊物（经济、社会、人文、科技），并在数据中记录来源、期号、格式和路径；点开即可像其他离线文章一样查词、收藏、写笔记和查看进度。同一路径已保存时直接打开，不会重复下载；不同格式（EPUB / PDF）可分别保存。正文上限 150 万字符。
+4. **失败与限流。** EPUB 缺少目录、没有可提取正文、解析失败或网络错误会在弹层内联提示，可直接重试。目录与文件请求共用 GitHub 匿名限额（约每小时 60 次），被限流时会提示稍后再试，并保留已有目录；文件下载超时 240 秒，目录请求超时 25 秒。同一时间只处理一本，下载时可关闭弹层继续其他操作，保存完成或失败会弹出提示。
+
+> 合订本目录随仓库更新变化，往期文件是否仍可下载取决于上游仓库；如某期文件已移除或改名，界面会提示对应格式不可用或下载失败。电子书的翻译、词义与难度计算方法与在线文章相同；提取的正文可能包含原文件中的推广页、目录或广告文字，请以原出版方版本为准。
 
 ### 阅读设置与操作
 
@@ -210,6 +240,7 @@
 
 | 版本 | `versionCode` | 提交与标签 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
+| 0.4.2 | 6 | 本次更新（标签 `v0.4.2`） | 新增「外刊杂志」：从 GitHub 公开仓库 `awesome-english-ebooks` 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的 EPUB / PDF 合订本，本机解析并保存到「书架 · 下载」。 | [v0.4.2 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.1 | 5 | [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8)（标签 `v0.4.1` 指向 [`757511b`](https://github.com/ONEmengred/JianDu-Android/commit/757511bc3a8d40ee9a6d86ccd75789bd559167ac)） | 书签笔记（写下、修改、清除，仅存本机）；词卡同步书签状态，避免重复收藏同一句。 | [v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.0 | 4 | [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9)（标签 `v0.4.0`） | 学习概览支持今天 / 近 7 天 / 近 30 天；发现页刷新与标题回填改进；横向翻页支持在续页选择跨页段落；重做翻页与下滑手势判定。 | [v0.4.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)（`JianDu-0.4.0-debug.apk`、`JianDu-0.4.0-source.zip`） |
 | 0.3.0 | 3 | [`80325e6`](https://github.com/ONEmengred/JianDu-Android/commit/80325e6382c21296229fca0017dfdb51b31abdcb)（标签 `v0.3.0`；功能准备 [`6c0ea1d`](https://github.com/ONEmengred/JianDu-Android/commit/6c0ea1d037b93190102236bcd189c8ee03150a1e)） | 扩充到六个外刊来源；添加外刊与链接导入；文章卡片展示简介和统一难度；发现页组合筛选；学习概览；横向翻页整段译文；5 篇笺读双语短文。 | [v0.3.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.3.0)（`JianDu-0.3.0-debug.apk`、`JianDu-0.3.0-source.zip`） |
@@ -220,13 +251,13 @@
 
 ## 联网与本机数据
 
-从当前源码构建的调试 APK，其合并后的清单声明网络访问（`INTERNET`）、网络状态（`ACCESS_NETWORK_STATE`）和应用自身的动态接收器权限；源码清单本身只声明 `INTERNET`，其余权限由翻译依赖合并引入。刷新在线目录、下载、补全正文或重试时，应用向相应来源发出 HTTPS 请求，源站会收到相应的请求地址、网络地址及客户端信息；首次下载翻译模型需要访问 Google 服务。文件解析和英中翻译在本机完成。
+从当前源码构建的调试 APK，其合并后的清单声明网络访问（`INTERNET`）、网络状态（`ACCESS_NETWORK_STATE`）和应用自身的动态接收器权限；源码清单本身只声明 `INTERNET`，其余权限由翻译依赖合并引入。刷新在线目录、下载、补全正文或重试时，应用向相应来源发出 HTTPS 请求，源站会收到相应的请求地址、网络地址及客户端信息；打开或刷新「外刊杂志」时，应用访问 GitHub API 列出公开仓库 `hehonghui/awesome-english-ebooks` 的目录，下载合订本时访问 GitHub 原始文件地址，GitHub 会收到相应的请求信息。首次下载翻译模型需要访问 Google 服务。文件解析和英中翻译在本机完成。
 
-目录缓存、待重试文章信息、已保存正文和学习记录使用 IndexedDB 与 localStorage 存在应用本地，没有云端同步。移除书架文章会一并清除该文的阅读进度和书签，生词仍保留。
+目录缓存（含外刊期号目录）、待重试文章信息、已保存正文和学习记录使用 IndexedDB 与 localStorage 存在应用本地，没有云端同步。外刊合订本仅保存提取出的文字正文与刊物、期号、格式等元数据，不保存原始 EPUB / PDF 文件。移除书架文章会一并清除该文的阅读进度和书签，生词仍保留。
 
 ## 核验下载文件
 
-以下校验信息对应 **v0.2.0、v0.3.0、v0.4.0** 发布附件：应用 ID 均为 `cn.jiandu.reader`，目标 API 为 `35`；版本分别为 `0.2.0`、`0.3.0`、`0.4.0`，`versionCode` 分别为 `2`、`3`、`4`。下列 SHA-256 对应各发布页上的同名附件。v0.4.1 的 `app-debug.apk` 和 `app-release-unsigned.apk` 由发布工作流构建，暂未在此固定 SHA-256；下载后可用同一命令查看摘要。
+以下校验信息对应 **v0.2.0、v0.3.0、v0.4.0** 发布附件：应用 ID 均为 `cn.jiandu.reader`，目标 API 为 `35`；版本分别为 `0.2.0`、`0.3.0`、`0.4.0`，`versionCode` 分别为 `2`、`3`、`4`。下列 SHA-256 对应各发布页上的同名附件。v0.4.1 和 v0.4.2 的 `app-debug.apk`、`app-release-unsigned.apk` 由发布工作流构建，暂未在此固定 SHA-256；下载后可用同一命令查看摘要。
 
 ```text
 549ab0fc2461daea2ff1d4ac66536fe12548191716f04f80c54ae8e27675b168  JianDu-0.2.0-debug.apk
@@ -253,7 +284,7 @@ git clone --branch main --single-branch https://github.com/ONEmengred/JianDu-And
 cd JianDu-Android
 ```
 
-如需复现旧版，可使用 [v0.2.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.3.0) 或 [v0.4.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.4.0) 标签，或对应的发布源码包。`v0.4.1` 标签指向包含发布工作流的 `757511b`（应用代码与 `e801e22` 相同），也可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可；构建 APK 无需运行 Node.js 或重新生成词典。
+如需复现旧版，可使用 [v0.2.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.3.0) 或 [v0.4.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.4.0) 标签，或对应的发布源码包。`v0.4.2` 标签对应本次 0.4.2 更新，`v0.4.1` 标签指向包含发布工作流的 `757511b`（应用代码与 `e801e22` 相同），也可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可；构建 APK 无需运行 Node.js 或重新生成词典。
 
 1. 准备 JDK 17、Gradle 8.9、Android SDK Platform 35 和 Build Tools 35.0.0。项目使用 Android Gradle Plugin 8.7.2，未附 Gradle Wrapper。
 2. 将 `JAVA_HOME`、`ANDROID_HOME` 分别指向 JDK 和 Android SDK，并把 Gradle 的 `bin` 目录加入 `PATH`。首次构建通常需要联网获取依赖，已有完整缓存时可加 `--offline`。
@@ -277,7 +308,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 
 `.github/workflows/release.yml` 在推送到 `main` 或 `v*` 标签时运行 `gradle --no-daemon :app:assemble`，收集 `app/build/outputs` 下全部 `*.apk` 并逐个上传为对应 Release 的资产。
 
-- 推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.1`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。
+- 推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.2`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。
 - Release 不存在时会自动创建；同名资产使用 `gh release upload --clobber` 覆盖；上传后工作流会核对 Release 资产列表包含本次构建的全部 APK。
 - 未配置正式签名时，`assemble` 会同时产出 `app-debug.apk` 和 `app-release-unsigned.apk`，两者都会上传。
 
@@ -291,8 +322,9 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 | 阅读交互 | Chrome 模拟了 390×844、844×390、320×640 和 1100×810 四种视口；点词、中文词性、字号、翻页、立即返回、重载续读、书签与书签笔记、词笔记、生词复习、答题和搜索测试通过。 |
 | 文档导入 | TXT、GBK、DOCX、PPTX、文字 PDF、扫描件提示、重新加载和移除测试通过。 |
 | 发现与离线阅读 | 验证分类、来源、难度交集、保留条件刷新、搜索、逐篇预览和下载、多选、失败重试、链接确认、去重、中断恢复与旧文补全；回放六个来源的目录与文章样本，测试部分来源刷新失败、旧缓存、下载前后评级、窄屏与离线重载。 |
-| Java 网络客户端 | JDK 17 下验证了地址、响应类型、大小与超时限制，实测六个在线目录和七篇文章的 HTTPS 请求。 |
-| 尚待设备确认 | Android 系统分享、文件选择器、实际 WebView 手势、设备联网、模型下载与翻译质量、安装和升级。 |
+| 外刊杂志合订本 | 在 Chrome 中以模拟 `/api/ebooks`、`/api/ebook` 和真实格式的 EPUB、PDF 样本验证四刊目录与往期、8 次目录请求与缓存复用、320px 窄屏、64 MB 上限不发请求、EPUB 按书脊顺序提取正文并去脚本 / 导航、PDF 经 Importer 解析、内联失败与重试、离线刷新保留缓存、重载后目录与已保存状态仍在；另用真实《经济学人》《纽约客》EPUB 检查解析耗时和正文长度。 |
+| Java 网络客户端 | JDK 17 下验证了地址、响应类型、大小与超时限制，实测六个在线目录和七篇文章的 HTTPS 请求；`EbookClientTest` 覆盖目录与文件路径白名单、MIME、魔数和 64 MB 上限，加 `--live` 时请求真实目录并下载一期 EPUB 校验魔数。 |
+| 尚待设备确认 | Android 系统分享、文件选择器、实际 WebView 手势、设备联网、GitHub 目录与合订本在真机网络下的下载、模型下载与翻译质量、安装和升级。 |
 
 复测网页功能需另装 Node.js、pnpm 和 Chrome；本次使用 Node.js 24 和 pnpm 11.28.5。若 Chrome 未安装在 Windows 的默认位置，将环境变量 `CHROME` 设为浏览器可执行文件的完整路径。在解压后的项目根目录运行：
 
@@ -301,13 +333,15 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
-这会依次执行 `tests/study.cjs`、`tests/notes.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs`、`tests/sources.cjs` 和 `tests/bilingual.cjs`，截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站；外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照；没有相应样本时会跳过该组回放。
+这会依次执行 `tests/study.cjs`、`tests/notes.cjs`、`tests/ebooks.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs`、`tests/sources.cjs` 和 `tests/bilingual.cjs`，截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站；外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照；没有相应样本时会跳过该组回放。
 
-Java 客户端可用 JDK 17 独立复测。以下命令只运行离线测试，在第二条命令末尾追加 `--live` 才会请求六个在线目录、两篇 NASA 文章和其他来源各一篇文章：
+Java 客户端可用 JDK 17 独立复测。以下命令只运行离线测试，在第二条命令末尾追加 `--live` 才会请求六个在线目录、两篇 NASA 文章和其他来源各一篇文章；`EbookClientTest` 加 `--live` 会请求真实外刊目录并下载一期 EPUB：
 
 ```sh
 javac -encoding UTF-8 -d build/client-test app/src/main/java/cn/jiandu/reader/NasaClient.java tests/NasaClientTest.java
 java -cp build/client-test cn.jiandu.reader.NasaClientTest
+javac -encoding UTF-8 -d build/client-test app/src/main/java/cn/jiandu/reader/EbookClient.java tests/EbookClientTest.java
+java -cp build/client-test cn.jiandu.reader.EbookClientTest
 ```
 
 ## 贡献
@@ -320,7 +354,7 @@ java -cp build/client-test cn.jiandu.reader.NasaClientTest
 
 ## 许可与来源
 
-三篇精选文章及练习、五篇笺读双语短文均为原创练习材料。外刊来自 NASA、Our World in Data、MIT News、JSTOR Daily 及美国国会图书馆的文化和教学博客，使用时请保留出处并遵循源站的使用条款。设备英中翻译使用 Google ML Kit Translation 17.0.3；离线词库基于 ECDICT，经 npm 包 `ecdict` 0.0.4 取材并筛选。
+三篇精选文章及练习、五篇笺读双语短文均为原创练习材料。外刊文章来自 NASA、Our World in Data、MIT News、JSTOR Daily 及美国国会图书馆的文化和教学博客；外刊杂志合订本通过 GitHub 公开仓库 [`hehonghui/awesome-english-ebooks`](https://github.com/hehonghui/awesome-english-ebooks) 获取，版权归原出版方所有，应用仅在本机提取和保存文字正文供个人学习，使用时请遵守源站与出版方的条款。设备英中翻译使用 Google ML Kit Translation 17.0.3；离线词库基于 ECDICT，经 npm 包 `ecdict` 0.0.4 取材并筛选。
 
 仓库未附统一的项目级许可证文件；内置第三方组件及其许可文件如下：
 

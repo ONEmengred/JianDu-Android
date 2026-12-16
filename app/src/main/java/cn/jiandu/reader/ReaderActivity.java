@@ -61,17 +61,32 @@ public final class ReaderActivity extends Activity {
     }
 
     private WebResourceResponse remote(Uri uri) {
-        boolean feed = "/api/feed".equals(uri.getPath());
-        if (!feed && !"/api/article".equals(uri.getPath())) return unavailable();
+        String endpoint = uri.getPath();
+        boolean feed = "/api/feed".equals(endpoint);
+        boolean article = "/api/article".equals(endpoint);
+        boolean catalog = "/api/ebooks".equals(endpoint);
+        boolean file = "/api/ebook".equals(endpoint);
+        if (!feed && !article && !catalog && !file) return unavailable();
         java.util.Map<String,String> headers = new java.util.HashMap<>();
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
         try {
+            if (catalog || file) {
+                String path = uri.getQueryParameter("path");
+                String target = catalog ? EbookClient.catalogUrl(path) : EbookClient.fileUrl(path);
+                if (target == null) return unavailable();
+                EbookClient.Result result = catalog ? EbookClient.getCatalog(path) : EbookClient.getFile(path);
+                return new WebResourceResponse(catalog ? "application/json" : "application/octet-stream",
+                        catalog ? "UTF-8" : null, 200, "OK", headers, new ByteArrayInputStream(result.data));
+            }
             String address = feed ? NasaClient.feedUrl(uri.getQueryParameter("source")) : uri.getQueryParameter("url");
             if (!NasaClient.allowed(address, feed)) return unavailable();
             NasaClient.Result result = NasaClient.get(address, feed);
             headers.put("X-Article-URL", result.url);
             return new WebResourceResponse("text/plain", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(result.data));
+        } catch (EbookClient.HttpError e) {
+            int status = (e.status == 403 || e.status == 429) ? 429 : 502;
+            return new WebResourceResponse("text/plain", "UTF-8", status, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
         } catch (IOException | IllegalArgumentException e) {
             return new WebResourceResponse("text/plain", "UTF-8", 502, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
         }
@@ -106,7 +121,7 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.3");
+        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.2");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
