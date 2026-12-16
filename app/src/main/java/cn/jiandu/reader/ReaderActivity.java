@@ -121,7 +121,7 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.3");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {

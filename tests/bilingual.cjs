@@ -27,7 +27,7 @@ async function run(){
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await settle();
    await advance(300);
  };
- const down=()=>swipe(4,146);
+ const down=()=>swipe(4,146),up=()=>swipe(4,-146),left=()=>swipe(-140,4),right=()=>swipe(140,4);
  const trace=async(points,second=false,cancel=false)=>{
    for(const [i,[x,y]] of points.entries()){
      const touchPoints=[{x,y,id:1}];if(second)touchPoints.push({x:x+40,y,id:2});
@@ -64,7 +64,7 @@ async function run(){
    const picked=()=>page.locator('.studyHead [aria-pressed=true]').textContent();
    assert.equal(await picked(),'今天');
    await click('read','river');await settle();const initial=await visible();assert.ok(initial.length>0);
-   assert.equal(await marker(0).isVisible(),false);assert.equal((await summary()).words,initial.length);
+   assert.equal(await marker(0).isVisible(),true);assert.equal((await summary()).words,initial.length);
    await advance(4000);await page.evaluate(()=>jianduSave());await advance(8000);await page.evaluate(()=>jianduResume());
    await advance(6000);await click('settings');await advance(4000);await click('close');await settle();
    await advance(3000);await click('back');assert.deepEqual(await stats(),['13 秒',String(initial.length),'0']);
@@ -116,43 +116,78 @@ async function run(){
    const beforeTurn=await summary(),visibleFirst=await visible();
    await marker(0).click();assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
    await marker(0).click();assert.equal(await marker(0).getAttribute('aria-pressed'),'false');
-   await down();assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
-   await choose(0);await screen('paragraph-selected');await swipe(0,-140);await swipe(90,90);await swipe(0,33);
-   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 下滑翻译');
+   await down();assert.equal(await page.isHidden('#sheet'),true);await up();assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
+   await choose(0);await screen('paragraph-selected');await swipe(0,-33);await swipe(90,90);await swipe(0,33);
+   assert.equal(await page.isHidden('#sheet'),true,'short or diagonal swipes must not open translation');
+   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 上滑翻译');
    await trace([[150,200],[90,200],[100,300],[140,360]]); // horizontal, then down
    await trace([[150,200],[150,325],[150,270]]); // release after retracting
    await trace([[150,200],[150,275],[150,330]],true);
    await trace([[150,200],[150,330]],false,true);
    assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
-   await down();await verifyPair(0,first.en[0],first.zh[0]);assert.equal(await pos(),start);
-   assert.match(await page.textContent('.translationText'),/一分不差。$/);await screen('paragraph-translated');await click('close');
+   await up();await verifyPair(0,first.en[0],first.zh[0]);assert.equal(await pos(),start);
+   assert.match(await page.textContent('.translationText'),/一分不差。$/);await screen('paragraph-translated');
+   await swipe(4,146); // swipe down closes the translation without moving the page
+   assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),start);
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
    await swipe(-215,7);assert.notEqual(await pos(),start);assert.equal(await page.isHidden('#sheet'),true);
-   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');await up();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
    const continuation=await pos(),label=await action('paragraphStatus',0).boundingBox();
    const x=label.x+label.width/2,y=label.y+label.height/2;
    await trace([[x,y],[x,y+120]]);await trace([[x,y],[x+80,y]]);
    assert.equal(await page.isHidden('#sheet'),true);assert.equal(await pos(),continuation);
    assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
-   await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
+   await up();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
    await action('paragraphStatus',0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="false"]');
    assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 接上页');
-   await down();assert.equal(await page.isHidden('#sheet'),true);
+   await up();assert.equal(await page.isHidden('#sheet'),true);await down();assert.equal(await page.isHidden('#sheet'),true);
    await action('paragraphStatus',0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="true"]');
-   await down();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
+   await up();await verifyPair(0,first.en[0],first.zh[0]);await click('close');
    assert.ok((await summary()).words>=beforeTurn.words);
    assert.ok((await summary()).words>=new Set([...visibleFirst,...await visible()]).size,'visible words from both columns must be counted');
-   await choose(1);assert.equal(await marker(0).getAttribute('aria-pressed'),'false');await down();await verifyPair(1,first.en[1],first.zh[1]);
+   await choose(1);assert.equal(await marker(0).getAttribute('aria-pressed'),'false');await up();await verifyPair(1,first.en[1],first.zh[1]);
    assert.match(await page.textContent('.translationText'),/大洪水。$/);await click('close');
-   await marker(1).tap();await down();assert.equal(await page.isHidden('#sheet'),true);
+   await marker(1).tap();await up();assert.equal(await page.isHidden('#sheet'),true);
    await choose(1);await swipe(215,3);assert.equal(await pos(),start);
-   assert.equal(await marker(1).getAttribute('aria-pressed'),'false');await down();assert.equal(await page.isHidden('#sheet'),true);
-   await choose(0);await mode('scroll');assert.equal(await marker(0).isVisible(),false);
-   await down();assert.equal(await page.isHidden('#sheet'),true);await click('back');
-   console.log('PASS ①/②, full text and direct selection on continuation pages, clearing, tap, reversal, turn, multitouch, cancel and scroll mode');
+   assert.equal(await marker(1).getAttribute('aria-pressed'),'false');await up();assert.equal(await page.isHidden('#sheet'),true);
+   await choose(0);await mode('scroll');assert.equal(await marker(0).isVisible(),true);
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'false');
+   await click('contents');await click('toAnchor','-1');await settle();
+   const track=page.locator('#track'),top=()=>track.evaluate(t=>t.scrollTop);
+   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('jd.history')).river);
+   const snap=async()=>({top:await top(),pct:await page.textContent('#percent'),offset:(await saved()).offset});
+   await left();await right();assert.equal(await page.isHidden('#sheet'),true);assert.equal(await marker(0).getAttribute('aria-pressed'),'false');
+   await marker(0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="true"]');await settle();
+   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 左右滑动翻译');
+   let before=await snap();assert.equal(before.top,0);
+   await swipe(4,146);assert.equal(await page.isHidden('#sheet'),true);
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
+   await track.evaluate(t=>t.scrollTop=0);await settle();before=await snap();
+   // Left swipe opens; right swipe closes. Position, selection and progress stay put.
+   await left();await verifyPair(0,first.en[0],first.zh[0]);
+   assert.deepEqual(await snap(),before);
+   await left();assert.equal(await page.isHidden('#sheet'),false,'same-direction swipe must not close');
+   await swipe(4,120);assert.equal(await page.isHidden('#sheet'),false,'vertical swipe must not close in scroll mode');
+   await right();assert.equal(await page.isHidden('#sheet'),true);
+   assert.equal(await page.textContent('#readingLabel'),'第 1 段 · 左右滑动翻译');
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');assert.deepEqual(await snap(),before);
+   await screen('paragraph-scroll-selected');
+   // Right swipe opens; left swipe closes.
+   await right();await verifyPair(0,first.en[0],first.zh[0]);assert.equal(await page.textContent('#sheet h2'),'第 1 段 · 整段翻译');
+   await left();assert.equal(await page.isHidden('#sheet'),true);assert.deepEqual(await snap(),before);
+   assert.equal(await marker(0).getAttribute('aria-pressed'),'true');
+   await marker(0).tap();await page.waitForSelector('.paraNumber[data-v="0"][aria-pressed="false"]');
+   assert.equal(await page.locator('#readingLabel [data-do="paragraphStatus"]').count(),0);
+   await left();await right();assert.equal(await page.isHidden('#sheet'),true);
+   // Reading resumes after closing: vertical scroll still advances progress.
+   await track.evaluate(t=>t.scrollTop=220);await settle();await advance(400);assert.ok(await top()>=219);
+   assert.notEqual(await page.textContent('#percent'),before.pct);
+   await click('back');
+   console.log('PASS ①/②, full text and direct selection on continuation pages, clearing, tap, reversal, turn, multitouch, cancel, paged up/down and scroll left/right translation gestures');
 
    await page.setViewportSize({width:390,height:844});await click('tab','discover','#nav');
    await click('discoverDownload','edition:bench');await page.locator('.discoverCard [data-do=read]').waitFor();
-   await click('read',null,'.discoverCard');await mode('page');await choose(1);await down();
+   await click('read',null,'.discoverCard');await mode('page');await choose(1);await up();
    const bench=await page.evaluate(()=>editions.find(d=>d.url==='edition:bench'));
    await verifyPair(1,bench.text.split('\n\n')[1],bench.translations[1]);await click('close');await click('back');await click('tab','home','#nav');
    console.log('PASS downloaded bilingual edition uses its own second paragraph entirely offline');
@@ -174,19 +209,19 @@ async function run(){
    await page.waitForFunction(()=>Translation.available());
    const request=async i=>{await page.waitForFunction(i=>window.requests.length>i,i);return page.evaluate(i=>window.requests[i],i)};
    const reply=(i,payload)=>page.evaluate(([i,payload])=>window.reply(i,payload),[i,payload]);
-   await choose(0);await down();assert.equal((await request(0)).text,lines[0]);await click('close');
-   await choose(1);await down();assert.equal((await request(1)).text,lines[1]);assert.equal((await request(1)).download,false);
+   await choose(0);await up();assert.equal((await request(0)).text,lines[0]);await click('close');
+   await choose(1);await up();assert.equal((await request(1)).text,lines[1]);assert.equal((await request(1)).download,false);
    await reply(1,{error:'model'});await click('translateDownload');assert.equal((await request(2)).download,true);
    await reply(2,{text:'一艘船向西航行。'});await verifyPair(1,lines[1],'一艘船向西航行。');
    await reply(0,{text:'一条河向东流。'});await settle();await verifyPair(1,lines[1],'一艘船向西航行。');await click('close');
-   await choose(2);await down();const chunks=[],translations=[];
+   await choose(2);await up();const chunks=[],translations=[];
    for(let i=3;i<16;i++){
      const q=await request(i);assert.ok(!q.download&&q.text.length<=800);chunks.push(q.text);
      const text=`翻译片段 ${i-2}。`;translations.push(text);await reply(i,{text});
      if(q.text.endsWith('morning.')&&chunks.join(' ').length>=long.length)break;
    }
    assert.ok(chunks.length>=4);assert.equal(chunks.join(' '),long);await verifyPair(2,long,translations.join(''));await click('close');
-   const last=3+chunks.length;await down();await request(last);await page.evaluate(()=>jianduBack());await click('back');
+   const last=3+chunks.length;await up();await request(last);await page.evaluate(()=>jianduBack());await click('back');
    await reply(last,{text:'迟到的译文'});await settle();assert.equal(await page.evaluate(()=>requests.length),last+1);
    assert.equal(await page.isHidden('#sheet'),true);assert.deepEqual(errors,[]);
    console.log('PASS file chooser import, 21st marker, mock model consent, stale reply,',long.length,'characters in',chunks.length,'chunks, cancellation');

@@ -4,13 +4,13 @@
 
 笺读是一款面向英语学习者的中文阅读器，适用于 Android 手机和平板。出门前挑几篇感兴趣的文章放进书架，通勤时断网也能逐段读原文、点词查义、收藏例句、写笔记；下次打开，从上次读到的地方继续。
 
-**Android 8.0（API 26）及以上** · 当前版本 **0.4.2**（`versionCode` 6）
+**Android 8.0（API 26）及以上** · 当前版本 **0.4.3**（`versionCode` 7）
 
-[体验 0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
+[体验 0.4.3](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
 
-> **当前版本说明**　`main` 分支为 **0.4.2**（`versionCode` 6）：在「发现」和「添加外刊」中新增「外刊杂志」，可从 GitHub 公开仓库 [`hehonghui/awesome-english-ebooks`](https://github.com/hehonghui/awesome-english-ebooks) 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的公开合订本，下载后在设备本机解析 EPUB 或 PDF 并保存到「书架 · 下载」，供离线精读。0.4.1 为书签增加笔记，词卡同步显示书签状态；0.4.0 带来「今天 / 近 7 天 / 近 30 天」学习概览、发现页刷新改进与跨页选段；0.3.0 将外刊来源扩充到六个，并在文章卡片上展示简介和统一难度。完整变化见 [CHANGELOG.md](CHANGELOG.md)。
+> **当前版本说明**　`main` 分支为 **0.4.3**（`versionCode` 7）：调整整段翻译的手势——左右翻页时选中段落后**上滑**查看译文、**下滑**关闭译文并返回原文；上下滚动时也显示段落序号，点选段落号后**左滑或右滑**均可呼出译文，再向相反方向滑回关闭。打开和关闭译文都保留当前段落位置与阅读进度。0.4.2 新增「外刊杂志」公开合订本下载；0.4.1 为书签增加笔记，词卡同步显示书签状态；0.4.0 带来「今天 / 近 7 天 / 近 30 天」学习概览、发现页刷新改进与跨页选段；0.3.0 将外刊来源扩充到六个，并在文章卡片上展示简介和统一难度。完整变化见 [CHANGELOG.md](CHANGELOG.md)。
 >
-> v0.4.2 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后安装），也可[从源码构建](#从源码构建)。v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
+> v0.4.3 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后安装），也可[从源码构建](#从源码构建)。v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
 
 ## 核心亮点
 
@@ -29,7 +29,7 @@
 整段翻译是阅读辅助方面的重要功能，主线仍是「发现文章 → 自主选文 → 下载全文 → 离线精读」；项目的核心卖点是六个外刊来源与自主选文、断网可用的离线精读、点词查义，以及笔记与学习记录。整段翻译用于降低长文和生词的阅读门槛，不替代原文精读。
 
 - **覆盖范围**　3 篇原创精选和 5 篇笺读双语短文自带配套译文；六个来源下载的文章、链接导入的文章、本地文档与外刊杂志合订本，均可在设备上生成整段中文译文，在线文章的中文标题也由同一能力逐篇翻译。
-- **使用方式**　在「左右翻页」模式点段首的 ①、② 等序号，再在正文区域下滑，查看整段原文与译文；跨页时可点顶部「第几段 · 接上页」选中续段，再次点选或翻离该段即取消。
+- **使用方式**　两种阅读模式都可在段首点 ①、② 等序号选中段落（选中后序号高亮）。「左右翻页」模式下，在正文区域**上滑**查看整段原文与译文，在译文弹层**下滑**关闭并返回原文；左右滑动仍用于翻页，跨页时可点顶部「第几段 · 接上页」选中续段。「上下滚动」模式下，选中段落后**左滑或右滑**都能呼出译文，若以左滑打开则**右滑**关闭，若以右滑打开则**左滑**关闭；竖直滑动照常滚动正文。再次点选段号或顶部状态可取消选择；打开和关闭译文保留当前页、滚动位置、段落选择与阅读进度，关闭后即可继续正常阅读。
 - **本机处理与边界**　翻译由 Google ML Kit 在设备上完成，正文不上传到第三方翻译服务；首次使用需点「下载模型并翻译」，建议连接 Wi-Fi，模型就绪后可离线使用。机器翻译可能有误，请结合原文判断；该依赖会明显增大通用调试 APK 的体积。
 
 ## 界面预览
@@ -60,8 +60,8 @@
 <br>
 
 <p align="center">
-  <strong>横向翻页：选段与整段译文</strong><br>
-  <a href="docs/screenshots/v0.4.0/paragraph-selected.png"><img src="docs/screenshots/v0.4.0/paragraph-selected.png" width="190" alt="点选段号①后提示下滑查看译文"></a>
+  <strong>横向翻页（v0.4.0 示例）：选段与整段译文</strong><br>
+  <a href="docs/screenshots/v0.4.0/paragraph-selected.png"><img src="docs/screenshots/v0.4.0/paragraph-selected.png" width="190" alt="v0.4.0 中点选段号①后提示下滑查看译文，0.4.3 起改为上滑查看、下滑关闭"></a>
   &emsp;
   <a href="docs/screenshots/v0.4.0/paragraph-translated.png"><img src="docs/screenshots/v0.4.0/paragraph-translated.png" width="190" alt="整段译文弹层显示第1段的中文译文和英文原文"></a>
   &emsp;
@@ -120,10 +120,11 @@
 
 **系统要求**：Android 8.0（API 26）及以上。仓库中的 APK 均为调试签名或未签名构建产物，尚未在 Android 真机或模拟器上验证安装和升级；建议将系统 WebView 更新至设备可用的最新版本。
 
-> **APK 体积说明**　v0.4.2 的通用 APK 对四个 ABI 的翻译原生库启用压缩打包：`app-debug.apk` 约 **34.2 MiB**，`app-release-unsigned.apk` 约 **31.2 MiB**，均保留全部 ABI、包名、权限与签名方式。安装时由 Android 系统解压原生库（解压后约 59.7 MiB），安装后占用本机存储会大于下载体积。
+> **APK 体积说明**　v0.4.3 沿用压缩打包：通用 APK 对四个 ABI 的翻译原生库启用 DEFLATE 压缩，`app-debug.apk` 约 **34.2 MiB**，`app-release-unsigned.apk` 约 **31.2 MiB**，均保留全部 ABI、包名、权限与签名方式。安装时由 Android 系统解压原生库（解压后约 59.7 MiB），安装后占用本机存储会大于下载体积。
 
 | 版本 | 发布附件 | 说明 |
 | --- | --- | --- |
+| [v0.4.3](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3) | `app-debug.apk`、`app-release-unsigned.apk` | 调整整段翻译手势：左右翻页上滑查看 / 下滑关闭，上下滚动左右滑动打开、反向滑回关闭；其余功能与 v0.4.2 相同。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.1](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建。前者为调试签名，可直接安装试用；后者未签名，需自行签名后安装。发布页没有源码包附件，源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) | `app-debug.apk`、`app-release-unsigned.apk` | 新增外刊杂志合订本；发布附件已由后续构建优化提交重建，原生库压缩打包（`app-debug.apk` 约 34.2 MiB）。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.3.0) | `JianDu-版本号-debug.apk`、`JianDu-版本号-source.zip` | 调试签名与 v0.2.0 相同，可直接覆盖升级。 |
@@ -215,7 +216,7 @@
 | 想做什么 | 在哪里操作 |
 | --- | --- |
 | 翻页或滚动 | 阅读页右上角「Aa」→「翻页方式」→「左右翻页」，左右滑动或点底部箭头翻页；想连续阅读就选「上下滚动」。 |
-| 看整段译文 | 在「左右翻页」模式点段首的 ①、② 等序号，再在正文区域下滑，查看整段原文和译文。跨页时可点顶部「第几段 · 接上页」选中续段；再次点选可取消。左右滑动仍翻页，翻离该段后自动取消选择。覆盖范围与模型说明见[设备本机整段翻译](#设备本机整段翻译)。 |
+| 看整段译文 | 两种模式都先点段首的 ①、② 等序号选中段落。「左右翻页」时上滑查看展开的译文，在译文弹层下滑关闭；左右滑动仍翻页，跨页可点顶部「第几段 · 接上页」选中续段。「上下滚动」时选中后左滑或右滑均可打开译文，反向滑回关闭，竖直滑动照常滚动正文。打开或关闭译文不改变当前段落位置和阅读进度；再次点选段号或顶部状态可取消选择。覆盖范围与模型说明见[设备本机整段翻译](#设备本机整段翻译)。 |
 | 放大文字、调整行距 | 在「Aa」里用 A− 和 A+ 调节字号，范围为 15 至 34；行距有紧凑、标准和宽松三档。 |
 | 换背景 | 在「Aa」的「纸张」中选择暖白、羊皮纸或夜间。 |
 | 记住阅读位置 | 阅读时自动记录进度；点顶部书签图标可另存位置，之后从「书签」回到原文。字号和屏幕宽度变化时，页数也会变化。 |
@@ -252,6 +253,7 @@
 
 | 版本 | `versionCode` | 提交与标签 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
+| 0.4.3 | 7 | 标签 `v0.4.3`（推送 `main` 后由发布工作流创建并指向本次提交） | 调整段落翻译交互：左右翻页选段后上滑查看、下滑关闭；上下滚动模式显示段号，点选后左滑或右滑打开译文，左开右关、右开左关；打开和关闭均保留段落位置与阅读进度。 | [v0.4.3 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.2 | 6 | [`d68ed0d`](https://github.com/ONEmengred/JianDu-Android/commit/d68ed0dd82dc421c3c3602f2ace9e7a3e9c1aa44)（标签 `v0.4.2` 指向同一提交） | 新增「外刊杂志」：从 GitHub 公开仓库 `awesome-english-ebooks` 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的 EPUB / PDF 合订本，本机解析并保存到「书架 · 下载」。 | [v0.4.2 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.1 | 5 | [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8)（标签 `v0.4.1` 指向 [`757511b`](https://github.com/ONEmengred/JianDu-Android/commit/757511bc3a8d40ee9a6d86ccd75789bd559167ac)） | 书签笔记（写下、修改、清除，仅存本机）；词卡同步书签状态，避免重复收藏同一句。 | [v0.4.1 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.0 | 4 | [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9)（标签 `v0.4.0`） | 学习概览支持今天 / 近 7 天 / 近 30 天；发现页刷新与标题回填改进；横向翻页支持在续页选择跨页段落；重做翻页与下滑手势判定。 | [v0.4.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)（`JianDu-0.4.0-debug.apk`、`JianDu-0.4.0-source.zip`） |
@@ -269,7 +271,7 @@
 
 ## 核验下载文件
 
-以下校验信息对应 **v0.2.0、v0.3.0、v0.4.0** 发布附件：应用 ID 均为 `cn.jiandu.reader`，目标 API 为 `35`；版本分别为 `0.2.0`、`0.3.0`、`0.4.0`，`versionCode` 分别为 `2`、`3`、`4`。下列 SHA-256 对应各发布页上的同名附件。v0.4.1 和 v0.4.2 的 `app-debug.apk`、`app-release-unsigned.apk` 由发布工作流构建，暂未在此固定 SHA-256；下载后可用同一命令查看摘要。
+以下校验信息对应 **v0.2.0、v0.3.0、v0.4.0** 发布附件：应用 ID 均为 `cn.jiandu.reader`，目标 API 为 `35`；版本分别为 `0.2.0`、`0.3.0`、`0.4.0`，`versionCode` 分别为 `2`、`3`、`4`。下列 SHA-256 对应各发布页上的同名附件。v0.4.1、v0.4.2 和 v0.4.3 的 `app-debug.apk`、`app-release-unsigned.apk` 由发布工作流构建，暂未在此固定 SHA-256；下载后可用同一命令查看摘要。
 
 ```text
 549ab0fc2461daea2ff1d4ac66536fe12548191716f04f80c54ae8e27675b168  JianDu-0.2.0-debug.apk
@@ -296,7 +298,7 @@ git clone --branch main --single-branch https://github.com/ONEmengred/JianDu-And
 cd JianDu-Android
 ```
 
-如需复现旧版，可使用 [v0.2.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.3.0) 或 [v0.4.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.4.0) 标签，或对应的发布源码包。`v0.4.2` 标签对应本次 0.4.2 更新，`v0.4.1` 标签指向包含发布工作流的 `757511b`（应用代码与 `e801e22` 相同），也可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可；构建 APK 无需运行 Node.js 或重新生成词典。
+如需复现旧版，可使用 [v0.2.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.3.0) 或 [v0.4.0](https://github.com/ONEmengred/JianDu-Android/tree/v0.4.0) 标签，或对应的发布源码包。`v0.4.3` 标签指向本次 0.4.3 更新，`v0.4.2` 标签对应 0.4.2 更新，`v0.4.1` 标签指向包含发布工作流的 `757511b`（应用代码与 `e801e22` 相同），也可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可；构建 APK 无需运行 Node.js 或重新生成词典。
 
 1. 准备 JDK 17、Gradle 8.9、Android SDK Platform 35 和 Build Tools 35.0.0。项目使用 Android Gradle Plugin 8.7.2，未附 Gradle Wrapper。
 2. 将 `JAVA_HOME`、`ANDROID_HOME` 分别指向 JDK 和 Android SDK，并把 Gradle 的 `bin` 目录加入 `PATH`。首次构建通常需要联网获取依赖，已有完整缓存时可加 `--offline`。
@@ -320,7 +322,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 
 `.github/workflows/release.yml` 在推送到 `main` 或 `v*` 标签时运行 `gradle --no-daemon :app:assemble`，收集 `app/build/outputs` 下全部 `*.apk` 并逐个上传为对应 Release 的资产。
 
-- 推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.2`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。
+- 推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.3`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。
 - Release 不存在时会自动创建；同名资产使用 `gh release upload --clobber` 覆盖；上传后工作流会核对 Release 资产列表包含本次构建的全部 APK。
 - 未配置正式签名时，`assemble` 会同时产出 `app-debug.apk` 和 `app-release-unsigned.apk`，两者都会上传。
 
@@ -330,7 +332,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 | --- | --- |
 | Android 构建与静态检查 | 调试构建和 APK v2 签名验证通过，已检查包名和合并后的权限。 |
 | 学习概览 | 覆盖前后台与弹窗计时、跨午夜与夏令时、可见词去重、跳读、完成篇数、复习到期和重载。 |
-| 横向整段翻译 | 在 320×568 视口核对跨页的 ① 和 ②、点选与取消、下滑和横滑；模拟模型通道验证下载确认、长段分片、切段和延迟响应。 |
+| 段落翻译与手势 | 在 320×568 与 390×844 视口核对跨页的 ① 和 ②、点选与取消；左右翻页验证上滑打开、下滑关闭、左右滑动仍翻页；上下滚动验证段号可见、左滑或右滑均可打开、仅反方向滑回关闭、竖直滑动不误触、不改变滚动位置与进度；模拟模型通道验证下载确认、长段分片、切段和延迟响应。 |
 | 阅读交互 | Chrome 模拟了 390×844、844×390、320×640 和 1100×810 四种视口；点词、中文词性、字号、翻页、立即返回、重载续读、书签与书签笔记、词笔记、生词复习、答题和搜索测试通过。 |
 | 文档导入 | TXT、GBK、DOCX、PPTX、文字 PDF、扫描件提示、重新加载和移除测试通过。 |
 | 发现与离线阅读 | 验证分类、来源、难度交集、保留条件刷新、搜索、逐篇预览和下载、多选、失败重试、链接确认、去重、中断恢复与旧文补全；回放六个来源的目录与文章样本，测试部分来源刷新失败、旧缓存、下载前后评级、窄屏与离线重载。 |

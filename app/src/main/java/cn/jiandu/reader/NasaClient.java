@@ -74,7 +74,7 @@ final class NasaClient {
                 connection.setUseCaches(false);
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(10000);
-                connection.setRequestProperty("User-Agent", "JianDu/0.4.2 (Android; offline reader)");
+                connection.setRequestProperty("User-Agent", "JianDu/0.4.3 (Android; offline reader)");
                 connection.setRequestProperty("Accept", feed ? "application/rss+xml, application/atom+xml, application/xml, text/xml" : "text/html, application/xhtml+xml");
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 int status = connection.getResponseCode();

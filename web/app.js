@@ -32,7 +32,7 @@ const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),his
 let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
 const study=JDStudy.create();
 let studyPeriod=1;
-let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0;
+let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0,translationSwipe=null,sheetStart=null;
 const EBOOK_TTL=6*3600*1000,EBOOK_MAX=4,EBOOK_LIMIT=64*1024*1024;
 let ebookData=read('ebooks',null);
 if(!ebookData||typeof ebookData!=='object'||!ebookData.pubs||typeof ebookData.pubs!=='object')ebookData={updated:0,pubs:{}};
@@ -101,7 +101,7 @@ function lengthInfo(d){
 }
 function metadata(d){return [esc(d.topic),lengthInfo(d)].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
-function hide(){const translated=modal==='translation';lookupVersion++;scrim.hidden=true;modal='';selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(translated&&current)syncParagraph();if(current)scheduleStudy()}
+function hide(){const translated=modal==='translation';lookupVersion++;scrim.hidden=true;modal='';translationSwipe=null;sheetStart=null;selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(translated&&current)syncParagraph();if(current)scheduleStudy()}
 function show(name,content){if(current)study.pause(Date.now());modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
 function blank(symbol,title,description,action=''){return `<div class="blank">${icon(symbol)}<h3>${title}</h3><p>${description}</p>${action}</div>`}
 const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
@@ -167,7 +167,7 @@ function tokenize(text,d){
     html+=plain(line.slice(last));if(!html.includes('data-i='))html=`<span data-i="${index++}">${html}</span>`;
     const number=p<20?String.fromCodePoint(0x2460+p):String(p+1);
     // Use a generated label so sentence ranges, word lookups and bookmarks contain only the source text.
-    const marker=`<button type="button" class="paraNumber${p>=20?' large':''}" data-do="paragraph" data-v="${p}" data-number="${number}" aria-label="选择第 ${p+1} 段，下滑查看译文" aria-pressed="false"></button>`;
+    const marker=`<button type="button" class="paraNumber${p>=20?' large':''}" data-do="paragraph" data-v="${p}" data-number="${number}" aria-label="选择第 ${p+1} 段，查看整段译文" aria-pressed="false"></button>`;
     return `<p data-p="${p}">${marker}${html}</p>`;
   }).join('');
 }
@@ -176,36 +176,47 @@ function clearParagraph(){
   chosen.button.setAttribute('aria-pressed','false');chosen.button.parentElement?.classList.remove('chosenParagraph');chosen=null;
 }
 function syncParagraph(){
-  const label=$('#readingLabel');
+  const label=$('#readingLabel');if(!current)return;
   label.textContent=current.topic;
-  if(!isPaged())return;
-  const t=track.getBoundingClientRect();
-  const visible=el=>Array.from(el.getClientRects()).some(r=>r.right>t.left&&r.left<t.right&&r.top<t.bottom&&r.bottom>t.top);
-  // A paragraph can have one rectangle per column. Keep an open translation
-  // alive during reflow, then recheck its selection when the sheet closes.
-  if(chosen&&modal!=='translation'&&!visible(chosen.button.parentElement))clearParagraph();
-  if(chosen){
-    label.innerHTML=btn('paragraphStatus',`第 ${chosen.p+1} 段 · 下滑翻译`,'link',chosen.p,`取消选择第 ${chosen.p+1} 段`);
-  }else if(pageNo>0){
-    const paragraph=wordIndex[anchor()]?.closest('p[data-p]'),marker=paragraph?.querySelector('.paraNumber');
-    if(marker&&visible(paragraph)&&!visible(marker)){
-      label.innerHTML=btn('paragraphStatus',`第 ${+marker.dataset.v+1} 段 · 接上页`,'link',marker.dataset.v,'选择上页延续的段落，下滑查看译文');
+  if(isPaged()){
+    const t=track.getBoundingClientRect();
+    const visible=el=>Array.from(el.getClientRects()).some(r=>r.right>t.left&&r.left<t.right&&r.top<t.bottom&&r.bottom>t.top);
+    // A paragraph can have one rectangle per column. Keep an open translation
+    // alive during reflow, then recheck its selection when the sheet closes.
+    if(chosen&&modal!=='translation'&&!visible(chosen.button.parentElement))clearParagraph();
+    if(chosen){
+      label.innerHTML=btn('paragraphStatus',`第 ${chosen.p+1} 段 · 上滑翻译`,'link',chosen.p,`取消选择第 ${chosen.p+1} 段`);
+    }else if(pageNo>0){
+      const paragraph=wordIndex[anchor()]?.closest('p[data-p]'),marker=paragraph?.querySelector('.paraNumber');
+      if(marker&&visible(paragraph)&&!visible(marker)){
+        label.innerHTML=btn('paragraphStatus',`第 ${+marker.dataset.v+1} 段 · 接上页`,'link',marker.dataset.v,'选择上页延续的段落，上滑查看译文');
+      }
     }
+    return;
+  }
+  if(chosen&&chosen.doc===current){
+    label.innerHTML=btn('paragraphStatus',`第 ${chosen.p+1} 段 · 左右滑动翻译`,'link',chosen.p,`取消选择第 ${chosen.p+1} 段`);
   }
 }
 function chooseParagraph(control){
   const p=+control.dataset.v;
   const button=control.dataset.do==='paragraph'?control:flow.querySelector(`.paraNumber[data-v="${p}"]`);
-  if(!current||!isPaged()||!button||!paragraphs[p])return;
+  if(!current||!button||!paragraphs[p])return;
   const same=chosen?.button===button;clearParagraph();
   if(same){syncParagraph();toast('');return}
   chosen={doc:current,p,button};button.setAttribute('aria-pressed','true');button.parentElement.classList.add('chosenParagraph');
-  syncParagraph();toast(`已选第 ${p+1} 段 · 下滑查看译文`,1500);
+  syncParagraph();toast(isPaged()?`已选第 ${p+1} 段 · 上滑查看译文`:`已选第 ${p+1} 段 · 左右滑动查看译文`,1800);
+}
+function openTranslation(direction=null){
+  if(!chosen||chosen.doc!==current)return;
+  translationSwipe=isPaged()?null:(direction==='left'||direction==='right'?direction:null);
+  return translateParagraph();
 }
 async function translateParagraph(download=false){
-  if(!chosen||chosen.doc!==current||!isPaged())return;
+  if(!chosen||chosen.doc!==current)return;
   const selection=chosen,{doc,p}=selection,original=paragraphs[p],version=++lookupVersion;
-  const valid=()=>current===doc&&chosen===selection&&version===lookupVersion&&modal==='translation'&&isPaged();
+  const paged=isPaged(),expectedSwipe=translationSwipe;
+  const valid=()=>current===doc&&chosen===selection&&version===lookupVersion&&modal==='translation'&&isPaged()===paged&&translationSwipe===expectedSwipe;
   const renderTranslation=body=>show('translation',head(`第 ${p+1} 段 · 整段翻译`)+body+`<blockquote class="quote translationSource" lang="en">${esc(original)}</blockquote>`);
   const preset=(doc.translations||storyTranslations[doc.id])?.[p];
   toast('');
@@ -316,7 +327,7 @@ new ResizeObserver(()=>{if(!current||!track.clientWidth||!track.clientHeight)ret
 let start=null,ignoreClick=0;
 reader.addEventListener('touchstart',e=>{
   const t=e.touches[0],status=e.target.closest('[data-do="paragraphStatus"]');
-  start=current&&isPaged()&&!modal&&e.touches.length===1&&(status||track.contains(e.target))?
+  start=current&&!modal&&e.touches.length===1&&(status||track.contains(e.target))&&(isPaged()||chosen)?
     {x:t.clientX,y:t.clientY,id:t.identifier,selection:chosen,status,direction:'',peak:0}:null;
 },{passive:true});
 // Lock on the first deliberate movement. A turn or a substantial reversal
@@ -324,13 +335,16 @@ reader.addEventListener('touchstart',e=>{
 function movement(g,t){
   const dx=t.clientX-g.x,dy=t.clientY-g.y,x=Math.abs(dx),y=Math.abs(dy);
   if(!g.direction&&Math.max(x,y)>=16){
-    g.direction=x>y*1.2?(dx>0?'right':'left'):dy>x*1.4?'down':'cancel';
+    if(x>y*1.2)g.direction=dx>0?'right':'left';
+    else if(y>x*1.4)g.direction=dy>0?'down':'up';
+    else g.direction='cancel';
   }
   if(!g.direction||g.direction==='cancel')return 0;
-  const distance=g.direction==='down'?dy:g.direction==='left'?-dx:dx;
+  const vertical=g.direction==='down'||g.direction==='up';
+  const distance=vertical?(g.direction==='down'?dy:-dy):(g.direction==='left'?-dx:dx);
   g.peak=Math.max(g.peak,distance);
-  if(g.peak-distance>24||(g.direction==='down'?x>y:y>x))g.direction='cancel';
-  return distance;
+  if(g.peak-distance>24||(vertical?x>y:y>x))g.direction='cancel';
+  return g.direction==='cancel'?0:distance;
 }
 reader.addEventListener('touchmove',e=>{
   if(!start)return;
@@ -339,30 +353,89 @@ reader.addEventListener('touchmove',e=>{
 },{passive:true});
 reader.addEventListener('touchend',e=>{
   const gesture=start;start=null;
-  if(!gesture||!current||modal||!isPaged()||e.touches.length)return;
+  if(!gesture||!current||modal||e.touches.length)return;
   const t=e.changedTouches[0];if(t.identifier!==gesture.id)return;
   const distance=movement(gesture,t),direction=gesture.direction;
-  // A quick tap after a swipe may have no synthetic click, including on the continuation label.
   const marker=gesture.status||e.target.closest('.paraNumber');
-  if((marker||direction)&&e.cancelable)e.preventDefault();
   if(!direction){
-    if(marker&&e.cancelable)chooseParagraph(marker);
+    if(marker){if(e.cancelable)e.preventDefault();chooseParagraph(marker)}
     return;
   }
-  if(gesture.status)return;
-  ignoreClick=Date.now()+280;
-  if(direction==='down'){
-    if(distance>52&&distance>Math.abs(t.clientX-gesture.x)*1.4&&chosen&&chosen===gesture.selection)translateParagraph();
-  }else if(direction!=='cancel'&&distance>38&&distance>Math.abs(t.clientY-gesture.y)*1.2)step(direction==='right'?-1:1);
+  if(gesture.status){if(e.cancelable)e.preventDefault();return}
+  if(isPaged()){
+    // Horizontal swipes turn pages; a vertical up-swipe opens the selected
+    // paragraph's translation. Swipe down is reserved for closing the sheet.
+    if(e.cancelable)e.preventDefault();
+    ignoreClick=Date.now()+280;
+    if(direction==='up'){
+      if(distance>52&&distance>Math.abs(t.clientX-gesture.x)*1.4&&chosen&&chosen===gesture.selection)openTranslation();
+    }else if(direction==='left'||direction==='right'){
+      if(distance>38&&distance>Math.abs(t.clientY-gesture.y)*1.2)step(direction==='right'?-1:1);
+    }
+    return;
+  }
+  // Vertical scrolling keeps native behavior. Horizontal swipes are handled
+  // only while a paragraph is selected or the translation sheet is open.
+  if(direction==='left'||direction==='right'){
+    if(e.cancelable)e.preventDefault();
+    ignoreClick=Date.now()+280;
+    if(distance>52&&distance>Math.abs(t.clientY-gesture.y)*1.2&&chosen&&chosen===gesture.selection)openTranslation(direction);
+  }
 },{passive:false});
 reader.addEventListener('touchcancel',()=>start=null,{passive:true});
+// The translation sheet closes with the inverse gesture: down in paged mode,
+// or the opposite horizontal swipe in scroll mode.
+function sheetMovement(g,t){
+  const dx=t.clientX-g.x,dy=t.clientY-g.y,x=Math.abs(dx),y=Math.abs(dy);
+  if(!g.direction&&Math.max(x,y)>=16){
+    if(isPaged()){
+      if(y>x*1.4)g.direction=dy>0?'down':'up';else g.direction='cancel';
+    }else{
+      if(x>y*1.2)g.direction=dx>0?'right':'left';else g.direction='cancel';
+    }
+  }
+  if(!g.direction||g.direction==='cancel')return 0;
+  const vertical=g.direction==='down'||g.direction==='up';
+  const distance=vertical?(g.direction==='down'?dy:-dy):(g.direction==='left'?-dx:dx);
+  g.peak=Math.max(g.peak,distance);
+  if(g.peak-distance>24||(vertical?x>y:y>x))g.direction='cancel';
+  return g.direction==='cancel'?0:distance;
+}
+function sheetCloseDirection(){return translationSwipe==='left'?'right':translationSwipe==='right'?'left':null}
+function sheetCloses(direction){return isPaged()?direction==='down':(direction==='left'||direction==='right')&&direction===sheetCloseDirection()}
+scrim.addEventListener('touchstart',e=>{
+  if(modal!=='translation'||e.touches.length!==1){sheetStart=null;return}
+  // In paged mode, start dragging down only when the sheet is already at its top.
+  if(isPaged()&&sheet.contains(e.target)&&sheet.scrollTop>0){sheetStart=null;return}
+  const t=e.touches[0];
+  sheetStart={x:t.clientX,y:t.clientY,id:t.identifier,direction:'',peak:0};
+},{passive:true});
+scrim.addEventListener('touchmove',e=>{
+  if(!sheetStart)return;
+  if(e.touches.length!==1||e.touches[0].identifier!==sheetStart.id){sheetStart=null;return}
+  const distance=sheetMovement(sheetStart,e.touches[0]);
+  if(distance&&sheetCloses(sheetStart.direction)&&e.cancelable)e.preventDefault();
+},{passive:false});
+scrim.addEventListener('touchend',e=>{
+  const gesture=sheetStart;sheetStart=null;
+  if(!gesture||modal!=='translation'||e.touches.length)return;
+  const t=e.changedTouches[0];if(t.identifier!==gesture.id)return;
+  const distance=sheetMovement(gesture,t),direction=gesture.direction;
+  if(!direction||!sheetCloses(direction))return;
+  const cross=isPaged()?Math.abs(t.clientX-gesture.x)*1.4:Math.abs(t.clientY-gesture.y)*1.2;
+  if(distance<=52||distance<=cross)return;
+  if(e.cancelable)e.preventDefault();
+  ignoreClick=Date.now()+280;
+  hide();
+},{passive:false});
+scrim.addEventListener('touchcancel',()=>sheetStart=null,{passive:true});
 function exitReader(forceDone=false){
   if(!current)return;
   capture(forceDone);study.pause();clearParagraph();start=null;current=null;hide();
   wordIndex=[];english=[];paragraphs=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
 function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
-function suspend(){capture();start=null;study.pause()}
+function suspend(){capture();start=null;sheetStart=null;study.pause()}
 function resume(){if(current)observeStudy();else refreshOverview()}
 window.jianduBack=back;
 window.jianduSave=()=>{suspend();paused=true};
@@ -597,7 +670,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.2　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.3　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){

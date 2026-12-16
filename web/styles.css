@@ -20,11 +20,11 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 .studyHead button{flex:auto;white-space:nowrap;min-height:34px;padding:5px 10px;font-size:13px;color:var(--muted)}
 .studyHead [aria-pressed=true]{color:var(--brand);background:var(--soft);font-weight:650}
 @media(max-width:375px){#overview{padding:11px 12px 4px}.studyHead button{font-size:12px;padding:5px 7px}.studyStats strong{font-size:19px}}
-#readingLabel .link{max-width:100%;justify-content:flex-start;white-space:normal;line-height:1.35}
-#flow .paraNumber{display:none}.pages #track{touch-action:none}
-.pages #flow .paraNumber{display:inline-flex;vertical-align:middle;line-height:1;font:1.12em/1 var(--ui);min-width:1.35em;min-height:1.35em;margin:0 .18em .1em 0;color:var(--brand);border-radius:50%;touch-action:none}
+#readingLabel .link{max-width:100%;justify-content:flex-start;white-space:nowrap;line-height:1.35}
+#flow .paraNumber{display:inline-flex;vertical-align:middle;line-height:1;font:1.12em/1 var(--ui);min-width:1.35em;min-height:1.35em;margin:0 .18em .1em 0;color:var(--brand);border-radius:50%;touch-action:manipulation}
+.pages #flow .paraNumber{touch-action:none}.pages #track{touch-action:none}
 .paraNumber:before{content:attr(data-number)}.paraNumber.large:before{font-size:.62em;border:1px solid;border-radius:50%;min-width:1.5em;line-height:1.5;text-align:center;padding:0 .1em}
-.pages #flow .paraNumber[aria-pressed=true]{background:var(--brand);color:var(--bg)}#flow p.chosenParagraph{background:var(--soft);border-radius:6px}
+#flow .paraNumber[aria-pressed=true]{background:var(--brand);color:var(--bg)}#flow p.chosenParagraph{background:var(--soft);border-radius:6px}
 .translationText{font-size:17px;line-height:1.9;margin:10px 0 18px;white-space:pre-wrap}.translationSource{white-space:pre-wrap}
 /* Discovery shares the shelf and reader themes. */
 #nav button{flex:1}

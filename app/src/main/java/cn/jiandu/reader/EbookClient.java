@@ -15,7 +15,7 @@ final class EbookClient {
     static final String RAW_PREFIX = "https://raw.githubusercontent.com/hehonghui/awesome-english-ebooks/master/";
     static final int MAX_CATALOG_BYTES = 1024 * 1024;
     static final int MAX_FILE_BYTES = 64 * 1024 * 1024;
-    private static final String USER_AGENT = "JianDu/0.4.2 (Android; offline reader)";
+    private static final String USER_AGENT = "JianDu/0.4.3 (Android; offline reader)";
     // Publication directories and issue directories only. File paths are validated separately.
     private static final Pattern CATALOG_PATH = Pattern.compile(
             "^(?:01_economist(?:/te_[0-9]{4}\\.[0-9]{2}\\.[0-9]{2})?"
