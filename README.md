@@ -120,11 +120,13 @@
 
 **系统要求**：Android 8.0（API 26）及以上。仓库中的 APK 均为调试签名或未签名构建产物，尚未在 Android 真机或模拟器上验证安装和升级；建议将系统 WebView 更新至设备可用的最新版本。
 
+> **签名与升级**　从 v0.4.3 起，发布构建改用固定的调试密钥签名（与 0.2.0 / 0.3.0 / 0.4.0 相同，证书 SHA-256 指纹 `f994eb3d…36ba`），密钥由 GitHub 仓库 Secret 注入，源码与提交记录不含明文密钥。因此 **0.2.0 / 0.3.0 / 0.4.0 可直接覆盖升级到 0.4.3**，应用数据保留。此前 v0.4.1、v0.4.2 由 GitHub Actions 临时生成密钥签名，证书与旧版不一致，安装这两个版本的用户无法直接更新到 0.4.3，需先备份数据并卸载重装。
+
 > **APK 体积说明**　v0.4.3 沿用压缩打包：通用 APK 对四个 ABI 的翻译原生库启用 DEFLATE 压缩，`app-debug.apk` 约 **34.2 MiB**，`app-release-unsigned.apk` 约 **31.2 MiB**，均保留全部 ABI、包名、权限与签名方式。安装时由 Android 系统解压原生库（解压后约 59.7 MiB），安装后占用本机存储会大于下载体积。
 
 | 版本 | 发布附件 | 说明 |
 | --- | --- | --- |
-| [v0.4.3](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3) | `app-debug.apk`、`app-release-unsigned.apk` | 调整整段翻译手势：左右翻页上滑查看 / 下滑关闭，上下滚动左右滑动打开、反向滑回关闭；其余功能与 v0.4.2 相同。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
+| [v0.4.3](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3) | `app-debug.apk`、`app-release-unsigned.apk` | 调整整段翻译手势：左右翻页上滑查看 / 下滑关闭，上下滚动左右滑动打开、反向滑回关闭；其余功能与 v0.4.2 相同。改用与旧版一致的固定密钥签名，可从 0.2.0 / 0.3.0 / 0.4.0 直接覆盖升级。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.1](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建。前者为调试签名，可直接安装试用；后者未签名，需自行签名后安装。发布页没有源码包附件，源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) | `app-debug.apk`、`app-release-unsigned.apk` | 新增外刊杂志合订本；发布附件已由后续构建优化提交重建，原生库压缩打包（`app-debug.apk` 约 34.2 MiB）。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.3.0) | `JianDu-版本号-debug.apk`、`JianDu-版本号-source.zip` | 调试签名与 v0.2.0 相同，可直接覆盖升级。 |
@@ -135,10 +137,12 @@
 2. 用手机或平板的文件管理器打开 APK。系统提示「允许来自此来源的应用」时，只给可信的下载工具或文件管理器临时授权，安装后可关闭；设备有管理限制时请遵循设备规定。
 3. 点「安装」并打开笺读。可先断网[试读内置文章](#用一分钟试读第一段)，再联网刷新目录。
 
-### 从 0.1.0 覆盖升级
+### 从旧版本覆盖升级
 
 - **先保留资料。** 文档和阅读记录保存在本机，没有云端同步。请保留原始文档，重要笔记另行留存；卸载或清除应用数据会删除本机文章、阅读进度、书签、笔记和生词。
-- **直接更新。** 若安装的是[本仓库发布的 0.1.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)，保留旧应用，打开新版 APK 并选「更新」。两版应用 ID 与签名证书相同，`versionCode` 从 1 升至 2，正常覆盖安装会保留应用数据。若提示签名冲突，先核对安装包来源，切勿为解决冲突直接卸载旧版。
+- **从 0.2.0 / 0.3.0 / 0.4.0 升级。** 保留旧应用，直接打开 0.4.3 的 `app-debug.apk` 并选「更新」。这些版本与 0.4.3 使用同一把签名密钥，`versionCode` 从 2 / 3 / 4 升至 7，正常覆盖安装会保留应用数据。若提示签名冲突，先核对安装包来源，切勿为解决冲突直接卸载旧版。
+- **从 0.1.0 升级。** 若安装的是[本仓库发布的 0.1.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)，保留旧应用，打开新版 APK 并选「更新」。两版应用 ID 与签名证书相同，`versionCode` 从 1 升至 2，正常覆盖安装会保留应用数据。
+- **从 0.4.1 / 0.4.2 升级需重装。** 这两个版本由 GitHub Actions 临时生成的密钥签名，证书与 0.4.3 不同，无法直接覆盖更新。请先记下重要笔记、导出所需内容，卸载旧版后再安装 0.4.3（卸载会清除本机数据）。
 - **找回旧文。** 打开「历史」检查进度，再到「书架」→「下载」查找原来「更新」里的文章。旧版从订阅源批量保存文本，部分文章可能只有摘要；支持补全的文章可点「管理文章」→「补全正文」并确认。补全会沿用原文章记录、进度和书签，正文变化后定位可能略有偏移。
 
 ### 用一分钟试读第一段
@@ -324,7 +328,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 
 - 推送到 `main` 时按 `app/build.gradle` 的 `versionName` 使用 `v{versionName}` 标签（当前为 `v0.4.3`）；推送标签时直接发布到该标签；也可在 Actions 页面手动触发并指定标签。
 - Release 不存在时会自动创建；同名资产使用 `gh release upload --clobber` 覆盖；上传后工作流会核对 Release 资产列表包含本次构建的全部 APK。
-- 未配置正式签名时，`assemble` 会同时产出 `app-debug.apk` 和 `app-release-unsigned.apk`，两者都会上传。
+- 发布签名由仓库 Secret 注入：工作流读取 `SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`，在构建时把密钥库解码到 `build` 目录（已由 `.gitignore` 排除），让 `app-debug.apk` 使用固定密钥签名，`app-release-unsigned.apk` 仍保持未签名；构建后还会用 `apksigner` 校验证书指纹是否为 `f994eb3d…36ba`，不一致即失败。未配置这些 Secret 时，`assemble` 回退到本机默认调试密钥并产出 `app-debug.apk` 与 `app-release-unsigned.apk`，仅用于本地开发。
 
 ## 测试与验证
 

@@ -57,6 +57,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build all APK variants
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle --no-daemon :app:assemble
 
       - name: Collect APK build outputs
@@ -78,6 +83,34 @@ jobs:
           echo "共找到 $count 个 APK："
           cat "$list"
           echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK signing certificate
+        env:
+          EXPECTED_CERT_SHA256: f994eb3ddae27eb1413e3c679e1e30c10c5e748f4bb77805d73ad6f59a5236ba
+        run: |
+          set -euo pipefail
+          apksigner="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name apksigner -print -quit)"
+          [ -x "$apksigner" ] || { echo "::error::未找到 apksigner"; exit 1; }
+          checked=0
+          while IFS= read -r apk; do
+            [ -n "$apk" ] || continue
+            # 未签名的 release 包（app-release-unsigned.apk）不参与签名校验。
+            case "$(basename "$apk")" in
+              *unsigned*) echo "跳过未签名包：$apk"; continue ;;
+            esac
+            checked=$((checked + 1))
+            cert_digest="$("$apksigner" verify --print-certs "$apk" 2>/dev/null \
+              | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]' | tr 'A-F' 'a-f')"
+            if [ "$cert_digest" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::$apk 签名证书指纹为 $cert_digest，期望 $EXPECTED_CERT_SHA256（与 0.2/0.3/0.4.0 相同的调试密钥），签名不一致将导致无法覆盖升级"
+              exit 1
+            fi
+            echo "签名校验通过：$apk -> $cert_digest"
+          done < "$RUNNER_TEMP/apks.txt"
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::没有可校验的已签名 APK，签名校验未生效"
+            exit 1
+          fi
 
       - name: Resolve release tag
         id: release

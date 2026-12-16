@@ -5,6 +5,15 @@ def copyWeb = tasks.register('copyWeb', Sync) {
     from(rootProject.file('web')) { exclude 'fixture.html' }
     into(webAssets)
 }
+
+// 发布签名：从环境变量读取同一把密钥，确保各次构建（含 GitHub Actions）产出的 APK
+// 可互相覆盖升级。变量由 CI 从仓库 Secret 注入，源码中不含任何明文密钥。
+// 未提供环境变量时回退到 Gradle 默认的调试密钥，便于本地开发与测试构建。
+def keystoreBase64 = System.getenv('SIGNING_KEYSTORE_BASE64')
+def storePassword = System.getenv('SIGNING_STORE_PASSWORD')
+def keyAlias = System.getenv('SIGNING_KEY_ALIAS')
+def keyPassword = System.getenv('SIGNING_KEY_PASSWORD')
+
 android {
     namespace 'cn.jiandu.reader'
     compileSdk 35
@@ -27,6 +36,45 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    signingConfigs {
+        if (keystoreBase64 != null && storePassword != null && keyAlias != null && keyPassword != null) {
+            release {
+                storeFile = file("${rootProject.buildDir}/signing/debug.keystore")
+                storeType = 'PKCS12'
+                storePassword = storePassword
+                keyAlias = keyAlias
+                keyPassword = keyPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (signingConfigs.findByName('release') != null) {
+                signingConfig = signingConfigs.release
+            }
+        }
+        release {
+            minifyEnabled false
+        }
+    }
 }
+
+// 把 Base64 编码的密钥库解码到文件，供 signingConfigs 引用。密钥文件写入 build 目录
+// （已由 .gitignore 排除），不会进入版本控制或源码包。
+if (keystoreBase64 != null) {
+    tasks.register('decodeSigningKeystore') {
+        def outDir = file("${rootProject.buildDir}/signing")
+        def outFile = file("${outDir}/debug.keystore")
+        outputs.file(outFile)
+        doLast {
+            outDir.mkdirs()
+            outFile.withOutputStream { os ->
+                os.write(keystoreBase64.decodeBase64())
+            }
+        }
+    }
+    tasks.named('preBuild').configure { dependsOn('decodeSigningKeystore') }
+}
+
 dependencies { implementation 'com.google.mlkit:translate:17.0.3' }
 tasks.named('preBuild').configure { dependsOn(copyWeb) }
