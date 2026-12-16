@@ -66,7 +66,7 @@ const P={
 async function run(){
   const browser=await launch(),errors=[],apiCalls=[],fileCalls=[],external=[];
   let offlineCatalog=false;
-  const failOnce=new Set();
+  const failOnce=new Map();
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN'});
     page.setDefaultTimeout(8000);
@@ -90,7 +90,7 @@ async function run(){
       if(u.pathname==='/api/ebook'){
         const p=u.searchParams.get('path')||'';
         fileCalls.push(p);
-        if(failOnce.delete(p))return route.fulfill({status:502,body:''});
+        if(failOnce.has(p)){const status=failOnce.get(p);failOnce.delete(p);return route.fulfill({status,body:''});}
         if(p===P.economistEpub||p===P.atlanticEpub||p===P.olderEconomistEpub)return route.fulfill({contentType:'application/octet-stream',body:Buffer.from(epub)});
         if(p===P.economistPdf||p===P.newYorkerPdf)return route.fulfill({contentType:'application/pdf',body:Buffer.from(samplePdf)});
         return route.fulfill({status:502,body:''});
@@ -189,7 +189,7 @@ async function run(){
     assert.deepEqual(fileCalls,[P.economistEpub,P.newYorkerPdf]);
     console.log('PASS PDF download uses local text extraction and saves to the shelf');
 
-    failOnce.add(P.atlanticEpub);
+    failOnce.set(P.atlanticEpub,502);
     await click('ebookDownload',P.atlanticEpub,'#sheet');
     await page.locator('#sheet .ebookFile .failed').waitFor();
     assert.match(await page.locator('#sheet .ebookFile').filter({has:page.locator(`[data-v="${P.atlanticEpub}"]`)}).innerText(),/下载失败，请检查网络后重试。/);
@@ -208,6 +208,13 @@ async function run(){
     assert.ok(await action('ebookDownload',P.olderEconomistEpub,'#sheet').isVisible());
     assert.equal(fileCalls.length,beforeOlder);
     console.log('PASS older issue loads on demand without downloading it');
+
+    failOnce.set(P.olderEconomistEpub,504);
+    await click('ebookDownload',P.olderEconomistEpub,'#sheet');
+    await page.locator('#sheet .ebookFile .failed').waitFor();
+    assert.match(await page.locator('#sheet .ebookFile').filter({has:page.locator(`[data-v="${P.olderEconomistEpub}"]`)}).innerText(),/下载超时，请检查网络后重试。/);
+    assert.equal((await saved()).length,3);
+    console.log('PASS gateway timeout is reported as a download timeout');
 
     const beforeReload=apiCalls.length;
     await page.reload();await page.waitForSelector('.hero');
@@ -247,6 +254,14 @@ async function run(){
     assert.match(parseFailures.noContainer,/缺少目录信息/);
     assert.match(parseFailures.noText,/没有提取到可读正文/);
     console.log('PASS malformed, empty and text-free EPUB files rejected');
+
+    failOnce.set(P.economistPdf,404);
+    await click('ebookDownload',P.economistPdf,'#sheet');
+    await page.getByText('文件已不在仓库中，请刷新目录后重试。').waitFor();
+    await page.waitForFunction(()=>document.querySelectorAll('#sheet .ebookIssue').length===4);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.ebooks')).pubs.economist.at),0);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.ebooks')).pubs.economist.issues['te_2026.12.12']),undefined);
+    console.log('PASS missing file reports a removed file and clears the stale cached issue');
 
     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
     console.log('PASS ebook regression: 4 publications, EPUB/PDF parse, retry, cache, offline state and narrow layout');

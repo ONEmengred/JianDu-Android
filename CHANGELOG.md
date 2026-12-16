@@ -4,6 +4,23 @@
 
 > **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
 
+## 0.4.4 — 2026-12-16
+
+`versionCode` 8 · 发布标签 `v0.4.4`
+
+### 修复
+
+- **外刊杂志下载通道**：此前目录与搜索访问 `api.github.com`，下载却访问 `raw.githubusercontent.com`；在部分网络下只有 API 可达，表现为目录能打开、点下载后提示「下载失败，请检查网络后重试」。现在 `EbookClient.getFile()` 优先通过 GitHub Contents API 的原始媒体格式（`Accept: application/vnd.github.raw+json`，带 `?ref=master`）获取文件，目录与下载统一使用 `api.github.com` 通道；接口不可用、类型异常或触发匿名限流（403 / 429）时回退到 `raw.githubusercontent.com` 原始文件地址。
+- **响应类型与校验**：文件下载类型检查新增 `application/vnd.github.raw+json`，仍保留文件路径白名单、64 MB 大小上限、EPUB / PDF 魔数校验与同路径重定向校验（API 通道仅允许保持 `?ref=master` 的同路径跳转）。
+- **错误区分与超时**：`EbookClient` 新增 `TimeoutError`；`ReaderActivity` 将 404 映射为 404、403 / 429 映射为 429、超时映射为 504，其余网络或校验失败仍为 502。前端按状态分别提示：429「GitHub 请求过于频繁，请稍后重试」、404「文件已不在仓库中，请刷新目录后重试」、超时「下载超时，请检查网络后重试」，仅真正的连接 / 校验失败显示通用「下载失败，请检查网络后重试」。前端文件下载超时 250 秒，Java 网络层总超时由 240 秒调整为 255 秒兜底，避免 Java 先超时而被误报为普通网络失败。
+- **过期目录缓存**：下载收到 404 时清理该期号的目录缓存并标记需要刷新，避免继续点击已从上游移除的文件；界面文案更新为「目录与下载共用 GitHub 匿名请求限额（约每小时 60 次）」。
+
+### 测试与文档
+
+- 更新 `tests/EbookClientTest.java`：新增 API 文件地址、原始媒体 MIME、超时异常检查；`--live` 实测通过 API 原始媒体通道下载 5,964,008 字节的《经济学人》EPUB 并通过魔数校验。
+- 更新 `tests/ebooks.cjs`：补充网关超时（504）与文件移除（404）的提示与过期缓存清理测试，原有 502 内联失败重试、EPUB / PDF 解析、缓存与离线重载测试保持通过。
+- README 同步当前版本、下载通道、限流与超时说明、升级路径与验证范围；`app/build.gradle`、`package.json`、Java `User-Agent` 与关于页同步升至 0.4.4。
+
 ## 0.4.3 — 2026-12-16
 
 `versionCode` 7 · 交互调整提交 [`607e102`](https://github.com/ONEmengred/JianDu-Android/commit/607e102d18d1cb667d5f3150db344830f8fd59a5) · 发布标签 `v0.4.3` 指向含签名修复的 [`87ce1e7`](https://github.com/ONEmengred/JianDu-Android/commit/87ce1e7df73d930e59470c1d2869552adda7fc1f)

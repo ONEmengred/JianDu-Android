@@ -13,9 +13,13 @@ import java.util.regex.Pattern;
 final class EbookClient {
     static final String CATALOG_PREFIX = "https://api.github.com/repos/hehonghui/awesome-english-ebooks/contents/";
     static final String RAW_PREFIX = "https://raw.githubusercontent.com/hehonghui/awesome-english-ebooks/master/";
+    static final String FILE_REF = "?ref=master";
     static final int MAX_CATALOG_BYTES = 1024 * 1024;
     static final int MAX_FILE_BYTES = 64 * 1024 * 1024;
-    private static final String USER_AGENT = "JianDu/0.4.3 (Android; offline reader)";
+    static final long CATALOG_TIMEOUT_NANOS = 25_000_000_000L;
+    // Slightly longer than the WebView request timeout so the page can report its own timeout.
+    static final long FILE_TIMEOUT_NANOS = 255_000_000_000L;
+    private static final String USER_AGENT = "JianDu/0.4.4 (Android; offline reader)";
     // Publication directories and issue directories only. File paths are validated separately.
     private static final Pattern CATALOG_PATH = Pattern.compile(
             "^(?:01_economist(?:/te_[0-9]{4}\\.[0-9]{2}\\.[0-9]{2})?"
@@ -40,6 +44,10 @@ final class EbookClient {
         HttpError(int status) { super("HTTP " + status); this.status = status; }
     }
 
+    static final class TimeoutError extends IOException {
+        TimeoutError() { super("Timeout"); }
+    }
+
     private EbookClient() {}
 
     static String catalogUrl(String path) {
@@ -53,6 +61,10 @@ final class EbookClient {
             if (pattern.matcher(path).matches()) return true;
         }
         return false;
+    }
+
+    static String fileApiUrl(String path) {
+        return validFile(path) ? CATALOG_PREFIX + path + FILE_REF : null;
     }
 
     static String fileUrl(String path) {
@@ -70,7 +82,8 @@ final class EbookClient {
         String mime = type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
         return mime.equals("application/epub+zip") || mime.equals("application/pdf")
                 || mime.equals("application/zip") || mime.equals("application/x-zip-compressed")
-                || mime.equals("application/octet-stream") || mime.equals("binary/octet-stream");
+                || mime.equals("application/octet-stream") || mime.equals("binary/octet-stream")
+                || mime.equals("application/vnd.github.raw+json");
     }
 
     static boolean validMagic(String path, byte[] data) {
@@ -89,20 +102,19 @@ final class EbookClient {
         byte[] buffer = new byte[16384];
         int n;
         while ((n = stream.read(buffer)) != -1) {
-            if (out.size() + n > limit || System.nanoTime() - deadline >= 0) {
-                throw new IOException("Response limit");
-            }
+            if (out.size() + n > limit) throw new IOException("Response limit");
+            if (System.nanoTime() - deadline >= 0) throw new TimeoutError();
             out.write(buffer, 0, n);
         }
         return out.toByteArray();
     }
 
-    private static Result fetch(String address, boolean catalog, String path) throws IOException {
-        long deadline = System.nanoTime() + (catalog ? 25_000_000_000L : 240_000_000_000L);
+    private static Result fetch(String address, boolean catalog, String path, String prefix,
+            String query, String accept, long deadline) throws IOException {
         int limit = catalog ? MAX_CATALOG_BYTES : MAX_FILE_BYTES;
-        String prefix = catalog ? CATALOG_PREFIX : RAW_PREFIX;
+        String expected = prefix + path + query;
         for (int hop = 0; hop <= 4; hop++) {
-            if (System.nanoTime() - deadline >= 0) throw new IOException("Timeout");
+            if (System.nanoTime() - deadline >= 0) throw new TimeoutError();
             HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
             try {
                 connection.setInstanceFollowRedirects(false);
@@ -110,17 +122,15 @@ final class EbookClient {
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(catalog ? 10000 : 30000);
                 connection.setRequestProperty("User-Agent", USER_AGENT);
-                connection.setRequestProperty("Accept", catalog ? "application/vnd.github+json" : "*/*");
+                connection.setRequestProperty("Accept", accept);
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 int status = connection.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String location = connection.getHeaderField("Location");
                     if (location == null) throw new IOException("Missing location");
                     String next = URI.create(address).resolve(location).toString();
-                    // Redirects must remain on the same repository path without adding a query.
-                    if (!next.startsWith(prefix) || !next.endsWith("/" + path) || next.indexOf('?') >= 0) {
-                        throw new IOException("Invalid redirect");
-                    }
+                    // Redirects must remain on the same repository path; API fetches keep ref=master.
+                    if (!next.equals(expected)) throw new IOException("Invalid redirect");
                     address = next;
                     continue;
                 }
@@ -153,12 +163,24 @@ final class EbookClient {
     static Result getCatalog(String path) throws IOException {
         String url = catalogUrl(path);
         if (url == null) throw new IOException("Invalid catalog path");
-        return fetch(url, true, path);
+        return fetch(url, true, path, CATALOG_PREFIX, "", "application/vnd.github+json",
+                System.nanoTime() + CATALOG_TIMEOUT_NANOS);
     }
 
     static Result getFile(String path) throws IOException {
-        String url = fileUrl(path);
-        if (url == null) throw new IOException("Invalid file path");
-        return fetch(url, false, path);
+        String api = fileApiUrl(path), raw = fileUrl(path);
+        if (api == null || raw == null) throw new IOException("Invalid file path");
+        long deadline = System.nanoTime() + FILE_TIMEOUT_NANOS;
+        try {
+            return fetch(api, false, path, CATALOG_PREFIX, FILE_REF, "application/vnd.github.raw+json", deadline);
+        } catch (IOException primary) {
+            // API raw media shares the anonymous API quota; raw.githubusercontent.com is the fallback.
+            try {
+                return fetch(raw, false, path, RAW_PREFIX, "", "*/*", deadline);
+            } catch (IOException fallback) {
+                if (primary instanceof HttpError || primary instanceof TimeoutError) throw primary;
+                throw fallback;
+            }
+        }
     }
 }

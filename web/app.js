@@ -537,7 +537,7 @@ function ebookSheet(){
     const canOlder=issues.length<EBOOK_MAX&&dirs.some(dir=>!issues.some(issue=>issue.dir===dir));
     return `<section class="ebookPub"><div class="label">${esc(pub.name)} · ${esc(pub.zh)}</div><p class="meta">${esc(pub.focus)} · 支持 ${pub.formats.map(ext=>ext.toUpperCase()).join(' / ')}</p>${list||`<p class="meta">${ebookBusy?'正在获取最新一期…':'暂无目录，请刷新重试。'}</p>`}${canOlder?`<button type="button" data-do="ebookOlder" data-v="${pub.id}" class="link"${ebookBusy?' disabled':''}>${icon('clock')}加载往期</button>`:''}</section>`;
   }).join('');
-  return head('外刊杂志')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本，解析为文字后保存到本机书架，可离线精读。仅支持 EPUB 与 PDF，图片和原版式不保留。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录来自 GitHub 公开接口，匿名请求每小时限 60 次；下载文件不计入该限额。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
+  return head('外刊杂志')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本，解析为文字后保存到本机书架，可离线精读。仅支持 EPUB 与 PDF，图片和原版式不保留。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录与下载共用 GitHub 匿名请求限额（约每小时 60 次），超限时请稍后重试。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
 }
 function paintEbooks(){
   if(modal!=='ebooks')return;
@@ -638,9 +638,18 @@ async function downloadEbook(path){
   }catch(e){
     ebookTask=null;
     let msg;
-    if(e?.status===429)msg='GitHub 下载请求过于频繁，请稍后重试。';
-    else if(e?.aborted)msg='下载超时，请检查网络后重试。';
-    else if(e?.message==='http'||e?.message==='rate')msg='下载失败，请检查网络后重试。';
+    if(e?.status===429)msg='GitHub 请求过于频繁，请稍后重试。';
+    else if(e?.status===404){
+      msg='文件已不在仓库中，请刷新目录后重试。';
+      const state=ebookData.pubs[pub.id];
+      if(state&&state.issues?.[issue.dir]){
+        const issues={...state.issues};delete issues[issue.dir];
+        ebookData.pubs[pub.id]={...state,issues,at:0};
+        save('ebooks',ebookData);
+      }
+    }
+    else if(e?.aborted||e?.status===504)msg='下载超时，请检查网络后重试。';
+    else if(e?.status===502||e?.message==='http'||e?.message==='rate')msg='下载失败，请检查网络后重试。';
     else msg=e?.message||'下载未完成，请重试。';
     ebookFailure={path,msg};paintEbooks();
     toast(msg,4500);
@@ -670,7 +679,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.3　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.4　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){

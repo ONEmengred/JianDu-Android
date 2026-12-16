@@ -15,6 +15,9 @@ public final class EbookClientTest {
     public static void main(String[] args) throws Exception {
         check(EbookClient.CATALOG_PREFIX.endsWith("awesome-english-ebooks/contents/"), "Catalog prefix");
         check(EbookClient.RAW_PREFIX.endsWith("awesome-english-ebooks/master/"), "Raw prefix");
+        check(EbookClient.fileApiUrl(ECONOMIST_EPUB).equals(
+                EbookClient.CATALOG_PREFIX + ECONOMIST_EPUB + EbookClient.FILE_REF), "API file URL");
+        check(EbookClient.fileApiUrl("01_economist/te_2026.12.12/other.epub") == null, "Invalid API file path");
         for (String path : new String[]{"01_economist", "01_economist/te_2026.12.12", "02_new_yorker",
                 "02_new_yorker/2026.12.14", "04_atlantic", "04_atlantic/2026.09.02",
                 "05_wired", "05_wired/2026.12.02"}) {
@@ -41,8 +44,10 @@ public final class EbookClientTest {
         check(EbookClient.catalogType("application/vnd.github+json"), "GitHub JSON type");
         check(!EbookClient.catalogType("text/html") && !EbookClient.catalogType(null), "Wrong catalog type");
         check(EbookClient.fileType("application/epub+zip") && EbookClient.fileType("application/pdf")
-                && EbookClient.fileType("application/octet-stream"), "File types");
-        check(!EbookClient.fileType("text/html") && !EbookClient.fileType("application/json"), "Wrong file type");
+                && EbookClient.fileType("application/octet-stream")
+                && EbookClient.fileType("application/vnd.github.raw+json; charset=utf-8"), "File types");
+        check(!EbookClient.fileType("text/html") && !EbookClient.fileType("application/json")
+                && !EbookClient.fileType("application/vnd.github+json"), "Wrong file type");
         check(EbookClient.validMagic(ECONOMIST_EPUB, new byte[]{'P', 'K', 3, 4, 0}), "EPUB magic");
         check(EbookClient.validMagic(ECONOMIST_PDF, "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)), "PDF magic");
         check(!EbookClient.validMagic(ECONOMIST_PDF, "<html>".getBytes(StandardCharsets.US_ASCII)), "Wrong magic");
@@ -55,7 +60,15 @@ public final class EbookClientTest {
                     System.nanoTime() + 5_000_000_000L, EbookClient.MAX_CATALOG_BYTES);
             throw new AssertionError("Expected catalog size error");
         } catch (IOException expected) {
+            check(!(expected instanceof EbookClient.TimeoutError), "Catalog size error");
             check("Response limit".equals(expected.getMessage()), "Catalog size error");
+        }
+        try {
+            EbookClient.readBody(new ByteArrayInputStream(new byte[10]),
+                    System.nanoTime() - 1, 10);
+            throw new AssertionError("Expected timeout error");
+        } catch (EbookClient.TimeoutError expected) {
+            check("Timeout".equals(expected.getMessage()), "Timeout error");
         }
         System.out.println("PASS Java ebook paths, types, magic bytes and catalog size limit");
         if (args.length == 1 && "--live".equals(args[0])) {

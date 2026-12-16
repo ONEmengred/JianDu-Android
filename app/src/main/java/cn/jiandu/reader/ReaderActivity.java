@@ -85,8 +85,10 @@ public final class ReaderActivity extends Activity {
             headers.put("X-Article-URL", result.url);
             return new WebResourceResponse("text/plain", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(result.data));
         } catch (EbookClient.HttpError e) {
-            int status = (e.status == 403 || e.status == 429) ? 429 : 502;
+            int status = (e.status == 403 || e.status == 429) ? 429 : e.status == 404 ? 404 : 502;
             return new WebResourceResponse("text/plain", "UTF-8", status, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
+        } catch (EbookClient.TimeoutError e) {
+            return new WebResourceResponse("text/plain", "UTF-8", 504, "Timeout", headers, new ByteArrayInputStream(new byte[0]));
         } catch (IOException | IllegalArgumentException e) {
             return new WebResourceResponse("text/plain", "UTF-8", 502, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
         }
@@ -121,7 +123,7 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.3");
+        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.4");
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
