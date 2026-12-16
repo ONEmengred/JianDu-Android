@@ -16,6 +16,13 @@ android {
         versionName '0.4.2'
     }
     sourceSets { main.assets.srcDir(webAssets) }
+    packaging {
+        jniLibs {
+            // 压缩打包四个 ABI 的翻译原生库：保持单个通用 APK 与全部 ABI 兼容，
+            // 由 Android 在安装时解压；避免四个 .so 以未压缩存储占据约 60 MiB。
+            useLegacyPackaging = true
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

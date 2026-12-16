@@ -2,7 +2,7 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名）和 `app-release-unsigned.apk`（未签名），没有源码包附件；`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
 
 ## 0.4.2 — 2026-12-16
 
@@ -11,6 +11,12 @@
 ### 发布
 
 - 推送到 `main` 后，GitHub Actions 工作流「Publish APKs to GitHub Release」构建并发布 `v0.4.2`，上传 `app-debug.apk` 与 `app-release-unsigned.apk` 两个资产。`app-debug.apk` 为调试签名，可安装试用；`app-release-unsigned.apk` 未签名，需自行签名后才能安装。尚未在真机或模拟器上验证安装和升级。
+
+### 构建优化
+
+- 在 `app/build.gradle` 启用 `packaging.jniLibs.useLegacyPackaging = true`，将四个 ABI 的 `libtranslate_jni.so`（原始合计 59.70 MiB）由未压缩存储改为 DEFLATE 压缩打包：调试 APK 由 69,365,247 B（66.15 MiB）降至 35,812,751 B（34.15 MiB，减少 32.00 MiB / 48.4%）；未签名发布包由 68,230,615 B（65.07 MiB）降至 32,728,071 B（31.21 MiB，减少 33.86 MiB / 52.0%）。
+- 保持单一通用 APK 与 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 四个 ABI，包名、`versionCode`/`versionName`、权限、签名方式、网页资源与界面逻辑均不变；清单设置 `android:extractNativeLibs="true"`，安装时由系统解压原生库，因此安装后占用本机存储高于下载体积，首次启动可能有少量解压开销。
+- 已通过调试/发布完整构建、`aapt` 版本与 ABI 检查、`apksigner` v2 签名验证和 `zipalign -P 16` 对齐校验；仍需在 Android 真机或模拟器上验证压缩 APK 的安装、覆盖升级与翻译运行。
 
 ### 新增
 

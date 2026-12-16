@@ -120,10 +120,12 @@
 
 **系统要求**：Android 8.0（API 26）及以上。仓库中的 APK 均为调试签名或未签名构建产物，尚未在 Android 真机或模拟器上验证安装和升级；建议将系统 WebView 更新至设备可用的最新版本。
 
+> **APK 体积说明**　v0.4.2 的通用 APK 对四个 ABI 的翻译原生库启用压缩打包：`app-debug.apk` 约 **34.2 MiB**，`app-release-unsigned.apk` 约 **31.2 MiB**，均保留全部 ABI、包名、权限与签名方式。安装时由 Android 系统解压原生库（解压后约 59.7 MiB），安装后占用本机存储会大于下载体积。
+
 | 版本 | 发布附件 | 说明 |
 | --- | --- | --- |
 | [v0.4.1](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.1) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建。前者为调试签名，可直接安装试用；后者未签名，需自行签名后安装。发布页没有源码包附件，源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
-| [v0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) | `app-debug.apk`、`app-release-unsigned.apk` | 由发布工作流构建，附件说明同 v0.4.1。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
+| [v0.4.2](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2) | `app-debug.apk`、`app-release-unsigned.apk` | 新增外刊杂志合订本；发布附件已由后续构建优化提交重建，原生库压缩打包（`app-debug.apk` 约 34.2 MiB）。源码可按[版本记录](#版本记录)检出或用 `tools/package-source.py` 打包。 |
 | [v0.4.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.0)、[v0.3.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.3.0) | `JianDu-版本号-debug.apk`、`JianDu-版本号-source.zip` | 调试签名与 v0.2.0 相同，可直接覆盖升级。 |
 | [v0.2.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) | [`JianDu-0.2.0-debug.apk`](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-debug.apk)、[`JianDu-0.2.0-source.zip`](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-source.zip) | 已发布附件，可直接下载；下方安装步骤以它为例。 |
 | [v0.1.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)（预发布） | 以 `JianDu-0.1.0-` 开头 | 安装前同样应确认来源。 |
