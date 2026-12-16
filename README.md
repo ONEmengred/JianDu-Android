@@ -4,7 +4,9 @@
 
 笺读是一款面向英语学习者的中文阅读器，适用于 Android 手机和平板。出门前，先挑几篇感兴趣的英文文章保存到书架。通勤时断网也能逐段读原文、点词查义、收藏例句、写笔记。下次打开时，从上次读到的地方继续。
 
-> **版本说明**　本文介绍 `main` 分支的 **0.4.1**（`versionCode` 5）。书签可以写下自己的笔记；学习概览可切换统计周期，发现页支持按当前条件刷新，横向翻页时可在续页直接选择跨页段落。体验当前版本请[从源码构建](#从源码构建)。下方下载链接、安装说明、校验值和截图对应已发布的 v0.2.0，发布附件保持原样。
+> **版本说明**　本文介绍 `main` 分支的 **0.4.1**（`versionCode` 5）。0.4.1 为收藏的句子增加书签笔记，并让词卡同步显示书签状态；0.4.0 带来了学习概览的「今天 / 近 7 天 / 近 30 天」统计周期、发现页刷新与筛选改进，以及横向翻页时在续页直接选择跨页段落；0.3.0 扩充到六个外刊来源，在文章卡片上展示简介和统一难度。各版本变化详见 [CHANGELOG.md](CHANGELOG.md)。
+>
+> 体验当前版本请[从源码构建](#从源码构建)。GitHub Releases 目前只有 `v0.1.0` 和 `v0.2.0` 的调试 APK 与源码包；0.3.0 至 0.4.1 尚未创建标签或发布附件。下方下载链接、安装升级说明与校验值对应已发布的 v0.2.0 附件，附件保持原样。
 
 [下载 0.2.0 调试版 APK](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-debug.apk) · [版本说明](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0) · [安装与升级](#安装与升级) · [下载源码包](https://github.com/ONEmengred/JianDu-Android/releases/download/v0.2.0/JianDu-0.2.0-source.zip) · [从源码构建](#从源码构建)
 
@@ -18,39 +20,90 @@
 
 ## 界面预览
 
-以下为 v0.2.0 的书架和发现页。点击截图可查看大图。
+以下截图由对应版本的 `web/` 网页界面在 Chrome 模拟视口中回放项目内置样本或本地测试样本生成，**不是 Android 真机或模拟器截图**；仓库目前没有设备实拍截图。点击可查看大图。各版本条目见 [CHANGELOG.md](CHANGELOG.md)。
+
+### v0.4.x
 
 <p align="center">
-  <a href="docs/screenshots/bookshelf.png"><img src="docs/screenshots/bookshelf.png" width="42%" alt="书架，显示今日精读 A River Needs Room 和按来源分类的文章库"></a>
+  <strong>学习概览周期、书架与发现页</strong><br>
+  <a href="docs/screenshots/v0.4.0/home.png"><img src="docs/screenshots/v0.4.0/home.png" width="210" alt="v0.4.0 书架：学习概览可切换今天、近7天、近30天"></a>
   &emsp;
-  <a href="docs/screenshots/discover.png"><img src="docs/screenshots/discover.png" width="42%" alt="发现文章，可搜索 NASA 目录、预览摘要和下载全文"></a>
+  <a href="docs/screenshots/v0.4.0/study-7-days.png"><img src="docs/screenshots/v0.4.0/study-7-days.png" width="210" alt="v0.4.0 切到近7天后的学习概览与继续阅读卡片"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.0/discover.png"><img src="docs/screenshots/v0.4.0/discover.png" width="210" alt="v0.4.0 发现页：主题、来源和难度筛选，卡片展示简介与星级"></a>
+</p>
+
+<p align="center">
+  <strong>横向翻页：续页选段与整段译文</strong><br>
+  <a href="docs/screenshots/v0.4.0/paragraph-selected.png"><img src="docs/screenshots/v0.4.0/paragraph-selected.png" width="190" alt="点选段号①后提示下滑查看译文"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.0/paragraph-translated.png"><img src="docs/screenshots/v0.4.0/paragraph-translated.png" width="190" alt="整段译文弹层显示第1段的中文译文和英文原文"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.0/continuation-label.png"><img src="docs/screenshots/v0.4.0/continuation-label.png" width="190" alt="翻到下一页后顶部显示第1段·接上页，可直接选择跨页段落"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.4.1/bookmark-note.png"><img src="docs/screenshots/v0.4.1/bookmark-note.png" width="190" alt="v0.4.1 书签页显示带笔记的书签和修改按钮"></a>
+</p>
+
+<p align="center">
+  <strong>平板横屏</strong><br>
+  <a href="docs/screenshots/v0.4.0/tablet.png"><img src="docs/screenshots/v0.4.0/tablet.png" width="560" alt="v0.4.0 平板横屏的书架与学习概览"></a>
+</p>
+
+### v0.3.0
+
+<p align="center">
+  <a href="docs/screenshots/v0.3.0/home.png"><img src="docs/screenshots/v0.3.0/home.png" width="26%" alt="v0.3.0 书架：学习概览标题旁显示今天日期，尚未提供统计周期切换"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.3.0/discover.png"><img src="docs/screenshots/v0.3.0/discover.png" width="26%" alt="v0.3.0 发现页：六个来源、主题与难度筛选，卡片展示简介和星级"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.3.0/discover-narrow.png"><img src="docs/screenshots/v0.3.0/discover-narrow.png" width="21.5%" alt="v0.3.0 在 320 像素窄屏下的发现页"></a>
+  &emsp;
+  <a href="docs/screenshots/v0.3.0/downloads.png"><img src="docs/screenshots/v0.3.0/downloads.png" width="21.5%" alt="v0.3.0 书架下载分类中已保存的文章卡片"></a>
 </p>
 
 <details>
-<summary>查看平板书架与精读功能（Android 0.1.0 试用版的 Chrome 模拟预览）</summary>
+<summary>查看 v0.2.0 与 v0.1.0 的历史截图</summary>
 
-以下是旧版在 Chrome 模拟视口中的画面，部分入口与当前版本不同。
+以下为已发布的 v0.2.0 书架和发现页，以及 Android 0.1.0 试用版在 Chrome 模拟视口中的画面；部分入口与当前版本不同。
 
 <p align="center">
-  <strong>平板书架</strong><br>
+  <a href="docs/screenshots/bookshelf.png"><img src="docs/screenshots/bookshelf.png" width="42%" alt="v0.2.0 书架，显示今日精读 A River Needs Room 和按来源分类的文章库"></a>
+  &emsp;
+  <a href="docs/screenshots/discover.png"><img src="docs/screenshots/discover.png" width="42%" alt="v0.2.0 发现文章，可搜索 NASA 目录、预览摘要和下载全文"></a>
+</p>
+
+<p align="center">
+  <strong>v0.1.0 平板书架</strong><br>
   <a href="docs/screenshots/v0.1.0/tablet.png"><img src="docs/screenshots/v0.1.0/tablet.png" width="600" alt="平板横屏书架，左侧是导航栏，右侧是今日精读和双栏文章库"></a>
 </p>
 
 <p align="center">
-  <strong>阅读原文与点词查义</strong><br>
+  <strong>v0.1.0 阅读原文与点词查义</strong><br>
   <a href="docs/screenshots/v0.1.0/reader.png"><img src="docs/screenshots/v0.1.0/reader.png" width="276" alt="阅读 A River Needs Room 的第一段英文原文"></a>
   &emsp;
   <a href="docs/screenshots/v0.1.0/dictionary.png"><img src="docs/screenshots/v0.1.0/dictionary.png" width="276" alt="点选 banks，查看语境义“河岸”、词典释义和例句"></a>
 </p>
 
 <p align="center">
-  <strong>练习与解析、夜间翻页</strong><br>
+  <strong>v0.1.0 练习与解析、夜间翻页</strong><br>
   <a href="docs/screenshots/v0.1.0/quiz.png"><img src="docs/screenshots/v0.1.0/quiz.png" width="276" alt="阅读理解练习，答题后显示正确选项和中文解析"></a>
   &emsp;
   <a href="docs/screenshots/v0.1.0/night.png"><img src="docs/screenshots/v0.1.0/night.png" width="276" alt="夜间模式下的英文正文、翻页按钮和阅读进度"></a>
 </p>
 
 </details>
+
+## 版本记录
+
+按时间从新到旧排列，完整说明与对应提交见 [CHANGELOG.md](CHANGELOG.md)。
+
+| 版本 | `versionCode` | 提交 | 主要变化 | 发布附件 |
+| --- | --- | --- | --- | --- |
+| 0.4.1 | 5 | [`e801e22`](https://github.com/ONEmengred/JianDu-Android/commit/e801e22a2a4b8e910af30917157c8b1fa5e60fd8) | 书签笔记（写下、修改、清除，仅存本机）；词卡同步书签状态，避免重复收藏同一句。 | 暂无，从源码构建 |
+| 0.4.0 | 4 | [`8b07f4a`](https://github.com/ONEmengred/JianDu-Android/commit/8b07f4aa05fe92a5603d2367e32bcef77b26bdc9) | 学习概览支持今天 / 近 7 天 / 近 30 天；发现页刷新与标题回填改进；横向翻页支持在续页选择跨页段落，重做翻页与下滑手势判定。 | 暂无，从源码构建 |
+| 0.3.0 | 3 | [`80325e6`](https://github.com/ONEmengred/JianDu-Android/commit/80325e6382c21296229fca0017dfdb51b31abdcb)（功能准备 [`6c0ea1d`](https://github.com/ONEmengred/JianDu-Android/commit/6c0ea1d037b93190102236bcd189c8ee03150a1e)） | 扩充到六个外刊来源；添加外刊与链接导入；文章卡片展示简介和统一难度；发现页组合筛选；学习概览；横向翻页整段译文；5 篇笺读双语短文。 | 暂无，从源码构建 |
+| 0.2.0 | 2 | [`e6d6be4`](https://github.com/ONEmengred/JianDu-Android/commit/e6d6be4) | 自选 NASA 文章、下载后离线精读，支持导入本地文档。 | [v0.2.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.2.0)（APK、源码包） |
+| 0.1.0 | 1 | [`f04db6a`](https://github.com/ONEmengred/JianDu-Android/commit/f04db6a) | 首个试用版（预发布）：3 篇内置原创文章、点词查义、生词本与练习。 | [v0.1.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)（预发布） |
 
 ## 从六个在线目录选文
 
@@ -92,7 +145,7 @@
 
 ## 安装与升级
 
-**需要 Android 8.0（API 26）及以上版本。** 本次提供的是调试签名 APK，供试用。尚未在 Android 真机或模拟器上验证安装和升级。建议将系统 WebView 更新至设备可用的最新版本。
+**需要 Android 8.0（API 26）及以上版本。** GitHub Releases 中的 v0.1.0（预发布）和 v0.2.0 提供调试签名 APK，尚未在 Android 真机或模拟器上验证安装和升级；0.3.0 起的版本目前没有发布附件，需要从源码构建调试 APK。建议将系统 WebView 更新至设备可用的最新版本。
 
 ### 首次安装
 
@@ -153,7 +206,7 @@
 
 ## 联网与本机数据
 
-当前调试 APK 声明网络访问（`INTERNET`）、网络状态（`ACCESS_NETWORK_STATE`）和应用自身的动态接收器权限。刷新在线目录、下载、补全正文或重试时，应用向相应来源发出 HTTPS 请求。源站会收到相应的请求地址、网络地址及客户端信息。首次下载翻译模型需要访问 Google 服务。文件解析和英中翻译在本机完成。
+从当前源码构建的调试 APK，其合并后的清单声明网络访问（`INTERNET`）、网络状态（`ACCESS_NETWORK_STATE`）和应用自身的动态接收器权限（源码清单本身只声明 `INTERNET`，其余权限由翻译依赖合并引入）。刷新在线目录、下载、补全正文或重试时，应用向相应来源发出 HTTPS 请求。源站会收到相应的请求地址、网络地址及客户端信息。首次下载翻译模型需要访问 Google 服务。文件解析和英中翻译在本机完成。
 
 目录缓存、待重试文章信息、已保存正文和学习记录使用 IndexedDB 与 localStorage 存在应用本地，没有云端同步。移除书架文章会一并清除该文的阅读进度和书签，生词仍保留。
 
@@ -182,7 +235,7 @@ git clone --branch main --single-branch https://github.com/ONEmengred/JianDu-And
 cd JianDu-Android
 ```
 
-如需复现旧版，请使用 [v0.2.0 标签](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0) 或对应的发布源码包。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可。构建 APK 无需运行 Node.js 或重新生成词典。
+如需复现旧版，请使用 [v0.2.0 标签](https://github.com/ONEmengred/JianDu-Android/tree/v0.2.0) 或对应的发布源码包。0.3.0 至 0.4.1 尚未创建标签，可按[版本记录](#版本记录)中的提交哈希检出。工程含 Android 客户端、网页界面、词典分片、解析库、测试代码、六份导入样本和第三方许可。构建 APK 无需运行 Node.js 或重新生成词典。
 
 1. 准备 JDK 17、Gradle 8.9、Android SDK Platform 35 和 Build Tools 35.0.0。项目使用 Android Gradle Plugin 8.7.2，未附 Gradle Wrapper。
 2. 设置 `JAVA_HOME` 和 `ANDROID_HOME` 分别指向 JDK 和 Android SDK，将 Gradle 的 `bin` 目录加入 `PATH`。首次构建通常需要联网获取依赖，已有完整缓存时可加 `--offline`。
@@ -200,7 +253,7 @@ aapt dump badging app/build/outputs/apk/debug/app-debug.apk
 aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```
 
-源码包不含签名密钥。其他机器会使用各自的调试密钥，生成的文件摘要可能与发布附件不同，签名不同时也无法直接覆盖安装。要按固定清单打包当前源码，可用 Python 3.10 或更新版本运行 `python tools/package-source-030.py dist/JianDu-main-source.zip`。目标已存在时会停止，以免覆盖旧文件。
+源码包不含签名密钥。其他机器会使用各自的调试密钥，生成的文件摘要可能与发布附件不同，签名不同时也无法直接覆盖安装。要按固定清单打包当前源码，可用 Python 3.10 或更新版本运行 `python tools/package-source.py dist/JianDu-main-source.zip`。清单包含 `tests/notes.cjs` 等 `pnpm test` 所需的文件，解压后的工程可直接运行测试；目标已存在时会停止，以免覆盖旧文件。
 
 ### 自动发布 APK
 
