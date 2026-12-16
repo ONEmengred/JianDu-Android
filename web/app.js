@@ -137,7 +137,11 @@ function render(keep=false){
     const items=all().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
     body=items.length?`<p class="meta">阅读位置会自动保存，点开文章即可继续。</p><div class="articles">${items.map(d=>article(d,true)).join('')}</div>`:blank('clock','阅读历史还是空的','读过的文章和上次停下的位置会显示在这里。',btn('tab','去书架','primary','home'));
   }else if(tab==='marks'){
-    body=marks.length?`<p class="meta">${marks.length} 个书签 · 点击原文跳转</p>`+marks.map(m=>`<div class="row"><div class="grow">${btn('jump',`<span class="label">${esc(byId(m.id)?.title)} · ${m.pct}%</span><span class="clamp">${esc(m.line)}</span><small>${fmt(m.time)}</small>`,'entry',m.uid)}</div>${ib('unmark','trash','移除书签',m.uid)}</div>`).join(''):blank('mark','留住值得再读的句子','在阅读页轻点右上角的书签，或在查词面板收藏原句。',btn('tab','去书架','primary','home'));
+    const noted=marks.filter(m=>m.note).length;
+    body=marks.length?`<p class="meta">${marks.length} 个书签${noted?` · ${noted} 条笔记`:''} · 点击原文跳转</p>`+marks.map(m=>{
+      const label=`<span class="label">${esc(byId(m.id)?.title)} · ${m.pct}%${m.note?' · 有笔记':''}</span><span class="clamp">${esc(m.line)}</span>${m.note?`<span class="markNote">${esc(m.note)}</span>`:''}<small>${fmt(m.time)}</small>`;
+      return `<div class="row marksRow"><div class="grow">${btn('jump',label,'entry',m.uid)}</div>${ib('noteMark','pen',m.note?'修改书签笔记':'添加书签笔记',m.uid,m.note?'filled':'')}${ib('unmark','trash','移除书签',m.uid)}</div>`;
+    }).join(''):blank('mark','留住值得再读的句子','在阅读页轻点右上角的书签，或在查词面板收藏原句；之后还可以给书签写笔记。',btn('tab','去书架','primary','home'));
   }else{
     const due=words.filter(w=>w.due<=Date.now()).length;
     if(words.length)top+=btn('review',due?'复习 '+due+' 个':'全部复习','primary');
@@ -383,7 +387,8 @@ function settings(){
 function contents(){
   const ms=marks.filter(m=>m.id===current.id),lines=Array.from(flow.querySelectorAll('p[data-p]')),skip=Math.max(1,Math.ceil(lines.length/100));
   const links=lines.filter((_,i)=>i%skip===0).map(p=>btn('toAnchor',`<span class="label">第 ${Number(p.dataset.p)+1} 段</span><span class="clamp">${esc(p.textContent.slice(0,110))}</span>`,'entry',p.querySelector('[data-i]')?.dataset.i??-1)).join('');
-  show('contents',head('段落与书签')+btn('toAnchor','回到开头','secondary wide',-1)+(ms.length?'<div class="section"><h3>本篇书签</h3></div>'+ms.map(m=>btn('jump',`<span class="label">${m.pct}%</span><span class="clamp">${esc(m.line)}</span>`,'entry',m.uid)).join(''):'')+`<div class="section"><h3>全文 ${lines.length} 段</h3>${skip>1?`<small>每 ${skip} 段一个入口</small>`:''}</div>`+links);
+  const markNotes=ms.map(m=>`<div class="row marksRow"><div class="grow">${btn('jump',`<span class="label">${m.pct}%${m.note?' · 有笔记':''}</span><span class="clamp">${esc(m.line)}</span>${m.note?`<span class="markNote">${esc(m.note)}</span>`:''}`,'entry',m.uid)}</div>${ib('noteMark','pen',m.note?'修改书签笔记':'添加书签笔记',m.uid,m.note?'filled':'')}</div>`).join('');
+  show('contents',head('段落与书签')+btn('toAnchor','回到开头','secondary wide',-1)+(ms.length?'<div class="section"><h3>本篇书签</h3></div>'+markNotes:'')+`<div class="section"><h3>全文 ${lines.length} 段</h3>${skip>1?`<small>每 ${skip} 段一个入口</small>`:''}</div>`+links);
 }
 async function lookup(w){
   if(!current||Date.now()<ignoreClick||!getSelection().isCollapsed)return;
@@ -396,8 +401,8 @@ async function lookup(w){
   }catch(e){hide();toast(e.message)}
 }
 function wordPanel(){
-  const w=record,saved=words.some(x=>x.uid===w.uid),reading=!!current;
-  show('word',head(w.key,true)+`<div class="lookupHead">${w.sound?`<span class="sound">/${esc(w.sound)}/</span> `:''}<small>${[w.lemma!==w.key?'原形 '+esc(w.lemma):'',esc(w.parts)].filter(Boolean).join(' · ')}</small></div><div class="sense"><div class="label">语境义 · ${esc(w.source)}</div><strong>${esc(w.meaning)}</strong><p class="meta">${esc(w.why)}</p></div><div class="block"><span class="label">词典义 · ECDICT</span><p class="gloss">${esc(w.gloss||'暂无离线释义')}</p></div><blockquote class="quote">${esc(w.sentence)}</blockquote>`+(w.mine?`<p class="after">我的笔记　${esc(w.mine)}</p>`:'')+`<div class="row">${btn('toggleWord',icon(saved?'check':'plus')+(saved?'已加入生词本':'加入生词本'),'primary grow')}${reading?ib('markWord','mark','收藏原句'):byId(w.id)?ib('wordJump','book','回到原文'):''}${ib('note','pen','写笔记')}</div>`);
+  const w=record,saved=words.some(x=>x.uid===w.uid),reading=!!current,marked=reading&&marks.some(m=>m.id===w.id&&m.at===w.at);
+  show('word',head(w.key,true)+`<div class="lookupHead">${w.sound?`<span class="sound">/${esc(w.sound)}/</span> `:''}<small>${[w.lemma!==w.key?'原形 '+esc(w.lemma):'',esc(w.parts)].filter(Boolean).join(' · ')}</small></div><div class="sense"><div class="label">语境义 · ${esc(w.source)}</div><strong>${esc(w.meaning)}</strong><p class="meta">${esc(w.why)}</p></div><div class="block"><span class="label">词典义 · ECDICT</span><p class="gloss">${esc(w.gloss||'暂无离线释义')}</p></div><blockquote class="quote">${esc(w.sentence)}</blockquote>`+(w.mine?`<p class="after">我的笔记　${esc(w.mine)}</p>`:'')+`<div class="row">${btn('toggleWord',icon(saved?'check':'plus')+(saved?'已加入生词本':'加入生词本'),'primary grow')}${reading?ib('markWord',marked?'check':'mark',marked?'移除原句书签':'收藏原句','',marked?'filled':''):byId(w.id)?ib('wordJump','book','回到原文'):''}${ib('note','pen','写笔记')}</div>`);
 }
 function quiz(q=0,answer=-1){
   const id=current.id,[question,choices,correct,explain]=current.quiz[q],done=answer>=0;
@@ -444,7 +449,7 @@ async function removeDoc(id){
   for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
   delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.0　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.1　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。横向翻页时点段号再下滑，精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面，权利归各自作者或权利人所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
@@ -479,6 +484,8 @@ async function action(a,v,b){
     case 'toAnchor':clearParagraph();hide();restore(+v);break;
     case 'bookmark':bookmark(position);break;
     case 'markWord':bookmark(record.at);hide();break;
+    case 'noteMark':{const m=marks.find(m=>m.uid===v);if(m)show('markNote',head('书签笔记')+`<blockquote class="quote">${esc(m.line)}</blockquote><textarea id="markNote" maxlength="500" placeholder="写下这句话给你的想法、疑问或译文…">${esc(m.note||'')}</textarea><p class="sheetText">笔记只保存在本机，和这条书签放在一起。</p><div class="row">${btn('close','取消','secondary grow')}${btn('saveMarkNote','保存笔记','primary grow',m.uid)}</div>`);break}
+    case 'saveMarkNote':{const m=marks.find(m=>m.uid===v);if(!m)break;const note=$('#markNote').value.trim();if(note)m.note=note;else delete m.note;save('marks',marks);hide();if(!current)render(true);toast(note?'书签笔记已保存':'已清除书签笔记');break}
     case 'unmark':{const i=marks.findIndex(m=>m.uid===v);if(i>=0)marks.splice(i,1);save('marks',marks);render(true);toast('书签已移除');break}
     case 'jump':{const m=marks.find(m=>m.uid===v);if(m)openDoc(m.id,m.at);break}
     case 'progress':show('progress',head('跳转进度')+`<div class="block"><span class="label" id="pv">${percent}%</span><input aria-label="阅读百分比" type="range" id="seek" min="0" max="100" value="${percent}"></div>`+btn('seek','跳转','primary wide'));$('#seek').oninput=e=>$('#pv').textContent=e.target.value+'%';break;
