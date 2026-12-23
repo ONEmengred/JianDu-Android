@@ -48,6 +48,8 @@ window.Ebooks=(()=>{
         timeoutError.aborted=true;
         throw timeoutError;
       }
+      // Browsers surface DNS/offline/TLS failures as TypeError("Failed to fetch").
+      if(!error?.status){const networkError=new Error('network');networkError.cause=error;throw networkError}
       throw error;
     }finally{clearTimeout(timer)}
   }

@@ -4,11 +4,13 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
@@ -20,6 +22,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -97,6 +100,7 @@ public final class ReaderActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        if (showUnsupportedWebView()) return;
         final FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(250,249,244));
         reader = new WebView(this);
@@ -123,7 +127,7 @@ public final class ReaderActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " JianDu/0.4.4");
+        settings.setUserAgentString(settings.getUserAgentString() + " " + AppInfo.UA_PREFIX);
         CookieManager.getInstance().setAcceptThirdPartyCookies(reader, false);
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
@@ -172,6 +176,21 @@ public final class ReaderActivity extends Activity {
         if (bundle == null) receiveShare(getIntent());
         else sharedText = bundle.getString("pendingShare");
         reader.loadUrl(HOME);
+    }
+    private boolean showUnsupportedWebView() {
+        PackageInfo webView = WebView.getCurrentWebViewPackage();
+        int major = webView == null ? 0 : AppInfo.webViewMajor(webView.versionName);
+        if (major >= AppInfo.MIN_WEBVIEW_MAJOR) return false;
+        String version = webView == null || webView.versionName == null ? "未知版本" : webView.versionName;
+        TextView hint = new TextView(this);
+        hint.setText(getString(R.string.webview_too_old, version, AppInfo.MIN_WEBVIEW_MAJOR));
+        hint.setTextSize(16);
+        hint.setGravity(Gravity.CENTER);
+        int space = Math.round(24 * getResources().getDisplayMetrics().density);
+        hint.setPadding(space, space, space, space);
+        hint.setBackgroundColor(Color.rgb(250, 249, 244));
+        setContentView(hint);
+        return true;
     }
     private void message(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
     private WebResourceResponse unavailable() {

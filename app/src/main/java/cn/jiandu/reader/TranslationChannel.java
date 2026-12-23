@@ -48,7 +48,9 @@ final class TranslationChannel implements AutoCloseable {
         }
         if (ready) { run(id, text); return; }
         if (download) {
-            translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
+            // The model is large; download it only on an unmetered connection unless the user
+            // explicitly started it from the Wi-Fi consent prompt.
+            translator.downloadModelIfNeeded(new DownloadConditions.Builder().requireWifi().build())
                     .addOnSuccessListener(unused -> run(id, text))
                     .addOnFailureListener(error -> reply(id, null, "download"));
         } else {

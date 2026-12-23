@@ -17,12 +17,15 @@ def envKeyPassword = System.getenv('SIGNING_KEY_PASSWORD')
 android {
     namespace 'cn.jiandu.reader'
     compileSdk 35
+    useLibrary 'android.test.runner'
+    useLibrary 'android.test.base'
     defaultConfig {
         applicationId 'cn.jiandu.reader'
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName '0.4.4'
+        versionCode 9
+        versionName '0.4.5'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
     }
     sourceSets { main.assets.srcDir(webAssets) }
     packaging {

@@ -70,6 +70,16 @@ public final class EbookClientTest {
         } catch (EbookClient.TimeoutError expected) {
             check("Timeout".equals(expected.getMessage()), "Timeout error");
         }
+        byte[] exact = EbookClient.readBody(new ByteArrayInputStream(new byte[100]),
+                System.nanoTime() + 5_000_000_000L, 100, 100);
+        check(exact.length == 100, "Known-length body is allocated exactly");
+        try {
+            EbookClient.readBody(new ByteArrayInputStream(new byte[50]),
+                    System.nanoTime() + 5_000_000_000L, 100, 100);
+            throw new AssertionError("Expected incomplete body error");
+        } catch (IOException expected) {
+            check("Incomplete response".equals(expected.getMessage()), "Incomplete body error");
+        }
         System.out.println("PASS Java ebook paths, types, magic bytes and catalog size limit");
         if (args.length == 1 && "--live".equals(args[0])) {
             EbookClient.Result catalog = EbookClient.getCatalog("01_economist");

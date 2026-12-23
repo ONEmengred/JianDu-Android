@@ -19,7 +19,6 @@ final class EbookClient {
     static final long CATALOG_TIMEOUT_NANOS = 25_000_000_000L;
     // Slightly longer than the WebView request timeout so the page can report its own timeout.
     static final long FILE_TIMEOUT_NANOS = 255_000_000_000L;
-    private static final String USER_AGENT = "JianDu/0.4.4 (Android; offline reader)";
     // Publication directories and issue directories only. File paths are validated separately.
     private static final Pattern CATALOG_PATH = Pattern.compile(
             "^(?:01_economist(?:/te_[0-9]{4}\\.[0-9]{2}\\.[0-9]{2})?"
@@ -98,6 +97,22 @@ final class EbookClient {
     }
 
     static byte[] readBody(InputStream stream, long deadline, int limit) throws IOException {
+        return readBody(stream, deadline, limit, -1);
+    }
+
+    static byte[] readBody(InputStream stream, long deadline, int limit, long expected) throws IOException {
+        // Avoid holding both the growing buffer and its final copy when Content-Length is known.
+        if (expected >= 0 && expected <= limit && expected <= Integer.MAX_VALUE) {
+            byte[] data = new byte[(int) expected];
+            int offset = 0;
+            while (offset < data.length) {
+                if (System.nanoTime() - deadline >= 0) throw new TimeoutError();
+                int n = stream.read(data, offset, data.length - offset);
+                if (n < 0) throw new IOException("Incomplete response");
+                offset += n;
+            }
+            return data;
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[16384];
         int n;
@@ -121,7 +136,7 @@ final class EbookClient {
                 connection.setUseCaches(false);
                 connection.setConnectTimeout(10000);
                 connection.setReadTimeout(catalog ? 10000 : 30000);
-                connection.setRequestProperty("User-Agent", USER_AGENT);
+                connection.setRequestProperty("User-Agent", AppInfo.USER_AGENT);
                 connection.setRequestProperty("Accept", accept);
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 int status = connection.getResponseCode();
@@ -141,7 +156,7 @@ final class EbookClient {
                 long length = connection.getContentLengthLong();
                 if (length > limit) throw new IOException("Too large");
                 try (InputStream stream = connection.getInputStream()) {
-                    byte[] data = readBody(stream, deadline, limit);
+                    byte[] data = readBody(stream, deadline, limit, length);
                     if (length >= 0 && data.length != length) throw new IOException("Incomplete response");
                     if (catalog) {
                         int first = 0;

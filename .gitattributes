@@ -3,3 +3,6 @@ tests/imports/** -text
 *.docx binary
 *.pptx binary
 *.pdf binary
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+gradle/wrapper/gradle-wrapper.jar binary

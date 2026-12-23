@@ -90,7 +90,7 @@ async function run(){
       if(u.pathname==='/api/ebook'){
         const p=u.searchParams.get('path')||'';
         fileCalls.push(p);
-        if(failOnce.has(p)){const status=failOnce.get(p);failOnce.delete(p);return route.fulfill({status,body:''});}
+        if(failOnce.has(p)){const status=failOnce.get(p);failOnce.delete(p);if(status==='network')return route.abort('failed');return route.fulfill({status,body:''});}
         if(p===P.economistEpub||p===P.atlanticEpub||p===P.olderEconomistEpub)return route.fulfill({contentType:'application/octet-stream',body:Buffer.from(epub)});
         if(p===P.economistPdf||p===P.newYorkerPdf)return route.fulfill({contentType:'application/pdf',body:Buffer.from(samplePdf)});
         return route.fulfill({status:502,body:''});
@@ -215,6 +215,15 @@ async function run(){
     assert.match(await page.locator('#sheet .ebookFile').filter({has:page.locator(`[data-v="${P.olderEconomistEpub}"]`)}).innerText(),/下载超时，请检查网络后重试。/);
     assert.equal((await saved()).length,3);
     console.log('PASS gateway timeout is reported as a download timeout');
+
+    failOnce.set(P.olderEconomistEpub,'network');
+    await click('ebookDownload',P.olderEconomistEpub,'#sheet');
+    await page.locator('#sheet .ebookFile .failed').waitFor();
+    const networkHit=await page.locator('#sheet .ebookFile').filter({has:page.locator(`[data-v="${P.olderEconomistEpub}"]`)}).innerText();
+    assert.match(networkHit,/下载失败，请检查网络后重试。/);
+    assert.doesNotMatch(networkHit,/Failed to fetch/i);
+    assert.equal((await saved()).length,3);
+    console.log('PASS network fetch failure is reported in Chinese without browser error text');
 
     const beforeReload=apiCalls.length;
     await page.reload();await page.waitForSelector('.hero');

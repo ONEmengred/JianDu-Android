@@ -38,7 +38,7 @@ final class NasaClient {
     /** The WebView selects a fixed feed by ID or requests a public article. */
     static boolean allowed(String address, boolean feed) {
         if (address == null || address.length() > 2048) return false;
-        if (feed) return FEEDS.containsValue(address);
+        if (feed) return allowedFeed(address);
         if (address.matches("https://(?:ourworldindata\\.org|daily\\.jstor\\.org)/[a-z0-9]+(?:-[a-z0-9]+)+/?")) return true;
         if (address.matches("https://news\\.mit\\.edu/[0-9]{4}/[a-zA-Z0-9][a-zA-Z0-9_-]*/?")) return true;
         if (address.matches("https://blogs\\.loc\\.gov/(?:loc|teachers)/[0-9]{4}/(?:0[1-9]|1[0-2])/[a-z0-9][a-z0-9-]*/?")) return true;
@@ -47,6 +47,26 @@ final class NasaClient {
         String path = URI.create(address).getPath().toLowerCase(Locale.ROOT);
         return !path.contains("//") && !path.contains("/.") && !path.startsWith("/wp-")
                 && !path.matches("/(?:feed|search|tag|category|author)(?:/.*)?");
+    }
+    /** A feed may redirect only to the same configured host and path, with an optional query. */
+    static boolean allowedFeed(String address) {
+        if (address == null || address.length() > 2048) return false;
+        if (FEEDS.containsValue(address)) return true;
+        URI uri, base;
+        try { uri = new URI(address); } catch (java.net.URISyntaxException e) { return false; }
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getRawUserInfo() != null
+                || (uri.getPort() != -1 && uri.getPort() != 443) || uri.getRawFragment() != null
+                || uri.getHost() == null || uri.getRawPath() == null) return false;
+        String path = feedPath(uri.getRawPath());
+        for (String feed : FEEDS.values()) {
+            base = URI.create(feed);
+            if (base.getHost().equalsIgnoreCase(uri.getHost())
+                    && feedPath(base.getRawPath()).equals(path)) return true;
+        }
+        return false;
+    }
+    private static String feedPath(String path) {
+        return path.length() > 1 && path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
     }
     static boolean validType(String type, boolean feed) {
         if (type == null) return false;
@@ -74,7 +94,7 @@ final class NasaClient {
                 connection.setUseCaches(false);
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(10000);
-                connection.setRequestProperty("User-Agent", "JianDu/0.4.4 (Android; offline reader)");
+                connection.setRequestProperty("User-Agent", AppInfo.USER_AGENT);
                 connection.setRequestProperty("Accept", feed ? "application/rss+xml, application/atom+xml, application/xml, text/xml" : "text/html, application/xhtml+xml");
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 int status = connection.getResponseCode();

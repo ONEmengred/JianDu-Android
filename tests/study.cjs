@@ -107,6 +107,24 @@ function store(raw=null){
   console.log('PASS inclusive 7/30 local dates, missing days, per-day deduplication, no future records, independent streak');
 }
 {
+  let full=false;
+  const data=new Map();
+  const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{if(full)throw Error('QuotaExceededError');data.set(key,String(value))}};
+  const study=create(storage);
+  assert.equal(study.ok(),true);
+  assert.equal(study.observe('river',[[0,2]],false,t),true);
+  full=true;
+  assert.equal(study.observe('river',[[2,4]],false,t+1000),false);
+  assert.equal(study.ok(),false);
+  assert.equal(study.pause(t+2000),false);
+  assert.equal(study.ok(),false);
+  full=false;
+  assert.equal(study.observe('river',[[4,5]],false,t+3000),true);
+  assert.equal(study.ok(),true);
+  assert.equal(create(storage).summary(t+1000).words,5);
+  console.log('PASS save reports quota failures and recovers on the next successful write');
+}
+{
   const fail=()=>{throw Error('Storage unavailable')};
   for(const storage of [null,store('{'),store('null'),store('[]'),{getItem:fail,setItem:fail},{getItem:()=>null,setItem:fail}]){
     const study=create(storage);

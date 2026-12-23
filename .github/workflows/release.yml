@@ -1,35 +1,35 @@
-name: Publish APKs to GitHub Release
+name: Test and publish APKs to GitHub Release
 
-# 推送到 main 或 v* 标签后构建项目，并把全部 APK 发布到对应 Release。
-# 推送到 main 时，目标标签为 v{versionName}（来自 app/build.gradle）；
-# 推送标签时直接使用该标签；也支持在 Actions 页面手动指定标签。
+# 测试独立于发布门禁：
+# - push main、pull_request、push v* 标签和手动触发都会先运行网页/协议测试与 Java 离线测试；
+# - 只有满足以下条件才构建并发布：推送 main 且 versionName/versionCode 相对推送前提交确实变化、
+#   推送标签等于 v{versionName}，或者从 main 手动触发且标签等于 v{versionName}；
+# - 目标 Release 已存在时一律失败停止，不再提供覆盖选项，也不会重复上传同名资产。
 on:
   push:
     branches: [main]
     tags:
       - 'v*'
+  pull_request:
   workflow_dispatch:
     inputs:
       tag:
-        description: '目标 Release 标签（如 v0.4.1；留空则使用 v+app/build.gradle 的 versionName）'
+        description: '目标 Release 标签（留空或等于 v+当前 app/build.gradle 的 versionName）'
         required: false
         default: ''
         type: string
 
 permissions:
-  contents: write
-
-# 串行发布，避免分支推送与标签推送同时创建或上传同一个 Release。
-concurrency:
-  group: publish-apks-release
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  build-and-release:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -37,7 +37,118 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Run web and protocol tests
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@11.28.5 --activate
+          pnpm install --frozen-lockfile
+          pnpm test
+
+      - name: Run Java network client offline tests
+        run: |
+          set -euo pipefail
+          classes="$RUNNER_TEMP/java-tests"
+          mkdir -p "$classes"
+          javac -encoding UTF-8 -d "$classes" \
+            app/src/main/java/cn/jiandu/reader/AppInfo.java \
+            app/src/main/java/cn/jiandu/reader/NasaClient.java \
+            app/src/main/java/cn/jiandu/reader/EbookClient.java \
+            tests/NasaClientTest.java tests/EbookClientTest.java
+          java -cp "$classes" cn.jiandu.reader.NasaClientTest
+          java -cp "$classes" cn.jiandu.reader.EbookClientTest
+
+  build-and-release:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # 串行发布，避免分支推送与标签推送同时创建或上传同一个 Release。
+    concurrency:
+      group: publish-apks-release
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether to build and release
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\"]([^'\"]+)['\"].*$/\1/p" app/build.gradle | head -n 1)
+          version_code=$(sed -nE "s/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*$/\1/p" app/build.gradle | head -n 1)
+          if [ -z "$version" ] || [ -z "$version_code" ]; then
+            echo "::error::无法从 app/build.gradle 解析 versionName/versionCode"
+            exit 1
+          fi
+          default_tag="v$version"
+          publish=false
+          reason=""
+          tag="$default_tag"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$REF_TYPE" != "branch" ] || [ "$REF_NAME" != "main" ]; then
+              echo "::error::手动发布只能从 main 分支触发（当前 ${REF_TYPE}:${REF_NAME}），拒绝发布"
+              exit 1
+            fi
+            tag="${INPUT_TAG:-$default_tag}"
+            if [ "$tag" != "$default_tag" ]; then
+              echo "::error::标签 $tag 与当前 versionName ($version) 推导出的 $default_tag 不一致，拒绝发布"
+              exit 1
+            fi
+            publish=true
+            reason="手动触发（main 分支）"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+            if [ "$tag" != "$default_tag" ]; then
+              echo "::error::推送的标签 $tag 与当前 versionName ($version) 推导出的 $default_tag 不一致，拒绝发布"
+              exit 1
+            fi
+            publish=true
+            reason="版本标签推送 $tag"
+          elif [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" = "main" ]; then
+            tag="$default_tag"
+            before="${BEFORE_SHA:-}"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+              reason="main 首次推送（无前置提交），不自动发布"
+            elif ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+              echo "::error::无法读取推送前提交 $before，无法判断版本是否变化"
+              exit 1
+            else
+              prev_version=$(git show "${before}:app/build.gradle" | sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\"]([^'\"]+)['\"].*$/\1/p" | head -n 1)
+              prev_code=$(git show "${before}:app/build.gradle" | sed -nE "s/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*$/\1/p" | head -n 1)
+              if [ "$prev_version" = "$version" ] && [ "$prev_code" = "$version_code" ]; then
+                reason="版本未变化（${version}#${version_code}），跳过发布"
+              else
+                publish=true
+                reason="版本变化：${prev_version:-未知}#${prev_code:-未知} -> ${version}#${version_code}"
+              fi
+            fi
+          else
+            echo "::error::不支持的事件或引用（${EVENT_NAME} / ${REF_TYPE}:${REF_NAME}），拒绝发布"
+            exit 1
+          fi
+          target_sha=$(git rev-parse HEAD)
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "target_sha=$target_sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "::notice::$reason（publish=$publish, tag=$tag, target=$target_sha）"
+
       - name: Install Android platform and build tools
+        if: steps.gate.outputs.publish == 'true'
         run: |
           set -euo pipefail
           sdkmanager="$(command -v sdkmanager || true)"
@@ -52,19 +163,22 @@ jobs:
           "$sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Set up Gradle 8.9
+        if: steps.gate.outputs.publish == 'true'
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
 
-      - name: Build all APK variants
+      - name: Build all APK variants and compile device tests
+        if: steps.gate.outputs.publish == 'true'
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle --no-daemon --stacktrace :app:assemble
+        run: sh gradlew --no-daemon --stacktrace :app:assemble :app:assembleDebugAndroidTest
 
       - name: Collect APK build outputs
+        if: steps.gate.outputs.publish == 'true'
         id: apks
         run: |
           set -euo pipefail
@@ -85,6 +199,7 @@ jobs:
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
       - name: Verify APK signing certificate
+        if: steps.gate.outputs.publish == 'true'
         env:
           EXPECTED_CERT_SHA256: f994eb3ddae27eb1413e3c679e1e30c10c5e748f4bb77805d73ad6f59a5236ba
         run: |
@@ -117,73 +232,65 @@ jobs:
             exit 1
           fi
 
-      - name: Resolve release tag
-        id: release
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
-            tag="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            tag="$REF_NAME"
-          else
-            version=$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+['\"]([^'\"]+)['\"].*$/\1/p" app/build.gradle | head -n 1)
-            if [ -z "$version" ]; then
-              echo "::error::无法从 app/build.gradle 解析 versionName"
-              exit 1
-            fi
-            tag="v$version"
-          fi
-          if [[ ! "$tag" =~ ^v[0-9] ]]; then
-            echo "::error::Release 标签必须以 v 开头并跟随版本号，实际为：$tag"
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "目标 Release：$tag"
-
-      - name: Ensure release exists
+      - name: Ensure release exists without overwriting published assets
+        if: steps.gate.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.tag }}
-          TARGET_SHA: ${{ github.sha }}
+          TAG: ${{ steps.gate.outputs.tag }}
+          TARGET_SHA: ${{ steps.gate.outputs.target_sha }}
         run: |
           set -euo pipefail
+          target_sha="${TARGET_SHA:-$(git rev-parse HEAD)}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG 已存在，将上传并覆盖同名资产"
-          else
-            echo "Release $TAG 不存在，正在创建…"
-            if ! gh release create "$TAG" --target "$TARGET_SHA" --title "$TAG" --generate-notes; then
-              echo "::error::Release $TAG 不存在且创建失败，请检查 permissions.contents 是否为 write，以及标签或分支保护设置"
+            echo "::error::Release $TAG 已存在，为避免覆盖已发布资产已停止。请提升 versionName/versionCode 后发布新版本。"
+            exit 1
+          fi
+          refs="$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
+          tag_commit="$(printf '%s\n' "$refs" | awk -v ref="refs/tags/$TAG^{}" '$2==ref {print $1}' | head -n 1)"
+          tag_direct="$(printf '%s\n' "$refs" | awk -v ref="refs/tags/$TAG" '$2==ref {print $1}' | head -n 1)"
+          if [ -n "$tag_commit" ] || [ -n "$tag_direct" ]; then
+            tag_commit="${tag_commit:-$tag_direct}"
+            if [ "$tag_commit" != "$target_sha" ]; then
+              echo "::error::标签 $TAG 已存在但指向 $tag_commit，与本次构建提交 $target_sha 不一致，拒绝创建 Release"
               exit 1
             fi
+            echo "标签 $TAG 已存在且指向 $target_sha；Release 不存在，继续创建关联该标签的 Release"
+            create_args=("$TAG" --title "$TAG" --generate-notes)
+          else
+            echo "标签 $TAG 不存在；Release 将创建标签并指向 $target_sha"
+            create_args=("$TAG" --target "$target_sha" --title "$TAG" --generate-notes)
+          fi
+          create_ok=1
+          gh release create "${create_args[@]}" || create_ok=0
+          if [ "$create_ok" -ne 1 ]; then
+            echo "::error::Release $TAG 不存在且创建失败，请检查 permissions.contents 是否为 write，以及标签或分支保护设置"
+            exit 1
           fi
 
       - name: Upload every APK to release
+        if: steps.gate.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ steps.gate.outputs.tag }}
         run: |
           set -euo pipefail
           while IFS= read -r apk; do
             [ -n "$apk" ] || continue
             echo "上传 $apk -> $TAG/$(basename "$apk")"
-            if ! gh release upload "$TAG" "$apk" --clobber; then
+            if ! gh release upload "$TAG" "$apk"; then
               echo "::error::上传 APK 失败：$apk"
               exit 1
             fi
           done < "$RUNNER_TEMP/apks.txt"
 
       - name: Verify release assets
+        if: steps.gate.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ steps.release.outputs.tag }}
+          TAG: ${{ steps.gate.outputs.tag }}
         run: |
           set -euo pipefail
           expected="$RUNNER_TEMP/expected-assets.txt"
@@ -195,6 +302,21 @@ jobs:
             echo "::error::以下 APK 未出现在 Release $TAG 的资产列表中：$(echo "$missing" | tr '\n' ' ')"
             exit 1
           fi
-          echo "Release $TAG 已包含全部 APK 资产："
+          verify_dir="$RUNNER_TEMP/release-verify"
+          rm -rf "$verify_dir"
+          mkdir -p "$verify_dir"
+          while IFS= read -r apk; do
+            [ -n "$apk" ] || continue
+            name="$(basename "$apk")"
+            gh release download "$TAG" --pattern "$name" --dir "$verify_dir"
+            local_digest="$(sha256sum "$apk" | awk '{print $1}')"
+            remote_digest="$(sha256sum "$verify_dir/$name" | awk '{print $1}')"
+            if [ "$local_digest" != "$remote_digest" ]; then
+              echo "::error::资产 $name 的 SHA-256 不一致：本地 $local_digest，Release $remote_digest"
+              exit 1
+            fi
+            echo "资产校验通过：$name -> $remote_digest"
+          done < "$RUNNER_TEMP/apks.txt"
+          echo "Release $TAG 已包含并核对全部 APK 资产（名称、大小与 SHA-256）："
           cat "$expected"
           echo "发布地址：${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"

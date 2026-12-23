@@ -1,5 +1,6 @@
 'use strict';
 (()=>{
+const appVersion=(navigator.userAgent.match(/JianDu\/([0-9.]+)/)||[])[1]||'开发版';
 const $=s=>document.querySelector(s),lib=$('#library'),shelf=$('#shelf'),nav=$('#nav'),reader=$('#reader'),track=$('#track'),flow=$('#flow'),bar=$('#bar'),foot=$('#foot'),scrim=$('#scrim'),sheet=$('#sheet'),file=$('#file');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',book:'M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2v15',clock:'M4 6v5h5M4 11a9 9 0 1 1 1 6M13 7v5l3 2',mark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',words:'M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 12l3-6 3 6m-5-2h4',plus:'M12 4v16M4 12h16',sync:'M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 1M4 14a8.5 8.5 0 0 0 16 1',arrow:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4l7-7m-7 7 7 7',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',x:'M6 6l12 12M6 18 18 6',more:'M5 12h.1M12 12h.1M19 12h.1',check:'m4 12 5 5L20 6',search:'M18 10A7.5 7.5 0 1 1 3 10a7.5 7.5 0 0 1 15 0Zm-2 6 5 5',doc:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5',pen:'m4 16 12-12q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4M13 20h8',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',list:'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.5',open:'M13 4h7v7M20 4 9 15M9 5H4v15h15v-5',download:'M4 16v4h16v-4M12 3v12l-5-5m5 5 5-5'};
@@ -9,10 +10,16 @@ const ib=(action,name,aria,value='',cls='')=>btn(action,icon(name),'icon '+cls,v
 const head=(label,word=false)=>`<div class="heading"><h2 class="${word?'lookup':''}">${esc(label)}</h2>${ib('close','x','关闭')}</div>`;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const fmt=t=>new Date(t).toLocaleDateString('zh-CN',{month:'long',day:'numeric'});
-let timer;
-function toast(text,duration=2400){let n=$('#notice');clearTimeout(timer);n.hidden=!text;n.textContent=text;if(duration)timer=setTimeout(()=>n.hidden=true,duration)}
+let timer,errorUntil=0;
+function toast(text,duration=2400,error=false){
+  // A storage failure must remain visible instead of being overwritten by a later success toast.
+  if(text&&!error&&Date.now()<errorUntil)return;
+  const n=$('#notice');
+  if(!text)errorUntil=0;else if(error)errorUntil=Date.now()+duration;
+  clearTimeout(timer);n.hidden=!text;n.textContent=text;if(duration)timer=setTimeout(()=>n.hidden=true,duration)
+}
 function read(key,value){try{return JSON.parse(localStorage.getItem('jd.'+key))??value}catch{return value}}
-function save(key,value){try{localStorage.setItem('jd.'+key,JSON.stringify(value));return true}catch{toast('本地存储空间不足，部分更改未能保存。',4500);return false}}
+function save(key,value){try{localStorage.setItem('jd.'+key,JSON.stringify(value));return true}catch{toast('本地存储空间不足或不可用，部分更改未能保存；请清理存储空间后重试。',4500,true);return false}}
 let db;
 async function connect(){
   db=await new Promise((resolve,reject)=>{
@@ -31,6 +38,14 @@ function transact(mode,run){return new Promise((resolve,reject)=>{
 const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),history=read('history',{}),marks=read('marks',[]),words=read('words',[]),scores=read('scores',{});
 let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
 const study=JDStudy.create();
+let studyWarned=0;
+function studySaved(ok){
+  if(ok){studyWarned=0;return}
+  const now=Date.now();
+  if(now-studyWarned<4500)return;
+  studyWarned=now;
+  toast('学习记录未能保存到本机，请清理存储空间后重试。',4500,true);
+}
 let studyPeriod=1;
 let paused=false,english=[],paragraphs=[],chosen=null,studyFrame=0,translationSwipe=null,sheetStart=null;
 const EBOOK_TTL=6*3600*1000,EBOOK_MAX=4,EBOOK_LIMIT=64*1024*1024;
@@ -70,7 +85,7 @@ function visibleWords(){
 }
 function observeStudy(done=false){
   if(!current||modal||document.hidden||paused||!track.clientHeight||!track.clientWidth)return;
-  study.observe(current.id,visibleWords(),done,Date.now());
+  studySaved(study.observe(current.id,visibleWords(),done,Date.now()));
 }
 function scheduleStudy(){
   cancelAnimationFrame(studyFrame);studyFrame=requestAnimationFrame(()=>observeStudy());
@@ -102,7 +117,7 @@ function lengthInfo(d){
 function metadata(d){return [esc(d.topic),lengthInfo(d)].filter(Boolean).join(' · ')}
 function theme(){const root=document.documentElement;root.dataset.theme=prefs.theme;root.style.setProperty('--size',prefs.size+'px');root.style.setProperty('--lh',prefs.spacing);reader.classList.toggle('pages',prefs.mode==='page')}
 function hide(){const translated=modal==='translation';lookupVersion++;scrim.hidden=true;modal='';translationSwipe=null;sheetStart=null;selected?.classList.remove('selected');selected=null;sheet.innerHTML='';if(translated&&current)syncParagraph();if(current)scheduleStudy()}
-function show(name,content){if(current)study.pause(Date.now());modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
+function show(name,content){if(current)studySaved(study.pause(Date.now()));modal=name;sheet.innerHTML=content;scrim.hidden=false;sheet.scrollTop=0;sheet.focus({preventScroll:true})}
 function blank(symbol,title,description,action=''){return `<div class="blank">${icon(symbol)}<h3>${title}</h3><p>${description}</p>${action}</div>`}
 const navItems=[['home','book','书架'],['discover','compass','发现'],['history','clock','历史'],['marks','mark','书签'],['words','words','生词本']];
 function article(d,when=false){
@@ -110,7 +125,8 @@ function article(d,when=false){
   const info=documentInfo(d),status=h?`已读 ${h.pct}%`:info.estimated?'旧版保存':d.kind;
   const label=[d.source||Nasa.source(d.url),d.topic,status].filter(Boolean).map(esc).join(' · ');
   const body=`<div class="grow"><div class="label">${label}</div><div class="title clamp">${esc(d.title)}</div>${d.zh?`<div class="desc single">${esc(d.zh)}</div>`:''}<div class="intro clamp">${esc(info.intro)}</div>${difficulty(info)}<div class="meta">${when?fmt(h.time)+' · ':''}${lengthInfo(d)}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`;
-  return `<div class="article">${btn('read',art+body,'story',d.id)}${d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id)}</div>`;
+  const manage=d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id);
+  return `<div class="article${manage?' hasManage':''}">${btn('read',art+body,'story',d.id)}${manage}</div>`;
 }
 function hero(d){
   const h=history[d.id],art=d.art||'paper';
@@ -229,7 +245,7 @@ async function translateParagraph(download=false){
   }catch(e){
     if(!valid())return;
     if(e.message==='model'||e.message==='download'){
-      renderTranslation(`<p class="sheetText">${e.message==='download'?'模型下载未完成，请检查网络和可用空间。':''}首次使用需要联网下载 Google ML Kit 英中模型，建议连接 Wi-Fi。正文在本机翻译，模型就绪后可离线使用。</p>`+btn('translateDownload','下载模型并翻译','primary wide'));
+      renderTranslation(`<p class="sheetText">${e.message==='download'?'模型下载未完成，请连接 Wi-Fi 后检查网络和可用空间。':''}首次使用需要联网下载 Google ML Kit 英中模型，请连接 Wi-Fi。正文在本机翻译，模型就绪后可离线使用。</p>`+btn('translateDownload','下载模型并翻译','primary wide'));
     }else{
       renderTranslation(`<p class="sheetText">${e.message==='unavailable'?'请在笺读 Android 应用中使用设备翻译。':'翻译未完成，请重试或检查设备模型是否可用。'}</p>`+btn('translateRetry','重试','secondary wide'));
     }
@@ -237,7 +253,7 @@ async function translateParagraph(download=false){
 }
 function openDoc(id,at=null){
   const d=byId(id);if(!d)return toast('这篇文章已不在书架中。');
-  if(current){capture();study.pause()}
+  if(current){capture();studySaved(study.pause())}
   clearParagraph();start=null;ignoreClick=0;
   hide();if(!current)readingScroll=shelf.scrollTop;current=d;lib.hidden=true;reader.hidden=false;theme();
   bar.innerHTML=ib('back','back','返回')+`<div id="readingLabel" class="grow single"></div>`+ib('contents','list','段落与书签')+ib('bookmark','mark','添加书签')+btn('settings','Aa','icon aa','','阅读设置');
@@ -431,11 +447,11 @@ scrim.addEventListener('touchend',e=>{
 scrim.addEventListener('touchcancel',()=>sheetStart=null,{passive:true});
 function exitReader(forceDone=false){
   if(!current)return;
-  capture(forceDone);study.pause();clearParagraph();start=null;current=null;hide();
+  capture(forceDone);studySaved(study.pause());clearParagraph();start=null;current=null;hide();
   wordIndex=[];english=[];paragraphs=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
 function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
-function suspend(){capture();start=null;sheetStart=null;study.pause()}
+function suspend(){capture();start=null;sheetStart=null;studySaved(study.pause())}
 function resume(){if(current)observeStudy();else refreshOverview()}
 window.jianduBack=back;
 window.jianduSave=()=>{suspend();paused=true};
@@ -649,7 +665,7 @@ async function downloadEbook(path){
       }
     }
     else if(e?.aborted||e?.status===504)msg='下载超时，请检查网络后重试。';
-    else if(e?.status===502||e?.message==='http'||e?.message==='rate')msg='下载失败，请检查网络后重试。';
+    else if(e?.status===502||e?.message==='http'||e?.message==='rate'||e?.message==='network')msg='下载失败，请检查网络后重试。';
     else msg=e?.message||'下载未完成，请重试。';
     ebookFailure={path,msg};paintEbooks();
     toast(msg,4500);
@@ -675,11 +691,17 @@ function manage(id){
 }
 async function removeDoc(id){
   const d=byId(id);if(!d||d.kind==='精选')return;
-  await transact('readwrite',s=>s.delete(id));docs=docs.filter(doc=>doc.id!==id);
-  for(let i=marks.length-1;i>=0;i--)if(marks[i].id===id)marks.splice(i,1);
-  delete history[id];save('history',history);save('marks',marks);hide();render(true);toast('已从书架移除，生词仍保留');
+  // Keep cross-store removals consistent: write the small local indexes first, remove the
+  // document body next, and roll the indexes back if either step fails.
+  const nextHistory={...history};delete nextHistory[id];
+  const nextMarks=marks.filter(m=>m.id!==id);
+  if(!save('history',nextHistory)||!save('marks',nextMarks)){save('history',history);save('marks',marks);return}
+  try{await transact('readwrite',s=>s.delete(id))}
+  catch(e){save('history',history);save('marks',marks);toast(e?.message||'未能从书架移除，请重试。',4500);return}
+  delete history[id];marks.length=0;marks.push(...nextMarks);docs=docs.filter(doc=>doc.id!==id);
+  hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 0.4.4　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){

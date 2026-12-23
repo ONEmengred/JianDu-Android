@@ -37,6 +37,19 @@ public final class NasaClientTest {
     }
     public static void main(String[] args) throws Exception {
         check(NasaClient.allowed(NasaClient.FEED, true) && !NasaClient.allowed(NasaClient.FEED, false), "RSS endpoint");
+        check(NasaClient.allowed("https://www.nasa.gov/feed/?utm_source=web", true)
+                && NasaClient.allowed("https://www.nasa.gov/feed", true)
+                && NasaClient.allowed("https://ourworldindata.org/atom.xml?x=1", true), "Feed redirect keeps host and path");
+        for (String invalidFeed : new String[]{null, "", "http://www.nasa.gov/feed/", "https://www.nasa.gov/feed/extra",
+                "https://www.nasa.gov/feed//", "https://www.nasa.gov/feed/?x=1#frag", "https://user@www.nasa.gov/feed/",
+                "https://www.nasa.gov:8443/feed/", "https://example.org/feed/", "https://www.nasa.gov/",
+                "https://www.nasa.gov/feed/../article", "https://news.mit.edu/rss/other"}) {
+            check(!NasaClient.allowed(invalidFeed, true), "Not a feed redirect: " + invalidFeed);
+        }
+        check(AppInfo.webViewMajor("131.0.6778.200") == 131 && AppInfo.webViewMajor("92") == 92
+                && AppInfo.webViewMajor("") == 0 && AppInfo.webViewMajor(null) == 0
+                && AppInfo.webViewMajor("beta") == 0 && AppInfo.webViewMajor("99999999999.0") == 0, "WebView version parser");
+        check(AppInfo.USER_AGENT.equals("JianDu/" + AppInfo.VERSION_NAME + " (Android; offline reader)"), "App user agent");
         check(!NasaClient.allowed(ARTICLE, true), "Only the configured feed is allowed");
         check(NasaClient.allowed(ARTICLE, false) && NasaClient.allowed(SCIENCE, false), "NASA article links");
         check(NasaClient.allowed(OWID, false) && NasaClient.allowed(OWID + "/", false) && !NasaClient.allowed(OWID, true), "OWID articles");

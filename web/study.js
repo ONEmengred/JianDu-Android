@@ -48,8 +48,11 @@
         if(id&&record(doc))addDocument(n,id,doc.ranges,doc.done);
       }
     }
+    let lastSave=true;
     function save(){
-      try{storage?.setItem(KEY,JSON.stringify(days))}catch{} // Keep this session usable on quota errors.
+      try{storage?.setItem(KEY,JSON.stringify(days));lastSave=true}
+      catch{lastSave=false} // Keep this session usable on quota errors.
+      return lastSave;
     }
 
     function settle(now){
@@ -62,17 +65,17 @@
     }
     function observe(docId,ranges,done,now=Date.now()){
       const validId=typeof docId==='string'?docId.length>0:Number.isSafeInteger(docId);
-      if(!validTime(now)||!validId){last=null;return}
+      if(!validTime(now)||!validId){last=null;return false}
       settle(now);
       last=now;
       addDocument(dayNumber(now),docId,ranges,done);
-      save();
+      return save();
     }
     function pause(now=Date.now()){
-      if(last===null)return;
+      if(last===null)return true;
       if(validTime(now))settle(now);
       last=null;
-      save();
+      return save();
     }
     function summary(now=Date.now(),period=1){
       const n=dayNumber(now),count=periods.includes(period)?period:1;
@@ -90,7 +93,7 @@
       for(let i=days[n]?n:n-1;days[i];i--)streak++;
       return {ms,words,completed,streak};
     }
-    return {observe,pause,summary};
+    return {observe,pause,summary,ok:()=>lastSave};
   }
 
   const api={create,periods};

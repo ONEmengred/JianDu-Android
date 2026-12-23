@@ -4,6 +4,51 @@
 
 > **发布状态**　截至 2026-12-16，GitHub Releases 有 `v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
 
+## 0.4.5 — 2026-12-22
+
+`versionCode` 9 · 本地工作区改动（**尚未提交、推送、打标签或发布**；以下验证均为本地结果，真机、真实 ML Kit、真实外网与 GitHub Actions 行为未验证）
+
+### 发布与安全边界
+
+- **发布门禁**：`.github/workflows/release.yml` 拆分为 `test`（所有 `main` push、PR、标签与手动触发都会运行，不受版本门禁影响）和依赖它的 `build-and-release`。`test` 运行 `pnpm test`（10 个脚本）与 Java 离线网络客户端测试；发布任务再执行 `sh gradlew --no-daemon :app:assemble :app:assembleDebugAndroidTest`，保留签名证书指纹（`f994eb3d…36ba`）。
+- **避免覆盖已发布版本**：推送 `main` 时仅当 `app/build.gradle` 的 `versionName` / `versionCode` 相对推送前提交确有变化才自动发布；推送 `v*` 标签时必须等于 `v{versionName}`；手动触发仅允许从 `main` 分支。目标 Release 已存在时一律失败停止，不提供覆盖选项或 `--clobber`；上传前若同名标签已存在，必须指向本次构建提交才允许关联创建 Release。全局只读权限，仅发布任务写 Release，checkout 不保留凭据；上传后重新下载核对每个 APK 的 SHA-256。工作流保持串行。
+- **静态检查修复**：将 API 27 才支持的 `windowLightNavigationBar` 移入 `values-v27/styles.xml`（API 26 原本忽略该属性，外观不变），把旧 WebView 升级提示移入字符串资源，消除 lint 的 `NewApi` 错误与 `SetTextI18n` 警告。
+- **保持不变**：`minSdk 26`、应用 ID、固定签名密钥方式、WebView 壳 + `web/` 本地静态应用、CSP、feed/电子书路径白名单、ML Kit 唯一实现依赖、包名与权限不变。
+
+### 兼容、内存与来源
+
+- **旧版 WebView 提示**：新增 `AppInfo` 集中 Java 版本与 User-Agent 常量；`ReaderActivity` 启动时检查系统 WebView 主版本，低于 92 时显示中文升级提示页，避免现代 JavaScript 语法导致白屏。`minSdk 26` 保持不变（仅提示，未在真机验证）。
+- **电子书内存与错误提示**：`EbookClient.readBody` 在已知 `Content-Length` 时按精确大小分配并校验响应完整，避免同时持有增长缓冲区和最终副本；未知长度仍沿用上限保护。前端把浏览器网络失败统一映射为中文「下载失败，请检查网络后重试」，不直接显示英文 `Failed to fetch`。
+- **Feed 重定向白名单**：`NasaClient.allowed(address, true)` 允许配置 feed 重定向到同一主机、同一路径并带查询参数（或尾斜杠）的 HTTPS 地址，继续拒绝其他主机、路径、用户信息、非 443 端口、片段与 `..`；文章和电子书路径规则未放宽。
+- **版本与来源一致性**：新增 `tests/consistency.cjs` 校验 `build.gradle`、`AppInfo`、`package.json`、README/CHANGELOG 的版本、Java/JS 来源目录与正则覆盖，并纳入 `pnpm test` 与源码包清单。关于页版本改为从 Android User-Agent 读取，不再硬编码。
+- **Gradle Wrapper**：生成 Gradle 8.9 Wrapper（`gradlew`、`gradlew.bat`、`gradle/wrapper/*`），构建与 CI 改用 `sh gradlew`（Windows 用 `gradlew.bat`，避免 Windows 提交缺少可执行位导致失败），并纳入源码包清单；不再要求系统预装 Gradle。本地因无法下载 Gradle 8.9 分发包未验证 Wrapper 实际运行，构建仍由系统 Gradle 8.9 完成。
+
+### 存储与翻译
+
+- **学习记录保存失败**：`web/study.js` 的保存操作返回是否成功；配额不足时不再静默吞错，由 `web/app.js` 首次提示「学习记录未能保存到本机，请清理存储空间」，下一次成功写入后恢复。
+- **存储错误提示优先**：`web/app.js` 的 `toast` 支持错误级提示，`save()` 失败时的中文错误在 4.5 秒内不会被随后的成功提示覆盖；内存状态保留以便清理空间后再次保存，刷新后仍回到上次成功写入的数据。学习记录失败提示在持续失败且间隔超过 4.5 秒后再次显示；新增 `tests/storage.cjs` 模拟 localStorage 配额错误，覆盖书签保存失败、恢复后重试落盘与学习记录失败提示。
+- **移除文章的跨存储一致性**：先从 localStorage 写入更新后的历史/书签索引，再删除 IndexedDB 文档正文；任一步失败会回滚索引并提示，成功后才更新界面。
+- **翻译模型下载**：`TranslationChannel` 的下载条件由无约束改为 `requireWifi()`，与界面提示一致；下载确认流程与取消能力保持现状（模型下载取消/并发限制仍为已知待改进项）。
+
+### 设备级与自动化测试
+
+- **Android instrumentation 测试源码**：新增 `app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java`（仅使用 SDK 自带 JUnit3 / `ActivityInstrumentationTestCase2`，不新增依赖），覆盖 WebView 单实例与加固设置、UA 版本、本地首页 JS 就绪与分享文本桥接、越界 asset 不返回 200、版本/最低 WebView 常量。仅完成本地编译，**未在真机或模拟器运行**。
+- **单元/网页测试**：`NasaClientTest` 增加 feed 重定向正反例与 WebView 版本解析断言；`EbookClientTest` 增加已知长度读取与不完整响应断言；`tests/study.cjs` 增加配额失败与恢复用例；`tests/storage.cjs` 增加保存错误提示优先级与重试用例；`tests/ebooks.cjs` 增加断网抓取中文提示用例。
+
+### 待确认与未修复项
+
+- 真机/模拟器安装升级、系统分享、文件选择器（含 `allowContentAccess=false` 下的 `ACTION_OPEN_DOCUMENT`）、实际 WebView 手势、真实 ML Kit 模型下载与翻译、真实外网目录/文章/合订本下载均未验证。
+- `web/app.js` 单文件全局状态机未重构（风险中低，改动面大）；本地数据导出/备份功能未实现（仅修复静默失败与一致性）；64 MB 整文件入内存与 1.5M 字符 DOM 渲染上限保留（仅优化已知长度分配）；CSP 的 `style-src 'unsafe-inline'` 保留（页面依赖动态样式）；Actions 仍使用主版本标签而非提交 SHA 锁定；`setTextZoom(100)` 保留（应用内已提供字号控制）；翻译下载的并发/取消未改动。
+
+### 本地验证结果
+
+- 网页与一致性测试：`corepack pnpm test` 退出码 0，输出 68 条 PASS；覆盖全部 10 个脚本，`tests/consistency.cjs` 报告 `0.4.5 (9), 6 feed sources, 4 ebook publications`。
+- Java 离线测试：JDK 17 下编译并运行 `NasaClientTest`、`EbookClientTest`，两者退出码 0，覆盖 feed 重定向白名单与电子书已知长度/不完整响应。
+- Android 构建与静态检查：`gradle --no-daemon --stacktrace :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 退出码 0；lint 为 `0 errors, 2 warnings`（均为既有 AndroidManifest 属性提示），debug 与 androidTest APK 均生成。首次 lint 暴露的 `NewApi` 错误与 `SetTextI18n` 警告已通过上述资源调整修复。
+- APK 校验：`apksigner verify` 通过（v2 签名，证书 SHA-256 `f994eb3d…36ba`）；`aapt dump badging` 确认包名 `cn.jiandu.reader`、`versionCode 9`、`versionName 0.4.5`、`minSdk 26`、`targetSdk 35`；test APK 清单包含 `android.test.InstrumentationTestRunner`（targetPackage `cn.jiandu.reader`）；APK 内含 `assets/index.html` 与 ML Kit 库。
+- 工作流与源码清单：`.github/workflows/release.yml` 通过 YAML 解析（14 个步骤：测试 4、发布 10）；`tools/package-source.py` 的 99 个清单文件全部存在、无重复，且可成功打包为本地临时 ZIP（2,669,721 B，未保留）。
+- 未验证：Gradle Wrapper 实际下载与运行（本地无法访问 `services.gradle.org`，`./gradlew` 未完成分发下载；构建由系统 Gradle 8.9 完成，工作流改用 `sh gradlew`），以及真机 instrumentation、真实 WebView 低于 92 时的提示页、真实 ML Kit 下载/翻译、真实外网目录与文章、GitHub Actions 与 Release 流程。
+
 ## 0.4.4 — 2026-12-16
 
 `versionCode` 8 · 提交 [`eacb1fb`](https://github.com/ONEmengred/JianDu-Android/commit/eacb1fb916f6bcd86aeabd869b63487fec503805) · 发布标签 `v0.4.4` 指向同一提交
