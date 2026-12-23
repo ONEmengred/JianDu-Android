@@ -4,13 +4,13 @@
 
 笺读是一款面向英语学习者的中文阅读器，适用于 Android 手机和平板。出门前挑几篇感兴趣的文章放进书架，通勤时断网也能逐段读原文、点词查义、收藏例句、写笔记；下次打开，从上次读到的地方继续。
 
-**Android 8.0（API 26）及以上** · 当前版本 **0.4.6**（`versionCode` 10）
+**Android 8.0（API 26）及以上** · 当前版本 **0.4.7**（`versionCode` 11）
 
-[v0.4.5 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
+[v0.4.7 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.7) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
 
-> **当前版本说明**　`main` 当前源码为 **0.4.6**（`versionCode` 10）：在 0.4.5 基础上新增 `android:dataExtractionRules`，在 Android 12+ 同时禁止云备份与设备间迁移，使「阅读记录仅保存在本机」的隐私承诺覆盖换机迁移，并消除 lint 的 `DataExtractionRules` 警告；`tools/package-source.py` 与 `tests/consistency.cjs` 同步校验。0.4.5 已发布为 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（标签指向 `a8d511c`）：发布工作流新增测试门禁、版本变化判断与已存在 Release 防覆盖，并固定 JDK 17 以兼容 Gradle 8.9；增加 Android/WebView 设备级测试源码；旧版 WebView 启动时显示升级提示；电子书已知长度响应避免双份内存分配；feed 重定向仅允许同主机同路径；翻译模型仅限 Wi-Fi 下载；学习记录保存失败及移除文章跨存储失败会提示并回退；新增版本/来源一致性测试。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> **当前版本说明**　`main` 当前源码为 **0.4.7**（`versionCode` 11）：新增外刊合订本「单篇阅读」（A8）——在设备本机把已保存的 EPUB 按书脊顺序拆分为单篇文章，正文、样式与被引用图片存入本机 IndexedDB，阅读视图仅加载 `blob:` 本地图片并保留安全链接白名单，支持字号、按篇进度、篇内锚点、离线重载与重新拆分；移除合订本或重新拆分时会清理/替换旧记录。本次同时修复重新拆分的记录顺序与交互细节，并做不改变功能的整理（未使用代码与重复属性、`.gitignore`、文档及一致性测试门禁）。0.4.6 已发布为 [`v0.4.6`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.6)（标签指向 `831d5cb`，仅含 Android 12+ 云备份与设备间迁移禁用策略，不含单篇阅读）；0.4.5 及更早版本说明见历史记录。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 >
-> v0.4.5 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）、`app-release-unsigned.apk`（未签名，需自行签名后安装）和 `app-debug-androidTest.apk`（设备级测试）；v0.4.4 发布页提供前两个附件，也可[从源码构建](#从源码构建)。v0.4.3、v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
+> v0.4.7 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）、`app-release-unsigned.apk`（未签名，需自行签名后安装）和 `app-debug-androidTest.apk`（设备级测试）；v0.4.6 发布页同样提供这三个附件；v0.4.4 发布页提供前两个附件，也可[从源码构建](#从源码构建)。v0.4.3、v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
 
 ## 核心亮点
 
@@ -120,7 +120,7 @@
 
 **系统要求**：Android 8.0（API 26）及以上。仓库中的 APK 均为调试签名或未签名构建产物，尚未在 Android 真机或模拟器上验证安装和升级；页面的 JavaScript 与 CSS 均以 Android System WebView 92 为基线（由 `node tests/consistency.cjs` 静态校验），需要 WebView 92 或更高版本；版本过旧时应用会在启动页显示中文升级提示，而不是白屏。
 
-> **签名与升级**　从 v0.4.3 起，发布构建改用固定的调试密钥签名（与 0.2.0 / 0.3.0 / 0.4.0 相同，证书 SHA-256 指纹 `f994eb3d…36ba`），密钥由 GitHub 仓库 Secret 注入，源码与提交记录不含明文密钥。因此 **0.2.0 / 0.3.0 / 0.4.0 / 0.4.3 可直接覆盖升级到 0.4.6**，应用数据保留。此前 v0.4.1、v0.4.2 由 GitHub Actions 临时生成密钥签名，证书与旧版不一致，安装这两个版本的用户无法直接更新到 0.4.3 及之后的版本，需先备份数据并卸载重装。
+> **签名与升级**　从 v0.4.3 起，发布构建改用固定的调试密钥签名（与 0.2.0 / 0.3.0 / 0.4.0 相同，证书 SHA-256 指纹 `f994eb3d…36ba`），密钥由 GitHub 仓库 Secret 注入，源码与提交记录不含明文密钥。因此 **0.2.0 / 0.3.0 / 0.4.0 / 0.4.3 可直接覆盖升级到 0.4.7**，应用数据保留。此前 v0.4.1、v0.4.2 由 GitHub Actions 临时生成密钥签名，证书与旧版不一致，安装这两个版本的用户无法直接更新到 0.4.3 及之后的版本，需先备份数据并卸载重装。
 
 > **APK 体积说明**　v0.4.4 沿用压缩打包：通用 APK 对四个 ABI 的翻译原生库启用 DEFLATE 压缩，`app-debug.apk` 约 **34.2 MiB**，`app-release-unsigned.apk` 约 **31.2 MiB**，均保留全部 ABI、包名、权限与签名方式。安装时由 Android 系统解压原生库（解压后约 59.7 MiB），安装后占用本机存储会大于下载体积。
 
@@ -141,9 +141,9 @@
 ### 从旧版本覆盖升级
 
 - **先保留资料。** 文档和阅读记录保存在本机，没有云端同步。请保留原始文档，重要笔记另行留存；卸载或清除应用数据会删除本机文章、阅读进度、书签、笔记和生词。
-- **从 0.2.0 / 0.3.0 / 0.4.0 / 0.4.3 / 0.4.4 / 0.4.5 升级。** 保留旧应用，直接打开 0.4.6 的 `app-debug.apk` 并选「更新」。这些版本与 0.4.6 使用同一把签名密钥，`versionCode` 从 2 / 3 / 4 / 7 / 8 / 9 升至 10，正常覆盖安装会保留应用数据。若提示签名冲突，先核对安装包来源，切勿为解决冲突直接卸载旧版。
+- **从 0.2.0 / 0.3.0 / 0.4.0 / 0.4.3 / 0.4.4 / 0.4.5 / 0.4.6 升级。** 保留旧应用，直接打开 0.4.7 的 `app-debug.apk` 并选「更新」。这些版本与 0.4.7 使用同一把签名密钥，`versionCode` 从 2 / 3 / 4 / 7 / 8 / 9 / 10 升至 11，正常覆盖安装会保留应用数据。若提示签名冲突，先核对安装包来源，切勿为解决冲突直接卸载旧版。
 - **从 0.1.0 升级。** 若安装的是[本仓库发布的 0.1.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.1.0)，保留旧应用，打开新版 APK 并选「更新」。两版应用 ID 与签名证书相同，`versionCode` 从 1 升至 2，正常覆盖安装会保留应用数据。
-- **从 0.4.1 / 0.4.2 升级需重装。** 这两个版本由 GitHub Actions 临时生成的密钥签名，证书与 0.4.3 及之后的版本不同，无法直接覆盖更新。请先记下重要笔记、导出所需内容，卸载旧版后再安装 0.4.6（卸载会清除本机数据）。
+- **从 0.4.1 / 0.4.2 升级需重装。** 这两个版本由 GitHub Actions 临时生成的密钥签名，证书与 0.4.3 及之后的版本不同，无法直接覆盖更新。请先记下重要笔记、导出所需内容，卸载旧版后再安装 0.4.7（卸载会清除本机数据）。
 - **找回旧文。** 打开「历史」检查进度，再到「书架」→「下载」查找原来「更新」里的文章。旧版从订阅源批量保存文本，部分文章可能只有摘要；支持补全的文章可点「管理文章」→「补全正文」并确认。补全会沿用原文章记录、进度和书签，正文变化后定位可能略有偏移。
 
 ### 用一分钟试读第一段
@@ -259,7 +259,8 @@
 
 | 版本 | `versionCode` | 提交与标签 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
-| 0.4.6 | 10 | 本次提交（推送 `main` 后由发布工作流创建 `v0.4.6`） | 新增 `android:dataExtractionRules`，Android 12+ 同时禁止云备份与设备间迁移，补齐「本机优先、无云端同步」的隐私承诺并消除 lint 警告；同步源码包清单与一致性测试。其余功能与 0.4.5 相同。 | [v0.4.6 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.6)（推送后由工作流创建，预期 `app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
+| 0.4.7 | 11 | 本次提交（推送 `main` 后由发布工作流创建 `v0.4.7`） | 新增外刊合订本「单篇阅读」（A8）：本机把已保存 EPUB 按书脊拆分为单篇，正文、样式与本地图片存入 IndexedDB，Shadow DOM 阅读视图仅允许 `blob:` 图片与安全链接白名单，支持字号、按篇进度、篇内锚点、离线重载与重新拆分；修复重新拆分记录顺序并取消移除中途的拆分；顺手清理未使用代码、重复属性与文档/测试门禁。 | [v0.4.7 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.7)（推送后由工作流创建，预期 `app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
+| 0.4.6 | 10 | [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)（标签 `v0.4.6` 指向同一提交） | 新增 `android:dataExtractionRules`，Android 12+ 同时禁止云备份与设备间迁移，补齐「本机优先、无云端同步」的隐私承诺并消除 lint 警告；同步源码包清单与一致性测试。其余功能与 0.4.5 相同，不含单篇阅读。 | [v0.4.6 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.6)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
 | 0.4.5 | 9 | [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（标签 `v0.4.5` 指向同一提交；父提交 `8f2c41b` 含全部应用内容，`a8d511c` 仅追加 CI 固定 JDK 17） | 发布工作流增加测试门禁、版本变化判断、标签一致性与已存在 Release 防覆盖；新增 Android/WebView 设备级测试源码、旧版 WebView 升级提示、Gradle Wrapper、版本/来源一致性测试；电子书已知长度分配优化与网络错误中文提示；feed 重定向同主机同路径白名单；翻译模型仅限 Wi-Fi 下载；学习记录保存失败提示与删除回退。 | [v0.4.5 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
 | 0.4.4 | 8 | [`eacb1fb`](https://github.com/ONEmengred/JianDu-Android/commit/eacb1fb916f6bcd86aeabd869b63487fec503805)（标签 `v0.4.4` 指向同一提交） | 修复外刊杂志下载：下载改走 GitHub Contents API 原始媒体通道并在失败时回退原始文件地址；区分限流、文件已移除、超时与网络错误，文件已移除时清理过期目录缓存；文件下载超时 250 秒。其余功能与 0.4.3 相同。 | [v0.4.4 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.4)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.3 | 7 | [`87ce1e7`](https://github.com/ONEmengred/JianDu-Android/commit/87ce1e7df73d930e59470c1d2869552adda7fc1f)（标签 `v0.4.3` 指向同一提交；交互调整在 [`607e102`](https://github.com/ONEmengred/JianDu-Android/commit/607e102d18d1cb667d5f3150db344830f8fd59a5)） | 调整段落翻译交互：左右翻页选段后上滑查看、下滑关闭；上下滚动模式显示段号，点选后左滑或右滑打开译文，左开右关、右开左关；打开和关闭均保留段落位置与阅读进度。改用与旧版一致的固定密钥签名，可从 0.2.0 / 0.3.0 / 0.4.0 直接覆盖升级。 | [v0.4.3 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3)（`app-debug.apk`、`app-release-unsigned.apk`） |
@@ -341,7 +342,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 - **推送 `v*` 标签 / 手动触发**：标签必须等于 `v{versionName}`；手动触发只能从 `main` 分支运行。目标 Release 已存在时一律失败停止，不提供覆盖选项。
 - **构建与校验**：`sh gradlew --no-daemon :app:assemble :app:assembleDebugAndroidTest`；上传前验签（证书指纹 `f994eb3d…36ba`），上传不带 `--clobber`，上传后按名称、存在性并重新下载核对每个 APK 的 SHA-256；若目标标签已存在，仅在其指向本次构建提交时才创建 Release，否则失败。
 - **并发与权限**：全局只读 `contents: read`，仅发布任务声明 `contents: write`；发布任务按固定 concurrency 串行执行，不取消进行中的发布；checkout 不保留凭据。
-- **现状**：0.4.5 已由 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a) 发布为 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)；工作流已在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 实际跑通，`sh gradlew` 构建与 Wrapper 下载亦已由 CI 验证（build-and-release 固定 `setup-java@v6` 的 Temurin JDK 17，避免 Gradle 8.9 解析 Java 25 字节码失败）。Actions 仍使用主版本标签（如 `actions/checkout@v7`、`actions/setup-java@v6`、`gradle/actions/setup-gradle@v6`），尚未按提交 SHA 锁定。
+- **现状**：0.4.6 已发布为 [`v0.4.6`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.6)（标签指向 [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)，由 [运行 51354492377](https://github.com/ONEmengred/JianDu-Android/actions/runs/51354492377) 创建）；0.4.7 已本地验证（`npm test` 与 `lintDebug` / `assembleDebug` / `assembleDebugAndroidTest` 通过），待本次推送到 `main` 后由工作流创建 `v0.4.7`；0.4.5 由 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a) 发布为 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)；工作流已在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 实际跑通，`sh gradlew` 构建与 Wrapper 下载亦已由 CI 验证（build-and-release 固定 `setup-java@v6` 的 Temurin JDK 17，避免 Gradle 8.9 解析 Java 25 字节码失败）。Actions 仍使用主版本标签（如 `actions/checkout@v7`、`actions/setup-java@v6`、`gradle/actions/setup-gradle@v6`），尚未按提交 SHA 锁定。
 
 ## 测试与验证
 
@@ -376,13 +377,13 @@ java -cp build/client-test cn.jiandu.reader.EbookClientTest
 
 ## 已知限制与取舍说明
 
-以下为 0.4.5 / 0.4.6 审查后保留的产品与安全取舍，改动均按最小、可回退原则执行：
+以下为 0.4.5 / 0.4.6 / 0.4.7 审查后保留的产品与安全取舍，改动均按最小、可回退原则执行：
 
 - **代码取舍**：本地数据导出/备份不实现（仅修复保存失败提示与跨存储回滚，理由：涉及新增备份格式与恢复 UI，风险大于当前收益）；合订本单文件上限 64 MB、解压总量 32 MB、正文 150 万字符与按词生成 DOM 的渲染边界保留（理由：EPUB/PDF 需随机访问与流式解析改造改动面大，超限会给出中文提示并拒绝，避免设备 OOM）；EPUB 单篇阅读采用「重新下载后按篇拆分成本机记录」而非边下载边解析的流式管线，拆分时整本解压上限 64 MB 且仅读取被引用的本地图片，拆分结果占用本机 IndexedDB 存储；`web/app.js` 单文件全局状态机不重构（理由：跨全部阅读与导入流程，重构易引入回归）。
 - **安全边界取舍**：`minSdk 26` 保留，系统 WebView 主版本低于 92 时显示原生中文升级提示而非降低下限；`allowBackup="false"`（配合 `dataExtractionRules` 禁止 Android 12+ 云备份与设备间迁移）、`allowContentAccess=false` 与 feed/电子书路径白名单保持不放宽；CSP 保留 `style-src 'unsafe-inline'`（页面依赖动态样式，移除会破坏排版）；Actions 仍按主版本标签引用（尚未锁提交 SHA）；`setTextZoom(100)` 保留（应用内已提供字号控制，避免系统缩放撑破固定版式）；翻译模型下载已限 Wi-Fi（`requireWifi()`），下载并发/取消逻辑未改。
 - **数据验证与回放**：真实外网回归可用上述 Java `--live` 命令复测（2026-12-23 实测六个在线目录、七篇文章与一期《经济学人》EPUB 均成功）；真实站点页面与网络失败实录响应不随源码分发（是否纳入 fixture 待后续决策），`tests/discovery.cjs` 在无外部快照时跳过可选回放，常规测试全部使用合成样本。
 - **设备测试源码**：`app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java` 随源码提供，发布页同时提供编译好的 `app-debug-androidTest.apk`；设备级运行不在本次验证范围，由使用者按需执行。
-- **单篇阅读（0.4.6）**：首次拆分与「重新拆分」都需要联网重新下载该期 EPUB；整本解压上限 64 MB、条目 800、CSS 2 MB，拆分结果（正文、样式、被引用图片）保存到本机 IndexedDB 并占用额外空间，存储不足会以中文提示且不覆盖旧结果；不从 EPUB 中执行脚本、表单或远程资源，阅读视图仅以 `blob:` 载入本地图片，`mailto:` / `tel:` 及非白名单链接只给提示不打开；阅读进度保存在本机 `jd.richHistory`，移除合订本时一并清除；以上行为仅在桌面 Chrome 无头测试中验证，尚未在真机 Android WebView 上验证。
+- **单篇阅读（0.4.7）**：首次拆分与「重新拆分」都需要联网重新下载该期 EPUB；整本解压上限 64 MB、条目 800、CSS 2 MB，拆分结果（正文、样式、被引用图片）保存到本机 IndexedDB 并占用额外空间，存储不足会以中文提示且不覆盖旧结果；不从 EPUB 中执行脚本、表单或远程资源，阅读视图仅以 `blob:` 载入本地图片，`mailto:` / `tel:` 及非白名单链接只给提示不打开；阅读进度保存在本机 `jd.richHistory`，移除合订本时一并清除；以上行为仅在桌面 Chrome 无头测试中验证，尚未在真机 Android WebView 上验证。
 
 ## 贡献
 

@@ -105,4 +105,27 @@ for(const section of ['cloud-backup','device-transfer']){
     assert.match(body[1],new RegExp(`<exclude domain="${domain}" path="\\." />`),`${section} excludes ${domain}`);
   }
 }
+
+// Split reader: the splitter is loaded before app.js, the Shadow DOM view exists, and the CSP keeps blob-only images.
+const index=read('web/index.html');
+assert.ok(index.indexOf('src="splitter.js"')>0&&index.indexOf('src="splitter.js"')<index.indexOf('src="app.js"'),'splitter.js loads before app.js');
+assert.match(index,/id="rich"[^>]*hidden/,'single-article reading view');
+const csp=/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(index);
+assert.ok(csp,'content security policy present');
+assert.match(csp[1],/default-src 'self'/,'CSP default-src self');
+assert.match(csp[1],/connect-src 'self'/,'CSP connect-src self');
+assert.match(csp[1],/img-src 'self' data: blob:/,'CSP allows local blob images only');
+assert.match(csp[1],/object-src 'none'/,'CSP blocks plugins');
+const sourceList=read('tools/package-source.py');
+for(const file of ['web/splitter.js','tests/split.cjs','tools/split_ebook.py','tools/split_ebook_README.md']){
+  assert.ok(sourceList.includes(`'${file}'`),`${file} is in the source package`);
+}
+
+// Every test script has to run from `npm test`; a new test file cannot be silently skipped.
+const pkg=JSON.parse(read('package.json'));
+const testCmd=pkg.scripts.test.split('&&').map(s=>s.trim());
+assert.ok(testCmd.every(c=>c.startsWith('node tests/')),'test script only runs node tests');
+const listed=new Set(testCmd.map(c=>c.replace(/^node /,'')));
+const testFiles=fs.readdirSync('tests').filter(f=>f.endsWith('.cjs')).map(f=>`tests/${f}`).sort();
+assert.deepEqual([...listed].sort(),testFiles,'package.json test script covers every tests/*.cjs');
 console.log(`PASS consistency: ${versionName} (${versionCode}), ${javaFeeds.length} feed sources, ${ebooks.publications.length} ebook publications, WebView 92 CSS baseline`);

@@ -1,5 +1,6 @@
 # Local tools, IDE settings and caches
 .dsh/
+.workbuddy/
 .gradle/
 .idea/
 .vscode/

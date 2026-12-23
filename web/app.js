@@ -274,7 +274,6 @@ function anchor(){
   while(low<high){const mid=(low+high)>>1,rect=rectAt(mid);if(horizontal?rect.right<=t.left+1:rect.top<t.top-2)low=mid+1;else high=mid}
   return Math.min(low,wordIndex.length-1);
 }
-function inView(i){if(i<0)return isPaged()?pageNo===0:track.scrollTop<10;const t=track.getBoundingClientRect(),r=rectAt(i);return r.right>t.left&&r.left<t.right&&r.top>=t.top-2&&r.top<t.bottom-4}
 function measure(){
   seenWidth=track.clientWidth;seenHeight=track.clientHeight;
   pages=isPaged()?Math.max(1,Math.round(track.scrollWidth/Math.max(1,seenWidth))):1;

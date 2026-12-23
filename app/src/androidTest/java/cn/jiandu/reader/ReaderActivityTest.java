@@ -1,6 +1,5 @@
 package cn.jiandu.reader;
 
-import android.app.Instrumentation;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -153,9 +152,9 @@ public class ReaderActivityTest extends ActivityInstrumentationTestCase2<ReaderA
     }
 
     public void testVersionAndWebViewFloorConstants() {
-        assertEquals("0.4.6", AppInfo.VERSION_NAME);
-        assertEquals(10, AppInfo.VERSION_CODE);
+        assertEquals("0.4.7", AppInfo.VERSION_NAME);
+        assertEquals(11, AppInfo.VERSION_CODE);
         assertEquals(92, AppInfo.MIN_WEBVIEW_MAJOR);
-        assertEquals("JianDu/0.4.6", AppInfo.UA_PREFIX);
+        assertEquals("JianDu/0.4.7", AppInfo.UA_PREFIX);
     }
 }

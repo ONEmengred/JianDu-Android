@@ -9,12 +9,13 @@
   const DROP=new Set(['script','style','link','meta','base','title','head','iframe','frame','frameset','object','embed','applet','param','form','input','button','select','textarea','option','optgroup','datalist','output','progress','meter','canvas','audio','video','track','source','template','noscript','dialog','slot','portal','foreignobject','animate','animatetransform','animatemotion','set','marquee']);
   const UNWRAP=new Set(['picture','font','center','big','tt','strike','nobr','wbr','main']);
   const DROP_ATTR=/^(?:on[a-z]+|srcdoc|srcset|data-src|data-srcset|data-original|background|poster|longdesc|usemap|ismap|formaction|action|ping|manifest|codebase|archive|classid|integrity|crossorigin|download|target|xlink:type|xlink:show|xlink:actuate|xlink:role|xlink:arcrole)$/i;
-  const KEEP_ATTR=new Set(['class','id','style','title','lang','dir','role','align','valign','colspan','rowspan','headers','scope','abbr','start','reversed','type','value','width','height','border','cellpadding','cellspacing','alt','datetime','cite','span','summary','open','viewbox','preserveaspectratio','d','fill','fill-rule','fill-opacity','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-opacity','stroke-miterlimit','opacity','transform','points','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','dx','dy','offset','stop-color','stop-opacity','gradientunits','gradienttransform','patternunits','patterncontentunits','markerwidth','markerheight','refx','refy','orient','clip-path','clip-rule','mask','filter','text-anchor','dominant-baseline','font-family','font-size','font-weight','font-style','letter-spacing','version','xml:space','vector-effect','fill-opacity']);
+  const KEEP_ATTR=new Set(['class','id','style','title','lang','dir','role','align','valign','colspan','rowspan','headers','scope','abbr','start','reversed','type','value','width','height','border','cellpadding','cellspacing','alt','datetime','cite','span','summary','open','viewbox','preserveaspectratio','d','fill','fill-rule','fill-opacity','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-opacity','stroke-miterlimit','opacity','transform','points','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','dx','dy','offset','stop-color','stop-opacity','gradientunits','gradienttransform','patternunits','patterncontentunits','markerwidth','markerheight','refx','refy','orient','clip-path','clip-rule','mask','filter','text-anchor','dominant-baseline','font-family','font-size','font-weight','font-style','letter-spacing','version','xml:space','vector-effect']);
   const URL_ATTR=/^(?:fill|stroke|filter|clip-path|mask|marker-start|marker-mid|marker-end)$/i;
 
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
   const fail=msg=>{throw new Error(msg)};
-  const decode=bytes=>new TextDecoder('utf-8').decode(bytes);
+  const decoder=new TextDecoder('utf-8');
+  const decode=bytes=>decoder.decode(bytes);
   const dirname=p=>{const i=String(p||'').lastIndexOf('/');return i<0?'':p.slice(0,i)};
   function resolveLocal(base,ref){
     if(ref==null)return null;
@@ -41,7 +42,6 @@
     }catch(error){}
     return new DOMParser().parseFromString(text,'text/html');
   }
-  function elementChildren(node){return Array.from(node.childNodes||[])}
   function firstTagText(doc,tag){
     const els=doc.getElementsByTagName(tag);
     return els.length?clean(els[0].textContent):'';
