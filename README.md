@@ -6,11 +6,11 @@
 
 **Android 8.0（API 26）及以上** · 当前版本 **0.4.5**（`versionCode` 9）
 
-[已发布 0.4.4](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.4) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
+[已发布 0.4.5](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
 
-> **当前版本说明**　`main` 当前源码为 **0.4.5**（`versionCode` 9），尚未提交、推送或发布：发布工作流新增测试门禁、版本变化判断与已存在 Release 防覆盖；增加 Android/WebView 设备级测试源码（仅编译，未在真机运行）；旧版 WebView 启动时显示升级提示；电子书已知长度响应避免双份内存分配；feed 重定向仅允许同主机同路径；翻译模型仅限 Wi-Fi 下载；学习记录保存失败及移除文章跨存储失败会提示并回退；新增版本/来源一致性测试。上一版 0.4.4 的下载修复与历史说明见 [CHANGELOG.md](CHANGELOG.md)。
+> **当前版本说明**　`main` 当前源码为 **0.4.5**（`versionCode` 9），已发布为 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（标签指向 `a8d511c`）：发布工作流新增测试门禁、版本变化判断与已存在 Release 防覆盖，并固定 JDK 17 以兼容 Gradle 8.9；增加 Android/WebView 设备级测试源码（仅编译，未在真机运行）；旧版 WebView 启动时显示升级提示；电子书已知长度响应避免双份内存分配；feed 重定向仅允许同主机同路径；翻译模型仅限 Wi-Fi 下载；学习记录保存失败及移除文章跨存储失败会提示并回退；新增版本/来源一致性测试。上一版 0.4.4 的下载修复与历史说明见 [CHANGELOG.md](CHANGELOG.md)。
 >
-> 当前 0.4.5 尚未有发布页；v0.4.4 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）和 `app-release-unsigned.apk`（未签名，需自行签名后安装），也可[从源码构建](#从源码构建)。v0.4.3、v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
+> 当前 v0.4.5 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）、`app-release-unsigned.apk`（未签名，需自行签名后安装）和 `app-debug-androidTest.apk`（设备级测试）；v0.4.4 发布页提供前两个附件，也可[从源码构建](#从源码构建)。v0.4.3、v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
 
 ## 核心亮点
 
@@ -258,7 +258,7 @@
 
 | 版本 | `versionCode` | 提交与标签 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
-| 0.4.5 | 9 | 当前工作区（尚未提交、推送或打标签） | 发布工作流增加测试门禁、版本变化判断、标签一致性与已存在 Release 防覆盖；新增 Android/WebView 设备级测试源码（仅编译）、旧版 WebView 升级提示、Gradle Wrapper、版本/来源一致性测试；电子书已知长度分配优化与网络错误中文提示；feed 重定向同主机同路径白名单；翻译模型仅限 Wi-Fi 下载；学习记录保存失败提示与删除回退。 | 尚未发布；推送版本提交并通过工作流后由 `.github/workflows/release.yml` 创建 `v0.4.5`。 |
+| 0.4.5 | 9 | [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（标签 `v0.4.5` 指向同一提交；父提交 `8f2c41b` 含全部应用内容，`a8d511c` 仅追加 CI 固定 JDK 17） | 发布工作流增加测试门禁、版本变化判断、标签一致性与已存在 Release 防覆盖；新增 Android/WebView 设备级测试源码（仅编译）、旧版 WebView 升级提示、Gradle Wrapper、版本/来源一致性测试；电子书已知长度分配优化与网络错误中文提示；feed 重定向同主机同路径白名单；翻译模型仅限 Wi-Fi 下载；学习记录保存失败提示与删除回退。 | [v0.4.5 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
 | 0.4.4 | 8 | [`eacb1fb`](https://github.com/ONEmengred/JianDu-Android/commit/eacb1fb916f6bcd86aeabd869b63487fec503805)（标签 `v0.4.4` 指向同一提交） | 修复外刊杂志下载：下载改走 GitHub Contents API 原始媒体通道并在失败时回退原始文件地址；区分限流、文件已移除、超时与网络错误，文件已移除时清理过期目录缓存；文件下载超时 250 秒。其余功能与 0.4.3 相同。 | [v0.4.4 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.4)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.3 | 7 | [`87ce1e7`](https://github.com/ONEmengred/JianDu-Android/commit/87ce1e7df73d930e59470c1d2869552adda7fc1f)（标签 `v0.4.3` 指向同一提交；交互调整在 [`607e102`](https://github.com/ONEmengred/JianDu-Android/commit/607e102d18d1cb667d5f3150db344830f8fd59a5)） | 调整段落翻译交互：左右翻页选段后上滑查看、下滑关闭；上下滚动模式显示段号，点选后左滑或右滑打开译文，左开右关、右开左关；打开和关闭均保留段落位置与阅读进度。改用与旧版一致的固定密钥签名，可从 0.2.0 / 0.3.0 / 0.4.0 直接覆盖升级。 | [v0.4.3 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.3)（`app-debug.apk`、`app-release-unsigned.apk`） |
 | 0.4.2 | 6 | [`d68ed0d`](https://github.com/ONEmengred/JianDu-Android/commit/d68ed0dd82dc421c3c3602f2ace9e7a3e9c1aa44)（标签 `v0.4.2` 指向同一提交） | 新增「外刊杂志」：从 GitHub 公开仓库 `awesome-english-ebooks` 浏览并下载《经济学人》《纽约客》《大西洋月刊》《连线》的 EPUB / PDF 合订本，本机解析并保存到「书架 · 下载」。 | [v0.4.2 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.2)（`app-debug.apk`、`app-release-unsigned.apk`） |
@@ -274,7 +274,7 @@
 
 从当前源码构建的调试 APK，其合并后的清单声明网络访问（`INTERNET`）、网络状态（`ACCESS_NETWORK_STATE`）和应用自身的动态接收器权限；源码清单本身只声明 `INTERNET`，其余权限由翻译依赖合并引入。刷新在线目录、下载、补全正文或重试时，应用向相应来源发出 HTTPS 请求，源站会收到相应的请求地址、网络地址及客户端信息；打开或刷新「外刊杂志」时，应用访问 GitHub API 列出公开仓库 `hehonghui/awesome-english-ebooks` 的目录，下载合订本时优先访问 GitHub Contents API 的原始媒体地址，失败时回退到 GitHub 原始文件地址，GitHub 会收到相应的请求信息。首次下载翻译模型需要访问 Google 服务。文件解析和英中翻译在本机完成。
 
-目录缓存（含外刊期号目录）、待重试文章信息、已保存正文和学习记录使用 IndexedDB 与 localStorage 存在应用本地，没有云端同步。外刊合订本仅保存提取出的文字正文与刊物、期号、格式等元数据，不保存原始 EPUB / PDF 文件。移除书架文章会一并清除该文的阅读进度和书签，生词仍保留。
+目录缓存（含外刊期号目录）、待重试文章信息、已保存正文和学习记录使用 IndexedDB 与 localStorage 存在应用本地，没有云端同步，也未提供本机数据导出/备份文件功能；清单声明 `allowBackup="false"`，不把应用数据交给 Android 自动云备份。存储配额不足时界面会明确提示并保留内存状态以便清理空间后重试，移除文章时索引与正文跨存储失败会回滚；但仍建议在卸载应用或切换设备前先记下重要笔记与生词。外刊合订本仅保存提取出的文字正文与刊物、期号、格式等元数据，不保存原始 EPUB / PDF 文件。移除书架文章会一并清除该文的阅读进度和书签，生词仍保留。
 
 ## 核验下载文件
 
@@ -339,7 +339,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 - **推送 `v*` 标签 / 手动触发**：标签必须等于 `v{versionName}`；手动触发只能从 `main` 分支运行。目标 Release 已存在时一律失败停止，不提供覆盖选项。
 - **构建与校验**：`sh gradlew --no-daemon :app:assemble :app:assembleDebugAndroidTest`；上传前验签（证书指纹 `f994eb3d…36ba`），上传不带 `--clobber`，上传后按名称、存在性并重新下载核对每个 APK 的 SHA-256；若目标标签已存在，仅在其指向本次构建提交时才创建 Release，否则失败。
 - **并发与权限**：全局只读 `contents: read`，仅发布任务声明 `contents: write`；发布任务按固定 concurrency 串行执行，不取消进行中的发布；checkout 不保留凭据。
-- **现状**：0.4.5 目前只在本地工作区，尚未提交、推送或创建 Release；把版本提交推送到 `main` 后，工作流通过测试与版本门禁才会创建 `v0.4.5`。Actions 仍使用主版本标签（如 `actions/checkout@v7`、`actions/setup-java@v6`、`gradle/actions/setup-gradle@v6`），尚未按提交 SHA 锁定；工作流本身也尚未在 GitHub Actions 上实际运行。
+- **现状**：0.4.5 已由 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a) 发布为 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)；工作流已在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 实际跑通，`sh gradlew` 构建与 Wrapper 下载亦已由 CI 验证（build-and-release 固定 `setup-java@v6` 的 Temurin JDK 17，避免 Gradle 8.9 解析 Java 25 字节码失败）。Actions 仍使用主版本标签（如 `actions/checkout@v7`、`actions/setup-java@v6`、`gradle/actions/setup-gradle@v6`），尚未按提交 SHA 锁定。
 
 ## 测试与验证
 
@@ -372,6 +372,22 @@ java -cp build/client-test cn.jiandu.reader.NasaClientTest
 javac -encoding UTF-8 -d build/client-test app/src/main/java/cn/jiandu/reader/AppInfo.java app/src/main/java/cn/jiandu/reader/EbookClient.java tests/EbookClientTest.java
 java -cp build/client-test cn.jiandu.reader.EbookClientTest
 ```
+
+## 已知限制与设备复测清单
+
+以下为 0.4.5 审查后保留的产品与安全取舍，改动均按最小、可回退原则执行：
+
+- **代码取舍**：本地数据导出/备份不实现（仅修复保存失败提示与跨存储回滚，理由：涉及新增备份格式与恢复 UI，风险大于当前收益）；合订本单文件上限 64 MB、解压总量 32 MB、正文 150 万字符与按词生成 DOM 的渲染边界保留（理由：EPUB/PDF 需随机访问与流式解析改造改动面大，超限会给出中文提示并拒绝，避免设备 OOM）；`web/app.js` 单文件全局状态机不重构（理由：约 793 行、跨全部阅读与导入流程，重构易引入回归）。
+- **安全边界取舍**：`minSdk 26` 保留，系统 WebView 主版本低于 92 时显示原生中文升级提示而非降低下限；`allowContentAccess=false` 与 feed/电子书路径白名单保持不放宽；CSP 保留 `style-src 'unsafe-inline'`（页面依赖动态样式，移除会破坏排版）；Actions 仍按主版本标签引用（尚未锁提交 SHA）；`setTextZoom(100)` 保留（应用内已提供字号控制，避免系统缩放撑破固定版式）；翻译模型下载已限 Wi-Fi（`requireWifi()`），下载并发/取消逻辑未改。
+- **数据验证与回放**：真实外网回归可用上述 Java `--live` 命令复测（2026-12-23 实测六个在线目录、七篇文章与一期《经济学人》EPUB 均成功）；真实站点页面与网络失败实录响应不随源码分发，`tests/discovery.cjs` 在无外部快照时跳过可选回放，常规测试全部使用合成样本。
+
+设备级验证需在真机或已安装模拟器组件的环境中执行：
+
+```sh
+sh gradlew --no-daemon :app:connectedDebugAndroidTest
+```
+
+需逐项确认：`ReaderActivity` 启动与 `assets/` 首页 JS 就绪、安装与覆盖升级（0.4.4→0.4.5 数据保留）、系统分享与文件选择器（`allowContentAccess=false` 下 `ACTION_OPEN_DOCUMENT` 读取）、WebView 手势、系统 WebView <92 升级提示页、真实 ML Kit Wi-Fi 模型下载与整段翻译、真机外网刷新六个目录与下载合订本。无连接设备时该命令报 `No connected devices!`，这些项目尚未验证。
 
 ## 贡献
 
