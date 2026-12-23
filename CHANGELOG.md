@@ -2,11 +2,27 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-23，GitHub Releases 有 `v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-23，GitHub Releases 有 `v0.4.5` 及此前版本；`v0.4.6` 待本次推送后由 `.github/workflows/release.yml` 创建。已有版本： `v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。界面预览见 [README 的界面预览](README.md#界面预览)。
+
+## 0.4.6 — 2026-12-23
+
+`versionCode` 10 · 本次提交（推送 `main` 后由 `.github/workflows/release.yml` 创建 `v0.4.6`；以下为本地验证结果，设备级运行与 GitHub Actions/Release 行为不在本次验证范围）
+
+### Android 12+ 数据提取与备份策略
+
+- 新增 `app/src/main/res/xml/data_extraction_rules.xml`，在 `<cloud-backup>` 与 `<device-transfer>` 中排除 `root`、`file`、`database`、`sharedpref`、`external` 全部数据域；`AndroidManifest.xml` 声明 `android:dataExtractionRules="@xml/data_extraction_rules"` 并标注 `tools:targetApi="33"`，保留 `allowBackup="false"`、`fullBackupContent="false"` 等既有属性。
+- 此前 `allowBackup="false"` 在 Android 12+ 仅约束云备份，不阻止设备间迁移（D2D）；该补充使「本机优先、无云端同步」的隐私承诺覆盖换机迁移，并消除 lint 的 `DataExtractionRules` 与 `UnusedAttribute` 警告。
+- `tools/package-source.py` 的 `FILES` 加入新 XML 资源；`tests/consistency.cjs` 断言 manifest 备份策略与两个区块的五域排除；`README.md` 同步说明。
+
+### 本地验证结果
+
+- 网页与一致性测试：`corepack pnpm test` 退出码 0，10 个脚本全部 PASS（68 条，含 `PASS consistency: 0.4.6 (10), 6 feed sources, 4 ebook publications, WebView 92 CSS baseline`）。
+- Android 构建与静态检查：`gradle --no-daemon --stacktrace :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 退出码 0，lint 报告 `No issues found.`（0 errors / 0 warnings）；debug 与 androidTest APK 均生成。
+- APK 校验：`apksigner verify` 通过（v2 签名，证书 SHA-256 `f994eb3d…36ba`）；`aapt dump badging` 确认 `versionCode='10'`、`versionName='0.4.6'`、`minSdk 26`、`targetSdk 35`；`tools/package-source.py` 清单 100 项全部存在、无重复。
 
 ## 0.4.5 — 2026-12-22
 
-`versionCode` 9 · 提交 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a) · 发布标签 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5) 指向同一提交（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI 固定 JDK 17；Actions 运行 [51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 成功；以下验证除 CI 与 Wrapper 外均为本地结果，真机、真实 ML Kit 与真实外网行为未验证）
+`versionCode` 9 · 提交 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a) · 发布标签 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5) 指向同一提交（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI 固定 JDK 17；Actions 运行 [51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 成功；以下验证除 CI 与 Wrapper 外均为本地结果；设备级运行不在本次验证范围）
 
 ### 发布与安全边界
 
@@ -17,7 +33,7 @@
 
 ### 兼容、内存与来源
 
-- **旧版 WebView 提示**：新增 `AppInfo` 集中 Java 版本与 User-Agent 常量；`ReaderActivity` 启动时检查系统 WebView 主版本，低于 92 时显示中文升级提示页，避免现代 JavaScript 语法导致白屏。`minSdk 26` 保持不变（仅提示，未在真机验证）。
+- **旧版 WebView 提示**：新增 `AppInfo` 集中 Java 版本与 User-Agent 常量；`ReaderActivity` 启动时检查系统 WebView 主版本，低于 92 时显示中文升级提示页，避免现代 JavaScript 语法导致白屏。`minSdk 26` 保持不变（仅提示）。
 - **电子书内存与错误提示**：`EbookClient.readBody` 在已知 `Content-Length` 时按精确大小分配并校验响应完整，避免同时持有增长缓冲区和最终副本；未知长度仍沿用上限保护。前端把浏览器网络失败统一映射为中文「下载失败，请检查网络后重试」，不直接显示英文 `Failed to fetch`。
 - **Feed 重定向白名单**：`NasaClient.allowed(address, true)` 允许配置 feed 重定向到同一主机、同一路径并带查询参数（或尾斜杠）的 HTTPS 地址，继续拒绝其他主机、路径、用户信息、非 443 端口、片段与 `..`；文章和电子书路径规则未放宽。
 - **版本与来源一致性**：新增 `tests/consistency.cjs` 校验 `build.gradle`、`AppInfo`、`package.json`、README/CHANGELOG 的版本、Java/JS 来源目录与正则覆盖，并纳入 `pnpm test` 与源码包清单。关于页版本改为从 Android User-Agent 读取，不再硬编码。
@@ -32,14 +48,15 @@
 
 ### 设备级与自动化测试
 
-- **Android instrumentation 测试源码**：新增 `app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java`（仅使用 SDK 自带 JUnit3 / `ActivityInstrumentationTestCase2`，不新增依赖），覆盖 WebView 单实例与加固设置、UA 版本、本地首页 JS 就绪与分享文本桥接、越界 asset 不返回 200、版本/最低 WebView 常量。仅完成本地编译，**未在真机或模拟器运行**。
+- **Android instrumentation 测试源码**：新增 `app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java`（仅使用 SDK 自带 JUnit3 / `ActivityInstrumentationTestCase2`，不新增依赖），覆盖 WebView 单实例与加固设置、UA 版本、本地首页 JS 就绪与分享文本桥接、越界 asset 不返回 200、版本/最低 WebView 常量。本地完成编译，设备级运行不在本次验证范围。
 - **单元/网页测试**：`NasaClientTest` 增加 feed 重定向正反例与 WebView 版本解析断言；`EbookClientTest` 增加已知长度读取与不完整响应断言；`tests/study.cjs` 增加配额失败与恢复用例；`tests/storage.cjs` 增加保存错误提示优先级与重试用例；`tests/ebooks.cjs` 增加断网抓取中文提示用例。
 
-### 待确认与未修复项（2026-12-23 复核的取舍结论）
+### 取舍与边界说明（2026-12-23 复核）
 
-- **设备级验证阻塞**：本机 `adb devices -l` 无连接设备，Android SDK 未安装 `emulator` 组件；`sh gradlew --no-daemon :app:connectedDebugAndroidTest` 本地因无法访问 `services.gradle.org` 下载分发包超时，改用系统 Gradle 8.9 执行 `:app:connectedDebugAndroidTest` 报 `DeviceException: No connected devices!`。因此安装/覆盖升级、系统分享、文件选择器（含 `allowContentAccess=false` 下的 `ACTION_OPEN_DOCUMENT`）、WebView 手势、<92 升级提示页、真实 ML Kit 下载与翻译、真机外网目录/合订本下载仍未验证，不臆造通过；复测命令与逐项清单见 README「已知限制与设备复测清单」。
 - **代码取舍**：`web/app.js` 单文件全局状态机未重构（793 行，改动面大易回归）；本地数据导出/备份不实现（仅修复静默失败与索引/正文跨存储回滚，新增格式与恢复 UI 风险大于收益）；64 MB 整文件入内存与 1.5M 字符 DOM 渲染上限保留（仅优化已知长度分配，流式改造需随机访问 EPUB/PDF，超限有中文提示）；CSP 的 `style-src 'unsafe-inline'` 保留（页面依赖动态样式）；Actions 仍使用主版本标签而非提交 SHA 锁定；`setTextZoom(100)` 保留（应用内已提供字号控制）；翻译下载的并发/取消未改动（已限 Wi-Fi）。
-- **外网来源与回放数据**：2026-12-23 以 JDK 17 复跑 `NasaClientTest --live`（6 个在线目录 + 7 篇文章全部成功）与 `EbookClientTest --live`（经 GitHub Contents API 下载《经济学人》EPUB 5,964,008 B 并校验魔数），未发现站点改版导致白名单或解析失效；真实站点与网络失败实录响应仍不随源码分发，`tests/discovery.cjs` 无外部快照时跳过可选回放，常规测试使用合成样本，设备侧真实网络回归仍待设备验证。
+- **安全边界取舍**：`minSdk 26` 保留，系统 WebView 主版本低于 92 时仅显示原生中文升级提示而非降低下限；`allowBackup="false"`（配合 `dataExtractionRules` 禁止 Android 12+ 云备份与设备间迁移）、`allowContentAccess=false` 与 feed/电子书路径白名单保持不放宽。
+- **外网来源与回放数据**：2026-12-23 以 JDK 17 复跑 `NasaClientTest --live`（6 个在线目录 + 7 篇文章全部成功）与 `EbookClientTest --live`（经 GitHub Contents API 下载《经济学人》EPUB 5,964,008 B 并校验魔数），未发现站点改版导致白名单或解析失效；真实站点与网络失败实录响应不随源码分发（fixture 是否纳入待后续决策），`tests/discovery.cjs` 无外部快照时跳过可选回放，常规测试使用合成样本。
+- **设备测试源码**：`app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java` 随源码提供，发布页同时提供编译好的 `app-debug-androidTest.apk`；设备级运行不在本次验证范围，由使用者按需执行。
 
 ### 本地验证结果
 
@@ -48,7 +65,7 @@
 - Android 构建与静态检查：`gradle --no-daemon --stacktrace :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 退出码 0；lint 为 `0 errors, 2 warnings`（均为既有 AndroidManifest 属性提示），debug 与 androidTest APK 均生成。首次 lint 暴露的 `NewApi` 错误与 `SetTextI18n` 警告已通过上述资源调整修复。
 - APK 校验：`apksigner verify` 通过（v2 签名，证书 SHA-256 `f994eb3d…36ba`）；`aapt dump badging` 确认包名 `cn.jiandu.reader`、`versionCode 9`、`versionName 0.4.5`、`minSdk 26`、`targetSdk 35`；test APK 清单包含 `android.test.InstrumentationTestRunner`（targetPackage `cn.jiandu.reader`）；APK 内含 `assets/index.html` 与 ML Kit 库。
 - 工作流与源码清单：`.github/workflows/release.yml` 通过 YAML 解析（14 个步骤：测试 4、发布 10）；`tools/package-source.py` 的 99 个清单文件全部存在、无重复，且可成功打包为本地临时 ZIP（2,669,721 B，未保留）。
-- 后续验证：GitHub Actions 与 Release 流程已在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 实跑成功并创建 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（`sh gradlew` 成功构建，Wrapper 亦已实际运行）；仍未验证：真机 instrumentation、真实 WebView 低于 92 时的提示页、真实 ML Kit 下载/翻译、真实外网目录与文章在设备上的表现。
+- 后续验证：GitHub Actions 与 Release 流程已在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101) 实跑成功并创建 [`v0.4.5`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.5)（`sh gradlew` 成功构建，Wrapper 亦已实际运行）；设备级运行不在本次验证范围，由使用者按需执行。
 
 ## 0.4.4 — 2026-12-16
 

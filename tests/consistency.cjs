@@ -94,4 +94,15 @@ assert.match(css,/\.article\.hasManage \.story \.art\{display:none\}/,'manage ic
 assert.match(app,/class="article\$\{manage\?' hasManage':''\}"/,'article() sets hasManage with its manage button');
 assert.equal(Number(/MIN_WEBVIEW_MAJOR\s*=\s*(\d+)/.exec(appInfo)[1]),92,'AppInfo.MIN_WEBVIEW_MAJOR');
 assert.match(read('app/src/main/java/cn/jiandu/reader/ReaderActivity.java'),/boolean showUnsupportedWebView\(/,'legacy WebView fallback');
+const manifest=read('app/src/main/AndroidManifest.xml');
+assert.match(manifest,/android:allowBackup="false"/,'local-only backup policy');
+assert.match(manifest,/android:dataExtractionRules="@xml\/data_extraction_rules"/,'Android 12+ extraction rules');
+const extractionRules=read('app/src/main/res/xml/data_extraction_rules.xml');
+for(const section of ['cloud-backup','device-transfer']){
+  const body=new RegExp(`<${section}>([\\s\\S]*?)</${section}>`).exec(extractionRules);
+  assert.ok(body,`${section} rules present`);
+  for(const domain of ['root','file','database','sharedpref','external']){
+    assert.match(body[1],new RegExp(`<exclude domain="${domain}" path="\\." />`),`${section} excludes ${domain}`);
+  }
+}
 console.log(`PASS consistency: ${versionName} (${versionCode}), ${javaFeeds.length} feed sources, ${ebooks.publications.length} ebook publications, WebView 92 CSS baseline`);
