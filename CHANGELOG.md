@@ -14,11 +14,21 @@
 - 此前 `allowBackup="false"` 在 Android 12+ 仅约束云备份，不阻止设备间迁移（D2D）；该补充使「本机优先、无云端同步」的隐私承诺覆盖换机迁移，并消除 lint 的 `DataExtractionRules` 与 `UnusedAttribute` 警告。
 - `tools/package-source.py` 的 `FILES` 加入新 XML 资源；`tests/consistency.cjs` 断言 manifest 备份策略与两个区块的五域排除；`README.md` 同步说明。
 
+### 外刊合订本单篇阅读（A8）
+
+- 新增 `web/splitter.js`：在设备本机把 EPUB 按书脊顺序拆分为单篇文章，保留段落、标题、列表、表格、图片与版式；清理脚本、事件属性、表单控件、远程资源（`http:`/`https:`/协议相对/`data:` 等）与危险 URL，只引用 EPUB 内存在的本地图片。限制整本解压总量 64 MB、条目数 800、CSS 2 MB，超限给出中文提示；不发起任何网络请求。
+- `web/app.js` 在已保存的 EPUB 管理弹层提供「拆分为单篇阅读」：重新下载该期 EPUB（不保存原文件），拆分结果存入本机 IndexedDB（`jiandu-split` 存储），并生成篇目列表；新增 Shadow DOM 原文阅读视图 `#rich`（`<article class="richArticle">`，脚本与事件被 `guardRich` 再次过滤，图片只允许 `blob:`，链接仅允许 `https:`/`http:`/`mailto:`/`tel:`/`#`），支持逐篇切换、字号调节（默认 21px，设置 `richSize`）、按篇滚动进度（`jd.richHistory`）与离线重载；移除合订本时清除拆分记录与进度。
+- `web/index.html` 加载 `splitter.js`，CSP 的 `img-src` 增加 `blob:`（用于阅读时把本机图片字节转成 Object URL）；`web/styles.css` 增加单篇阅读与篇目列表样式；`ReaderActivity` 现有资源白名单已覆盖 `/splitter.js` 与 `/web` 静态资源，无需新增 Java 权限或依赖。
+- 新增 `tests/split.cjs`（合成 EPUB：两篇文章、1×1 PNG、远程图片、内联脚本、`javascript:` 与 `https:` 链接、CSS 远程 `@import`），验证保存、拆分、Shadow DOM 渲染、blob 图片、安全链接白名单、滚动进度、切篇、字号、离线重载与移除清理；`package.json` 的 `test` 脚本纳入 `tests/split.cjs`（共 11 个脚本）；`README.md` 与 `tools/split_ebook_README.md` 说明限制与行为。`tools/split_ebook.py` 为对应的本地预处理参考脚本，不随 APK 运行。
+- **打磨（2026-12-23）**：修复重新拆分时旧记录清理与新记录写入的顺序问题（现在先删除旧篇目再写入新篇目，全部在同一 IndexedDB 事务中完成，任一步失败或存储不足会回滚并保留旧结果）；管理弹层按钮改为「重新拆分」并真正重新下载、替换；移除合订本时会取消正在进行中的下载/拆分，完成后不再弹出篇目列表或提示成功；阅读视图支持篇内脚注锚点（`#id`）跳转，`mailto:`/`tel:` 及其他非已收录来源链接只给提示不打开；切篇前保存上一片进度，原文图片加载后重新对齐滚动位置；存储配额不足时给出中文提示而非通用失败；`index.html` 为 `#rich` 补充无障碍标签，原文 `<article>` 标注 `lang="en"`。`tests/split.cjs` 增至 10 条具体用例加 1 条汇总，覆盖页内锚点/不支持链接提示、切篇滚动恢复、重新拆分替换与移除中途拆分取消。`README.md`、`tools/split_ebook_README.md` 同步上述行为与边界。
+- **已知边界**：首次拆分与重新拆分都需要联网重新下载该期 EPUB；拆分会占用本机 IndexedDB 空间（图片会按被引用图片逐一保存）；仍是「整本解压后拆分」，未改为流式边下边解；真实设备的 Android WebView 交互未在本次验证（仅桌面 Chrome 无头 Playwright 测试）。
+
 ### 本地验证结果
 
-- 网页与一致性测试：`corepack pnpm test` 退出码 0，10 个脚本全部 PASS（68 条，含 `PASS consistency: 0.4.6 (10), 6 feed sources, 4 ebook publications, WebView 92 CSS baseline`）。
-- Android 构建与静态检查：`gradle --no-daemon --stacktrace :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 退出码 0，lint 报告 `No issues found.`（0 errors / 0 warnings）；debug 与 androidTest APK 均生成。
-- APK 校验：`apksigner verify` 通过（v2 签名，证书 SHA-256 `f994eb3d…36ba`）；`aapt dump badging` 确认 `versionCode='10'`、`versionName='0.4.6'`、`minSdk 26`、`targetSdk 35`；`tools/package-source.py` 清单 100 项全部存在、无重复。
+- 网页与一致性测试：`corepack pnpm test` 退出码 0，11 个脚本全部 PASS（79 条 PASS、0 条 FAIL；含 `tests/split.cjs` 10 条具体用例与 1 条汇总，以及 `PASS consistency: 0.4.6 (10), 6 feed sources, 4 ebook publications, WebView 92 CSS baseline`）。
+- Android 构建与静态检查：`gradle --no-daemon --stacktrace :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 退出码 0，lint 报告 `No issues found.`（`app/build/reports/lint-results-debug.txt`）；debug 与 androidTest APK 均生成。加入单篇阅读及本次打磨后重新执行该命令仍为 `BUILD SUCCESSFUL`，debug APK 内含 `assets/splitter.js`、`assets/app.js`、`assets/index.html`、`assets/styles.css`，且与当前 `web/` 源文件逐字节一致。
+- APK 校验：`apksigner verify` 通过（证书 SHA-256 `f994eb3d…36ba`）；`aapt dump badging` 确认 `versionCode='10'`、`versionName='0.4.6'`、`minSdk 26`、`targetSdk 35`；`tools/package-source.py` 清单 104 项全部存在、无重复（含 `web/splitter.js`、`tests/split.cjs`、`tools/split_ebook.py` 与说明），并成功打包为本地临时 ZIP（2,705,781 B，用后已删除）。
+- 设备级验证：仅桌面 Chrome 无头 Playwright 测试与本地构建；真机 Android WebView 上的单篇阅读交互未验证。
 
 ## 0.4.5 — 2026-12-22
 

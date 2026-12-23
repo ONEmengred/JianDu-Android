@@ -3,7 +3,7 @@
   "version": "0.4.6",
   "private": true,
   "description": "笺读 · Android 外刊精读",
-  "scripts": {"vendor":"node tools/vendor.cjs", "test":"node tests/study.cjs && node tests/notes.cjs && node tests/storage.cjs && node tests/ebooks.cjs && node tests/imports.cjs && node tests/reader.cjs && node tests/discovery.cjs && node tests/sources.cjs && node tests/bilingual.cjs && node tests/consistency.cjs"},
+  "scripts": {"vendor":"node tools/vendor.cjs", "test":"node tests/study.cjs && node tests/notes.cjs && node tests/storage.cjs && node tests/ebooks.cjs && node tests/split.cjs && node tests/imports.cjs && node tests/reader.cjs && node tests/discovery.cjs && node tests/sources.cjs && node tests/bilingual.cjs && node tests/consistency.cjs"},
   "dependencies": {"fflate":"0.8.2", "pdfjs-dist":"4.10.38"},
   "devDependencies": {"esbuild":"0.25.12", "playwright-core":"1.56.1"}
 }

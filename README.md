@@ -19,7 +19,7 @@
 - **点词查义**　内置 58,226 个词头、32,411 条词形映射的离线词库，阅读时点词即可查看中文词义、词性与例句。
 - **留下学习痕迹**　内置 3 篇带注释与练习的原创精选、5 篇笺读双语短文；支持生词本、例句书签与笔记，以及「今天 / 近 7 天 / 近 30 天」学习概览。
 - **导入自己的阅读材料**　支持 TXT、DOCX、PPTX 与文字型 PDF，也可粘贴文章链接或从 Android 浏览器分享给笺读。
-- **外刊杂志合订本**　从 GitHub 公开仓库 `awesome-english-ebooks` 浏览《经济学人》《纽约客》《大西洋月刊》《连线》的往期目录，下载 EPUB 或 PDF 后在设备本机提取正文，作为普通文章离线精读。
+- **外刊杂志合订本**　从 GitHub 公开仓库 `awesome-english-ebooks` 浏览《经济学人》《纽约客》《大西洋月刊》《连线》的往期目录，下载 EPUB 或 PDF 后在设备本机提取正文，作为普通文章离线精读；EPUB 合订本可按篇拆分为独立的单篇阅读记录，按原文版式离线阅读。
 - **本机优先**　目录、正文、进度、书签与生词保存在本机，没有云端同步；文件解析在设备上完成。
 
 ## 重要功能
@@ -212,7 +212,8 @@
 1. **打开目录。** 弹层列出四刊及各自最新一期，目录缓存在本机，6 小时内再次打开不重复请求；点「刷新」可重新拉取，点「加载往期」可按日期追加更早的期号，每刊最多保留 4 期。某个来源刷新失败时保留它的上次目录并给出提示。
 2. **下载合订本。** 每期列出可用的 `.epub`、`.pdf` 文件与大小。点某个格式即可下载：应用优先通过 GitHub Contents API 的原始媒体地址获取，失败时回退到该仓库的原始文件地址（最大 64 MB），随后在本机解析。EPUB 按书脊顺序读取各章正文；PDF 适合文字型文件，最多 400 页。文件超过 64 MB 会在请求前提示且不发起下载，Wired 只提供 EPUB，MOBI 等格式不在支持范围。
 3. **保存与阅读。** 解析成功后，合订本以「下载」分类存入书架，标题取电子书标题（缺失时用刊物名与日期），主题随刊物（经济、社会、人文、科技），并在数据中记录来源、期号、格式和路径；点开即可像其他离线文章一样查词、收藏、写笔记和查看进度。同一路径已保存时直接打开，不会重复下载；不同格式（EPUB / PDF）可分别保存。正文上限 150 万字符。
-4. **失败与限流。** EPUB 缺少目录、没有可提取正文、解析失败或网络错误会在弹层内联提示，可直接重试。目录与文件请求共用 GitHub 匿名限额（约每小时 60 次），被限流时会提示稍后再试，并保留已有目录；接口返回 403 / 429 时会尝试回退到原始文件地址。文件下载超时 250 秒（Java 网络层 255 秒兜底），目录请求超时 25 秒。界面会区分限流、文件已移除、超时与网络错误分别提示；收到 404 时清理该期过期缓存并提示刷新目录。同一时间只处理一本，下载时可关闭弹层继续其他操作，保存完成或失败会弹出提示。
+4. **拆分为单篇阅读。** 对已保存的 EPUB 合订本，打开其「管理」即可点「拆分为单篇阅读」：应用重新下载该期 EPUB，在本机按书脊顺序拆分出各篇文章，清理脚本、事件属性和远程资源，把正文、样式、配图存入本机 IndexedDB；之后可列出篇目，逐篇按原文版式（Shadow DOM）离线阅读，记录每篇阅读进度与字号。文中脚注锚点（`#id`）可在篇内跳转；外部链接仅允许已收录来源的 `https:` / `http:`，`mailto:` / `tel:` 及其他链接会给出提示而不打开。拆分结果只保留在本机，不保存原始 EPUB；移除合订本时会一并清除拆分记录，并取消正在进行中的下载/拆分。正文与图片会占用额外存储，可在管理弹层点「重新拆分」替换旧结果（先完整写入新结果再替换，任一步失败保留旧记录）；首次拆分与重新拆分都需要联网重新下载该期 EPUB（本机不保留原始 EPUB 文件）。
+5. **失败与限流。** EPUB 缺少目录、没有可提取正文、解析失败或网络错误会在弹层内联提示，可直接重试。目录与文件请求共用 GitHub 匿名限额（约每小时 60 次），被限流时会提示稍后再试，并保留已有目录；接口返回 403 / 429 时会尝试回退到原始文件地址。文件下载超时 250 秒（Java 网络层 255 秒兜底），目录请求超时 25 秒。界面会区分限流、文件已移除、超时与网络错误分别提示；收到 404 时清理该期过期缓存并提示刷新目录。同一时间只处理一本，下载时可关闭弹层继续其他操作，保存完成或失败会弹出提示。
 
 > 合订本目录随仓库更新变化，往期文件是否仍可下载取决于上游仓库；如某期文件已移除或改名，界面会提示对应格式不可用、文件已移除或下载失败，并清理过期目录缓存。电子书的翻译、词义与难度计算方法与在线文章相同；提取的正文可能包含原文件中的推广页、目录或广告文字，请以原出版方版本为准。
 
@@ -334,7 +335,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 
 ### 自动发布 APK
 
-`.github/workflows/release.yml` 分为 `test` 与 `build-and-release` 两个任务，触发来源为推送 `main`、`pull_request`、推送 `v*` 标签或手动触发。`test` 不经过版本门禁，所有触发都会运行 `pnpm test`（10 个脚本）与 Java 离线网络客户端测试；`build-and-release` 依赖 `test`，并仅在非 PR 且满足发布条件时构建、上传。
+`.github/workflows/release.yml` 分为 `test` 与 `build-and-release` 两个任务，触发来源为推送 `main`、`pull_request`、推送 `v*` 标签或手动触发。`test` 不经过版本门禁，所有触发都会运行 `pnpm test`（11 个脚本）与 Java 离线网络客户端测试；`build-and-release` 依赖 `test`，并仅在非 PR 且满足发布条件时构建、上传。
 
 - **推送 `main`**：比较本次推送前提交与当前 `app/build.gradle` 的 `versionName` / `versionCode`，只有实际变化才构建并发布 `v{versionName}`；普通文档、测试或代码提交仍会跑测试，但不会重建或覆盖已有 Release。
 - **推送 `v*` 标签 / 手动触发**：标签必须等于 `v{versionName}`；手动触发只能从 `main` 分支运行。目标 Release 已存在时一律失败停止，不提供覆盖选项。
@@ -352,7 +353,7 @@ aapt dump permissions app/build/outputs/apk/debug/app-debug.apk
 | 阅读交互 | Chrome 模拟了 390×844、844×390、320×640 和 1100×810 四种视口；点词、中文词性、字号、翻页、立即返回、重载续读、书签与书签笔记、词笔记、生词复习、答题和搜索测试通过。 |
 | 文档导入 | TXT、GBK、DOCX、PPTX、文字 PDF、扫描件提示、重新加载和移除测试通过。 |
 | 发现与离线阅读 | 验证分类、来源、难度交集、保留条件刷新、搜索、逐篇预览和下载、多选、失败重试、链接确认、去重、中断恢复与旧文补全；回放六个来源的目录与文章样本，测试部分来源刷新失败、旧缓存、下载前后评级、窄屏与离线重载。 |
-| 外刊杂志合订本 | 在 Chrome 中以模拟 `/api/ebooks`、`/api/ebook` 和真实格式的 EPUB、PDF 样本验证四刊目录与往期、8 次目录请求与缓存复用、320px 窄屏、64 MB 上限不发请求、EPUB 按书脊顺序提取正文并去脚本 / 导航、PDF 经 Importer 解析、内联失败与重试、网关超时提示、404 文件移除提示与过期缓存清理、离线刷新保留缓存、重载后目录与已保存状态仍在；另用真实《经济学人》《纽约客》EPUB 检查解析耗时和正文长度。 |
+| 外刊杂志合订本 | 在 Chrome 中以模拟 `/api/ebooks`、`/api/ebook` 和真实格式的 EPUB、PDF 样本验证四刊目录与往期、8 次目录请求与缓存复用、320px 窄屏、64 MB 上限不发请求、EPUB 按书脊顺序提取正文并去脚本 / 导航、PDF 经 Importer 解析、内联失败与重试、网关超时提示、404 文件移除提示与过期缓存清理、离线刷新保留缓存、重载后目录与已保存状态仍在；`tests/split.cjs` 另用合成 EPUB 验证按篇拆分保存、Shadow DOM 原文渲染、blob 配图、安全链接白名单与篇内锚点/不支持链接提示、滚动进度与切篇恢复、字号、重新拆分替换、离线重载、移除中途拆分取消与清理；另用真实《经济学人》《纽约客》EPUB 检查解析耗时和正文长度。 |
 | Java 网络客户端 | JDK 17 下验证了地址、响应类型、大小与超时限制，实测六个在线目录和七篇文章的 HTTPS 请求；`EbookClientTest` 覆盖目录与文件路径白名单、API 原始媒体地址、MIME、魔数、64 MB 上限与超时异常，加 `--live` 时请求真实目录并通过 API 原始媒体通道下载一期 EPUB 校验魔数（实测 5,964,008 B）；回退到原始文件地址的通道因当前网络限制未实测。 |
 
 复测网页功能需另装 Node.js、pnpm 和 Chrome；本次使用 Node.js 24 和 corepack 提供的 pnpm 12.29.0（发布工作流固定使用 pnpm 11.28.5）。若 Chrome 未安装在 Windows 的默认位置，将环境变量 `CHROME` 设为浏览器可执行文件的完整路径。在解压后的项目根目录运行：
@@ -362,7 +363,7 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
-这会依次执行 `tests/study.cjs`、`tests/notes.cjs`、`tests/storage.cjs`、`tests/ebooks.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs`、`tests/sources.cjs`、`tests/consistency.cjs` 和 `tests/bilingual.cjs`，截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站；外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照；没有相应样本时会跳过该组回放。
+这会依次执行 `tests/study.cjs`、`tests/notes.cjs`、`tests/storage.cjs`、`tests/ebooks.cjs`、`tests/split.cjs`、`tests/imports.cjs`、`tests/reader.cjs`、`tests/discovery.cjs`、`tests/sources.cjs`、`tests/bilingual.cjs`、`tests/consistency.cjs`，截图保存在 `previews/`。常规测试使用本地数据，不访问外刊网站；外刊实录响应不随源码分发。NASA 回放可同时设置 `FEED_FIXTURE`、`NASA_MOTION_FIXTURE` 和 `NASA_SCIENCE_FIXTURE`，分别指向含下述两篇文章的 RSS 快照、*Basic Object Motion* 网页和 *Geminid Meteors over MAGIC Telescopes* 网页。Our World in Data 回放可将 `OWID_FIXTURE` 指向 *How much development aid is spent on climate change?* 的网页快照；没有相应样本时会跳过该组回放。
 
 Java 客户端可用 JDK 17 独立复测。以下命令只运行离线测试，在第二条命令末尾追加 `--live` 才会请求六个在线目录、两篇 NASA 文章和其他来源各一篇文章；`EbookClientTest` 加 `--live` 会请求真实外刊目录并下载一期 EPUB：
 
@@ -375,12 +376,13 @@ java -cp build/client-test cn.jiandu.reader.EbookClientTest
 
 ## 已知限制与取舍说明
 
-以下为 0.4.5 审查后保留的产品与安全取舍，改动均按最小、可回退原则执行：
+以下为 0.4.5 / 0.4.6 审查后保留的产品与安全取舍，改动均按最小、可回退原则执行：
 
-- **代码取舍**：本地数据导出/备份不实现（仅修复保存失败提示与跨存储回滚，理由：涉及新增备份格式与恢复 UI，风险大于当前收益）；合订本单文件上限 64 MB、解压总量 32 MB、正文 150 万字符与按词生成 DOM 的渲染边界保留（理由：EPUB/PDF 需随机访问与流式解析改造改动面大，超限会给出中文提示并拒绝，避免设备 OOM）；`web/app.js` 单文件全局状态机不重构（理由：约 793 行、跨全部阅读与导入流程，重构易引入回归）。
+- **代码取舍**：本地数据导出/备份不实现（仅修复保存失败提示与跨存储回滚，理由：涉及新增备份格式与恢复 UI，风险大于当前收益）；合订本单文件上限 64 MB、解压总量 32 MB、正文 150 万字符与按词生成 DOM 的渲染边界保留（理由：EPUB/PDF 需随机访问与流式解析改造改动面大，超限会给出中文提示并拒绝，避免设备 OOM）；EPUB 单篇阅读采用「重新下载后按篇拆分成本机记录」而非边下载边解析的流式管线，拆分时整本解压上限 64 MB 且仅读取被引用的本地图片，拆分结果占用本机 IndexedDB 存储；`web/app.js` 单文件全局状态机不重构（理由：跨全部阅读与导入流程，重构易引入回归）。
 - **安全边界取舍**：`minSdk 26` 保留，系统 WebView 主版本低于 92 时显示原生中文升级提示而非降低下限；`allowBackup="false"`（配合 `dataExtractionRules` 禁止 Android 12+ 云备份与设备间迁移）、`allowContentAccess=false` 与 feed/电子书路径白名单保持不放宽；CSP 保留 `style-src 'unsafe-inline'`（页面依赖动态样式，移除会破坏排版）；Actions 仍按主版本标签引用（尚未锁提交 SHA）；`setTextZoom(100)` 保留（应用内已提供字号控制，避免系统缩放撑破固定版式）；翻译模型下载已限 Wi-Fi（`requireWifi()`），下载并发/取消逻辑未改。
 - **数据验证与回放**：真实外网回归可用上述 Java `--live` 命令复测（2026-12-23 实测六个在线目录、七篇文章与一期《经济学人》EPUB 均成功）；真实站点页面与网络失败实录响应不随源码分发（是否纳入 fixture 待后续决策），`tests/discovery.cjs` 在无外部快照时跳过可选回放，常规测试全部使用合成样本。
 - **设备测试源码**：`app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java` 随源码提供，发布页同时提供编译好的 `app-debug-androidTest.apk`；设备级运行不在本次验证范围，由使用者按需执行。
+- **单篇阅读（0.4.6）**：首次拆分与「重新拆分」都需要联网重新下载该期 EPUB；整本解压上限 64 MB、条目 800、CSS 2 MB，拆分结果（正文、样式、被引用图片）保存到本机 IndexedDB 并占用额外空间，存储不足会以中文提示且不覆盖旧结果；不从 EPUB 中执行脚本、表单或远程资源，阅读视图仅以 `blob:` 载入本地图片，`mailto:` / `tel:` 及非白名单链接只给提示不打开；阅读进度保存在本机 `jd.richHistory`，移除合订本时一并清除；以上行为仅在桌面 Chrome 无头测试中验证，尚未在真机 Android WebView 上验证。
 
 ## 贡献
 
