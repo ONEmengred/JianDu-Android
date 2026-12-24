@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const appVersion=(navigator.userAgent.match(/JianDu\/([0-9.]+)/)||[])[1]||'开发版';
-const $=s=>document.querySelector(s),lib=$('#library'),shelf=$('#shelf'),nav=$('#nav'),reader=$('#reader'),track=$('#track'),flow=$('#flow'),bar=$('#bar'),foot=$('#foot'),scrim=$('#scrim'),sheet=$('#sheet'),file=$('#file'),rich=$('#rich'),richBar=$('#richBar'),richView=$('#richView'),richHost=$('#richHost'),richFoot=$('#richFoot');
+const $=s=>document.querySelector(s),lib=$('#library'),shelf=$('#shelf'),nav=$('#nav'),reader=$('#reader'),track=$('#track'),flow=$('#flow'),bar=$('#bar'),foot=$('#foot'),scrim=$('#scrim'),sheet=$('#sheet'),file=$('#file');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',book:'M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2v15',clock:'M4 6v5h5M4 11a9 9 0 1 1 1 6M13 7v5l3 2',mark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',words:'M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 12l3-6 3 6m-5-2h4',plus:'M12 4v16M4 12h16',sync:'M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 1M4 14a8.5 8.5 0 0 0 16 1',arrow:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4l7-7m-7 7 7 7',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',x:'M6 6l12 12M6 18 18 6',more:'M5 12h.1M12 12h.1M19 12h.1',check:'m4 12 5 5L20 6',search:'M18 10A7.5 7.5 0 1 1 3 10a7.5 7.5 0 0 1 15 0Zm-2 6 5 5',doc:'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5',pen:'m4 16 12-12q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4M13 20h8',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',list:'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.5',open:'M13 4h7v7M20 4 9 15M9 5H4v15h15v-5',download:'M4 16v4h16v-4M12 3v12l-5-5m5 5 5-5'};
 const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24"${name==='more'?' style="stroke-width:3.4"':''}><path d="${paths[name]||''}"/></svg>`;
@@ -17,6 +17,27 @@ function toast(text,duration=2400,error=false){
   const n=$('#notice');
   if(!text)errorUntil=0;else if(error)errorUntil=Date.now()+duration;
   clearTimeout(timer);n.hidden=!text;n.textContent=text;if(duration)timer=setTimeout(()=>n.hidden=true,duration)
+}
+function taskProgressHtml(task){
+  const total=Number.isFinite(+task?.total)&&+task.total>0?+task.total:0,loaded=Number.isFinite(+task?.loaded)&&+task.loaded>0?+task.loaded:0;
+  const pct=total>0?clamp(Math.round(Math.min(loaded,total)*100/total),0,100):0;
+  return `<div class="taskProgress${total>0?'':' indeterminate'}" role="status" aria-live="polite"><div class="row"><span class="grow">${esc(task?.text||'正在处理…')}</span>${total>0?`<span class="meta">${pct}%</span>`:''}</div><div class="barline"><i style="width:${total>0?pct:35}%"></i></div></div>`;
+}
+// Update an on-screen progress bar in place so high-frequency callbacks never rebuild the whole sheet
+// (preserving buttons, focus and click targets). Returns false when a full repaint is needed.
+function patchTaskProgress(task){
+  const el=sheet.querySelector('.taskProgress');
+  if(!task||!el)return false;
+  const total=Number.isFinite(+task.total)&&+task.total>0?+task.total:0,loaded=Number.isFinite(+task.loaded)&&+task.loaded>0?+task.loaded:0;
+  const pct=total>0?clamp(Math.round(Math.min(loaded,total)*100/total),0,100):0;
+  const label=el.querySelector('.row .grow'),meta=el.querySelector('.row .meta'),barEl=el.querySelector('.barline i');
+  if(!label||!barEl)return false;
+  el.classList.toggle('indeterminate',!(total>0));
+  const text=task.text||'正在处理…';if(label.textContent!==text)label.textContent=text;
+  const inline=sheet.querySelector('.ebookFile .meta[role="status"]');if(inline&&inline.textContent!==text)inline.textContent=text;
+  if(total>0){if(!meta){const m=document.createElement('span');m.className='meta';label.after(m)}const m=el.querySelector('.row .meta');if(m.textContent!==`${pct}%`)m.textContent=`${pct}%`;barEl.style.width=pct+'%'}
+  else{if(meta)meta.remove();barEl.style.width='35%'}
+  return true;
 }
 function read(key,value){try{return JSON.parse(localStorage.getItem('jd.'+key))??value}catch{return value}}
 function save(key,value){try{localStorage.setItem('jd.'+key,JSON.stringify(value));return true}catch{toast('本地存储空间不足或不可用，部分更改未能保存；请清理存储空间后重试。',4500,true);return false}}
@@ -36,7 +57,7 @@ function transact(mode,run){return new Promise((resolve,reject)=>{
   tx.oncomplete=()=>resolve(request?.result);tx.onabort=tx.onerror=()=>reject(new Error('文档未能保存，请检查剩余存储空间。'));
 })}
 const prefs=read('prefs',{size:21,spacing:1.76,theme:'light',mode:'scroll'}),history=read('history',{}),marks=read('marks',[]),words=read('words',[]),scores=read('scores',{});
-let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false;
+let docs=[],tab='home',filter='全部',query='',current=null,selected=null,record=null,modal='',lookupVersion=0,readingScroll=0,saveFrame=0,wordIndex=[],pageNo=0,pages=1,position=-1,percent=0,seenWidth=0,seenHeight=0,reviewIds=[],reviewAt=0,busy=false,openSeq=0;
 const study=JDStudy.create();
 let studyWarned=0;
 function studySaved(ok){
@@ -53,6 +74,8 @@ let ebookData=read('ebooks',null);
 if(!ebookData||typeof ebookData!=='object'||!ebookData.pubs||typeof ebookData.pubs!=='object')ebookData={updated:0,pubs:{}};
 let ebookBusy=false,ebookError='',ebookTask=null,ebookFailure=null;
 let splitDb=null,splitBusy=null,splitError='',splitViewId='',manageId='';
+let splitDocs=read('splitDocs',{});
+if(!splitDocs||typeof splitDocs!=='object'||Array.isArray(splitDocs))splitDocs={};
 const splitMetas=new Map();
 const dueCount=now=>words.filter(w=>w.due<=now).length;
 function overview(){
@@ -94,7 +117,9 @@ function scheduleStudy(){
 }
 setInterval(()=>{if(current)observeStudy()},3000);
 setInterval(refreshOverview,15000);
-const all=()=>[...stories,...docs];const byId=id=>all().find(d=>d.id===id);
+const all=()=>[...stories,...docs];
+const knownDocs=()=>[...all(),...Object.values(splitDocs)];
+const byId=id=>knownDocs().find(d=>d.id===id);
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 const levelNames=['简单','较易','适中','较难','有挑战'];
 function difficulty({level,estimated}){
@@ -113,6 +138,7 @@ function documentInfo(d){
   return infoCache.get(d);
 }
 function lengthInfo(d){
+  if(d.split&&!d.text)return `${d.split.chars||0} 字符`;
   const {n}=documentInfo(d);
   return n?`${n} 词 · 约 ${Math.ceil(n/100)} 分钟`:`${d.text.length} 字符`;
 }
@@ -127,7 +153,7 @@ function article(d,when=false){
   const info=documentInfo(d),status=h?`已读 ${h.pct}%`:info.estimated?'旧版保存':d.kind;
   const label=[d.source||Nasa.source(d.url),d.topic,status].filter(Boolean).map(esc).join(' · ');
   const body=`<div class="grow"><div class="label">${label}</div><div class="title clamp">${esc(d.title)}</div>${d.zh?`<div class="desc single">${esc(d.zh)}</div>`:''}<div class="intro clamp">${esc(info.intro)}</div>${difficulty(info)}<div class="meta">${when?fmt(h.time)+' · ':''}${lengthInfo(d)}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`;
-  const manage=d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id);
+  const manage=d.kind==='精选'&&!when?'':d.split?'':ib('manage','more','管理文章',d.id);
   return `<div class="article${manage?' hasManage':''}">${btn('read',art+body,'story',d.id)}${manage}</div>`;
 }
 function hero(d){
@@ -138,7 +164,7 @@ function hero(d){
   return `<button class="hero ${art==='river'?'':'other'}" data-do="read" data-v="${esc(d.id)}" style="--art:url('${art}.svg')">${inner}</button>`;
 }
 function shelfList(){
-  const list=all().filter(d=>(filter==='全部'||d.kind===filter)&&(!query||[d.title,d.zh,d.topic,d.source,documentInfo(d).intro,d.text].join(' ').toLowerCase().includes(query.toLowerCase())));
+  const list=knownDocs().slice().sort((a,b)=>(b.added||0)-(a.added||0)).filter(d=>(filter==='全部'||d.kind===filter)&&(!query||[d.title,d.zh,d.topic,d.source,documentInfo(d).intro,d.text].join(' ').toLowerCase().includes(query.toLowerCase())));
   const featured=Object.keys(history).filter(id=>byId(id)).sort((a,b)=>history[b].time-history[a].time)[0]||'river';
   const showHero=!query&&filter==='全部';
   let result=list.filter(d=>!showHero||d.id!==featured);
@@ -156,7 +182,7 @@ function render(keep=false){
     top=`<h1 class="grow">发现文章</h1>${btn('ebooks',icon('book')+'外刊杂志','link')}${btn('discoverRefresh',icon('sync')+'刷新','link')}`;
     body=discovery.body();
   }else if(tab==='history'){
-    const items=all().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
+    const items=knownDocs().filter(d=>history[d.id]).sort((a,b)=>history[b.id].time-history[a.id].time);
     body=items.length?`<p class="meta">阅读位置会自动保存，点开文章即可继续。</p><div class="articles">${items.map(d=>article(d,true)).join('')}</div>`:blank('clock','阅读历史还是空的','读过的文章和上次停下的位置会显示在这里。',btn('tab','去书架','primary','home'));
   }else if(tab==='marks'){
     const noted=marks.filter(m=>m.note).length;
@@ -205,7 +231,7 @@ function syncParagraph(){
     if(chosen){
       label.innerHTML=btn('paragraphStatus',`第 ${chosen.p+1} 段 · 上滑翻译`,'link',chosen.p,`取消选择第 ${chosen.p+1} 段`);
     }else if(pageNo>0){
-      const paragraph=wordIndex[anchor()]?.closest('p[data-p]'),marker=paragraph?.querySelector('.paraNumber');
+      const paragraph=wordIndex[anchor()]?.closest('[data-p]'),marker=paragraph?.querySelector('.paraNumber');
       if(marker&&visible(paragraph)&&!visible(marker)){
         label.innerHTML=btn('paragraphStatus',`第 ${+marker.dataset.v+1} 段 · 接上页`,'link',marker.dataset.v,'选择上页延续的段落，上滑查看译文');
       }
@@ -253,18 +279,126 @@ async function translateParagraph(download=false){
     }
   }
 }
-function openDoc(id,at=null){
-  const d=byId(id);if(!d)return toast('这篇文章已不在书架中。');
-  if(richState)exitRich();
-  if(current){capture();studySaved(study.pause())}
+function tokenizeRichText(text,ref,d){
+  const frag=document.createDocumentFragment();
+  function plain(s){
+    let pos=0;
+    for(const m of s.matchAll(/[^\s&;<>]{24,}/gu)){
+      if(m.index>pos)frag.append(s.slice(pos,m.index));
+      for(const part of m[0].match(/.{1,24}/gu)||[m[0]]){const span=document.createElement('span');span.dataset.i=String(ref.i++);span.textContent=part;frag.append(span)}
+      pos=m.index+m[0].length;
+    }
+    if(pos<s.length)frag.append(s.slice(pos));
+  }
+  let last=0;
+  for(const m of text.matchAll(/[a-zA-Z]+(?:[’'][a-zA-Z]+)*/g)){
+    plain(text.slice(last,m.index));
+    const raw=m[0],note=Object.prototype.hasOwnProperty.call(d.notes||{},raw.toLowerCase());
+    const w=document.createElement('w');w.dataset.i=String(ref.i++);if(note)w.className='note';w.textContent=raw;frag.append(w);
+    last=m.index+raw.length;
+  }
+  plain(text.slice(last));
+  return frag;
+}
+function renderRichArticle(article,d,urls){
+  const host=document.createElement('article');host.className='richArticle';host.lang='en';
+  host.innerHTML=swapAssets(article.html||'',urls);
+  guardRich(host);
+  // Publisher font/colour overrides must not break user font-size, line-height or night theme.
+  for(const el of host.querySelectorAll('[style]')){
+    const st=el.style;
+    for(const key of ['font-size','line-height','font-family','color','background','background-color'])st.removeProperty(key);
+    if(st.length)el.setAttribute('style',st.cssText);else el.removeAttribute('style');
+  }
+  for(const el of host.querySelectorAll('[color],[face],[size],[bgcolor]'))for(const key of ['color','face','size','bgcolor'])el.removeAttribute(key);
+  const ref={i:0};
+  const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    if(n.parentElement?.closest('a,button,select,textarea'))return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;
+  }});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const node of nodes)node.replaceWith(tokenizeRichText(node.nodeValue,ref,d));
+  // Bare text runs outside <p>/<li>/headings still need a non-overlapping [data-p] container.
+  const SEL='p,h1,h2,h3,h4,h5,h6,li,figcaption',BLOCK='p,div,section,article,blockquote,td,th,dd,dt,caption,header,footer';
+  const textNodes=(function*(root){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode())yield n})(host);
+  for(const t of textNodes){
+    if(!t.nodeValue.trim()||t.parentElement.closest(SEL)||t.parentElement.dataset.richWrap)continue;
+    const box=t.parentElement.closest(BLOCK);
+    if(box&&host.contains(box)&&!box.closest(SEL)&&!box.querySelector(SEL)){box.dataset.loose='1';continue}
+    const isBreak=n=>n.nodeType===1&&n.matches(SEL+','+BLOCK);
+    let start=t;while(start.previousSibling&&!isBreak(start.previousSibling))start=start.previousSibling;
+    let end=t;while(end.nextSibling&&!isBreak(end.nextSibling))end=end.nextSibling;
+    const p=document.createElement('p');p.dataset.richWrap='1';
+    start.parentNode.insertBefore(p,start);
+    for(let n=start;n;){const next=n===end?null:n.nextSibling;p.appendChild(n);if(n===end)break;n=next}
+  }
+  for(const el of host.querySelectorAll('[data-rich-wrap]'))delete el.dataset.richWrap;
+  const found=[...host.querySelectorAll(SEL),...host.querySelectorAll('[data-loose]')].filter(el=>el.textContent.trim());
+  found.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+  paragraphs=[];
+  found.forEach((block,p)=>{
+    const number=p<20?String.fromCodePoint(0x2460+p):String(p+1);
+    const marker=document.createElement('button');marker.type='button';marker.className='paraNumber'+(p>=20?' large':'');marker.dataset.do='paragraph';marker.dataset.v=String(p);marker.dataset.number=number;marker.setAttribute('aria-label',`选择第 ${p+1} 段，查看整段译文`);marker.setAttribute('aria-pressed','false');
+    delete block.dataset.loose;
+    block.dataset.p=String(p);block.prepend(marker);
+    if(!block.querySelector('[data-i]')){const sp=document.createElement('span');sp.dataset.i=String(ref.i++);sp.textContent='';block.appendChild(sp)}
+    paragraphs.push(block.textContent);
+  });
+  for(const img of host.querySelectorAll('img'))img.setAttribute('decoding','async');
+  host.addEventListener('error',e=>{if(e.target?.localName==='img')e.target.remove()},true);
+  return host;
+}
+function followRichLink(a){
+  const href=(a.getAttribute('href')||'').trim();
+  if(!href)return;
+  if(href.startsWith('#')){
+    let id='';try{id=decodeURIComponent(href.slice(1))}catch(e){id=href.slice(1)}
+    if(!id)return toast('未找到对应的注释或段落。');
+    const byIdEl=typeof CSS!=='undefined'&&CSS.escape?flow.querySelector('#'+CSS.escape(id)):Array.from(flow.querySelectorAll('.richArticle [id]')).find(el=>el.id===id);
+    const target=byIdEl&&byIdEl.closest('.richArticle')?byIdEl:null;
+    if(!target)return toast('未找到对应的注释或段落。');
+    const r=target.getBoundingClientRect(),t=track.getBoundingClientRect();
+    if(isPaged())movePage(Math.floor((r.left-t.left)/Math.max(1,t.width)));
+    else track.scrollTop=Math.max(0,track.scrollTop+r.top-t.top-12);
+    position=anchor();capture();return;
+  }
+  const link=/^https?:/i.test(href)?Nasa.permalink(href):'';
+  if(!link)return toast('仅支持打开已收录来源的原文链接。');
+  const node=document.createElement('a');node.href=link;node.rel='noopener noreferrer';if(!navigator.userAgent.includes('JianDu/'))node.target='_blank';node.click();
+}
+function openDocObject(d,at,article){
+  if(current){capture();studySaved(study.pause());if(current._assetUrls)for(const u of current._assetUrls)URL.revokeObjectURL(u)}
   clearParagraph();start=null;ignoreClick=0;
   hide();if(!current)readingScroll=shelf.scrollTop;current=d;lib.hidden=true;reader.hidden=false;theme();
   bar.innerHTML=ib('back','back','返回')+`<div id="readingLabel" class="grow single"></div>`+ib('contents','list','段落与书签')+ib('bookmark','mark','添加书签')+btn('settings','Aa','icon aa','','阅读设置');
   const external=Nasa.permalink(d.url),source=d.source||(external?Nasa.source(external):d.kind==='精选'?'笺读原创':'本地文档');
   foot.innerHTML=ib('prev','prev','上一页')+btn('progress','<div class="meta" id="percent"></div><div class="barline"><i id="line"></i></div>','meter','','跳转进度')+ib('next','next','下一页')+(d.quiz?btn('quiz',icon('pen')+'练习','quizLink'):external?btn('source',icon('open')+'原文','quizLink'):'');
-  flow.innerHTML=`<div class="lead"><div class="topic">${esc(d.topic)} · ${esc(source)}${d.date?' · '+fmt(d.date):''}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`+tokenize(d.text,d)+`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):external?btn('source','查看原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
+  const lead=`<div class="lead"><div class="topic">${esc(d.topic)} · ${esc(source)}${d.date?' · '+fmt(d.date):''}</div><h1>${esc(d.title)}</h1>${d.zh?`<div class="zh">${esc(d.zh)}</div>`:''}<div class="meta">${metadata(d)}${d.notes?' · 点虚线词看注释':' · 点词查义'}</div></div>`;
+  const ending=`<div class="ending"><p class="muted">— 全文完 —</p>${d.quiz?btn('quiz','做 2 道阅读题 '+icon('arrow'),'primary'):external?btn('source','查看原文','secondary'):''} ${btn('finish','完成阅读','secondary')}</div>`;
+  if(article){
+    const urls=[];
+    for(const a of article.assets||[]){try{urls.push(URL.createObjectURL(new Blob([a.bytes],{type:a.type||'application/octet-stream'})))}catch(e){urls.push('')}}
+    d._assetUrls=urls;
+    flow.innerHTML=lead;
+    flow.appendChild(renderRichArticle(article,d,urls));
+    flow.insertAdjacentHTML('beforeend',ending);
+  }else{
+    flow.innerHTML=lead+tokenize(d.text,d)+ending;
+  }
   wordIndex=Array.from(flow.querySelectorAll('[data-i]'));english=wordIndex.filter(el=>el.localName==='w');
   restore(at);
+}
+async function openDoc(id,at=null){
+  const seq=++openSeq;
+  const d=byId(id);if(!d)return toast('这篇文章已不在书架中。');
+  if(!d.split)return openDocObject(d,at,null);
+  let article=null;
+  try{article=await splitArticle(d.id)}
+  catch(e){return toast(e?.message||'读取拆分内容失败',4000)}
+  if(seq!==openSeq)return;
+  if(!article)return toast('这篇内容已不在本机，请重新拆分。');
+  return openDocObject(d,at,article);
 }
 function isPaged(){return prefs.mode==='page'}
 function rectAt(i){const node=wordIndex[clamp(i,0,wordIndex.length-1)];return node?.getClientRects()[0]||node?.getBoundingClientRect()||flow.getBoundingClientRect()}
@@ -449,10 +583,10 @@ scrim.addEventListener('touchend',e=>{
 scrim.addEventListener('touchcancel',()=>sheetStart=null,{passive:true});
 function exitReader(forceDone=false){
   if(!current)return;
-  capture(forceDone);studySaved(study.pause());clearParagraph();start=null;current=null;hide();
+  capture(forceDone);studySaved(study.pause());clearParagraph();start=null;if(current._assetUrls){for(const u of current._assetUrls)URL.revokeObjectURL(u);delete current._assetUrls}current=null;hide();
   wordIndex=[];english=[];paragraphs=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
-function back(){if(!scrim.hidden){hide();return true}if(richState){exitRich();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
+function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
 function suspend(){capture();start=null;sheetStart=null;studySaved(study.pause())}
 function resume(){if(current)observeStudy();else refreshOverview()}
 window.jianduBack=back;
@@ -464,7 +598,8 @@ function currentMark(){return marks.find(m=>m.id===current.id&&m.at===position)}
 function paintBookmark(){if(!current)return;const b=$('[data-do="bookmark"]'),on=!!currentMark();b.classList.toggle('active',on);b.setAttribute('aria-label',on?'移除书签':'添加书签')}
 function sentenceOf(w){
   if(!w)return {sentence:current.title,before:''};
-  const p=w.closest('p'),range=document.createRange();range.selectNodeContents(p);range.setEndBefore(w);
+  const p=w.closest('[data-p]');if(!p)return {sentence:current.title,before:''};
+  const range=document.createRange();range.selectNodeContents(p);range.setEndBefore(w);
   const pre=range.toString(),after=p.textContent.slice(pre.length+w.textContent.length),before=pre.split(/(?<=[.!?。？！])\s+/).pop().slice(-200),tail=after.split(/(?<=[.!?。？！])\s+/)[0].slice(0,240);
   return {sentence:(before+w.textContent+tail).trim(),before};
 }
@@ -480,7 +615,7 @@ function settings(){
   show('settings',head('阅读设置')+group('翻页方式',options('mode',[['scroll','上下滚动'],['page','左右翻页']]))+group('正文字号',btn('size','A−','zoom','-1','缩小字号')+`<span class="value">${prefs.size}</span>`+btn('size','A+','zoom','1','放大字号'))+group('行距',options('spacing',[[1.48,'紧凑'],[1.76,'标准'],[2.02,'宽松']]))+group('纸张',options('theme',[['light','暖白'],['sepia','羊皮纸'],['night','夜间']]))+btn('close','完成','primary wide'));
 }
 function contents(){
-  const ms=marks.filter(m=>m.id===current.id),lines=Array.from(flow.querySelectorAll('p[data-p]')),skip=Math.max(1,Math.ceil(lines.length/100));
+  const ms=marks.filter(m=>m.id===current.id),lines=Array.from(flow.querySelectorAll('[data-p]')),skip=Math.max(1,Math.ceil(lines.length/100));
   const links=lines.filter((_,i)=>i%skip===0).map(p=>btn('toAnchor',`<span class="label">第 ${Number(p.dataset.p)+1} 段</span><span class="clamp">${esc(p.textContent.slice(0,110))}</span>`,'entry',p.querySelector('[data-i]')?.dataset.i??-1)).join('');
   const markNotes=ms.map(m=>`<div class="row marksRow"><div class="grow">${btn('jump',`<span class="label">${m.pct}%${m.note?' · 有笔记':''}</span><span class="clamp">${esc(m.line)}</span>${m.note?`<span class="markNote">${esc(m.note)}</span>`:''}`,'entry',m.uid)}</div>${ib('noteMark','pen',m.note?'修改书签笔记':'添加书签笔记',m.uid,m.note?'filled':'')}</div>`).join('');
   show('contents',head('段落与书签')+btn('toAnchor','回到开头','secondary wide',-1)+(ms.length?'<div class="section"><h3>本篇书签</h3></div>'+markNotes:'')+`<div class="section"><h3>全文 ${lines.length} 段</h3>${skip>1?`<small>每 ${skip} 段一个入口</small>`:''}</div>`+links);
@@ -543,7 +678,7 @@ function ebookSheet(){
         let control;
         if(saved){
           control=btn('ebookRead',icon('check')+`已保存 · 阅读 ${file.ext.toUpperCase()}`,'primary',saved.id);
-          if(file.ext==='epub')control+=btn('splitOpen',icon('list')+(splitMetas.get(saved.id)?'单篇阅读':'拆分为单篇'),'link',saved.id);
+          if(file.ext==='epub'){const m=splitMetas.get(saved.id);control+=btn('splitOpen',icon('list')+(m?`单篇阅读 · ${m.articles.length} 篇`:'拆分为单篇'),'link',saved.id);}
         }
         else if(active)control=`<span class="meta" role="status">${esc(ebookTask.text)}</span>`;
         else{
@@ -558,10 +693,12 @@ function ebookSheet(){
     const canOlder=issues.length<EBOOK_MAX&&dirs.some(dir=>!issues.some(issue=>issue.dir===dir));
     return `<section class="ebookPub"><div class="label">${esc(pub.name)} · ${esc(pub.zh)}</div><p class="meta">${esc(pub.focus)} · 支持 ${pub.formats.map(ext=>ext.toUpperCase()).join(' / ')}</p>${list||`<p class="meta">${ebookBusy?'正在获取最新一期…':'暂无目录，请刷新重试。'}</p>`}${canOlder?`<button type="button" data-do="ebookOlder" data-v="${pub.id}" class="link"${ebookBusy?' disabled':''}>${icon('clock')}加载往期</button>`:''}</section>`;
   }).join('');
-  return head('外刊杂志')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本，解析为文字后保存到本机书架，可离线精读。仅支持 EPUB 与 PDF，图片和原版式不保留。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录与下载共用 GitHub 匿名请求限额（约每小时 60 次），超限时请稍后重试。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
+  const task=ebookTask||splitBusy;
+  return head('外刊杂志')+(task?taskProgressHtml(task):'')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本，解析为文字后保存到本机书架，可离线精读。仅支持 EPUB 与 PDF，图片和原版式不保留。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录与下载共用 GitHub 匿名请求限额（约每小时 60 次），超限时请稍后重试。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
 }
 function paintEbooks(){
   if(modal!=='ebooks')return;
+  if(patchTaskProgress(ebookTask||splitBusy))return;
   const top=sheet.scrollTop;
   sheet.innerHTML=ebookSheet();
   sheet.scrollTop=top;
@@ -569,6 +706,7 @@ function paintEbooks(){
 function openEbooks(){
   ebookError='';ebookFailure=null;
   show('ebooks',ebookSheet());
+  hydrateSplits().then(()=>paintEbooks()).catch(()=>{});
   loadEbooks(false).catch(()=>toast('外刊目录加载未完成，请稍后重试。'));
 }
 async function loadEbooks(force=false){
@@ -629,16 +767,21 @@ async function downloadEbook(path){
   const existing=ebookSaved(path);
   if(existing)return openDoc(existing.id);
   if(size>EBOOK_LIMIT)return toast('文件超过 64 MB，暂不支持本机保存。',4000);
-  ebookTask={path,text:'正在下载…'};ebookFailure=null;ebookError='';paintEbooks();
+  ebookTask={path,text:'正在下载…',loaded:0,total:-1};ebookFailure=null;ebookError='';paintEbooks();
   try{
-    const bytes=await Ebooks.download(path);
-    ebookTask={path,text:'正在提取正文…'};paintEbooks();
+    const bytes=await Ebooks.download(path,p=>{
+      if(!ebookTask||ebookTask.path!==path)return;
+      ebookTask.loaded=+p?.loaded||0;ebookTask.total=+p?.total||-1;
+      ebookTask.text=ebookTask.total>0?`正在下载… ${Math.min(100,Math.round(ebookTask.loaded*100/ebookTask.total))}%`:'正在下载…';
+      paintEbooks();
+    });
+    ebookTask={path,text:'正在提取正文…',loaded:0,total:-1};paintEbooks();
     let parsed;
     if(ext==='epub'){
       parsed=Ebooks.parseEpub(bytes);
     }else{
       const file=new File([bytes],name,{type:'application/pdf'});
-      const result=await Importer.parse(file,text=>{ebookTask={path,text};paintEbooks();},{
+      const result=await Importer.parse(file,text=>{ebookTask={path,text,loaded:0,total:-1};paintEbooks();},{
         maxBytes:EBOOK_LIMIT,maxChars:1500000,maxPages:400,
         sizeError:'文件超过 64 MB，暂不支持本机保存。',
         charError:'本期正文超过 150 万字符，暂不支持保存。'
@@ -656,7 +799,9 @@ async function downloadEbook(path){
     docs.unshift(doc);ebookTask=null;
     if(!current&&(tab==='home'||tab==='history'))render(true);
     paintEbooks();
-    toast(`《${title}》已保存到书架`);
+    if(ext!=='epub')toast(`《${title}》已保存到书架`);
+    // EPUB 保存成功后直接拆分，避免用户再次下载同一期；失败只提示拆分错误，不影响已保存的合订本。
+    if(ext==='epub')await splitEbook(doc.id,{auto:true,bytes});
   }catch(e){
     ebookTask=null;
     let msg;
@@ -704,6 +849,20 @@ function splitGet(store,key){
 }
 const splitIssue=id=>splitGet('issues',id);
 const splitArticle=id=>splitGet('articles',id);
+function splitIssuesAll(){
+  return splitStore().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('issues','readonly'),request=tx.objectStore('issues').getAll();
+    tx.oncomplete=()=>resolve(request.result||[]);
+    tx.onabort=tx.onerror=()=>reject(tx.error||new Error('读取拆分记录失败'));
+  }));
+}
+async function hydrateSplits(){
+  const list=await splitIssuesAll(),live=new Set(docs.map(d=>d.id));
+  for(const meta of list){
+    if(!meta?.id||!live.has(meta.id))continue;
+    splitMetas.set(meta.id,meta);registerSplitDocs(meta.id,meta);
+  }
+}
 async function splitDelete(id){
   try{
     const db=await splitStore();
@@ -743,6 +902,23 @@ async function splitInfo(id){
   splitMetas.set(id,meta);
   return meta;
 }
+function registerSplitDocs(issueId,meta){
+  if(!meta||!Array.isArray(meta.articles))return;
+  const parent=byId(issueId),pub=ebookPub(meta.pub||parent?.ebook?.pub||'');
+  let changed=false;
+  meta.articles.forEach((a,i)=>{
+    const id=`${issueId}:${i}`,prev=splitDocs[id];
+    const item={id,kind:'下载',topic:pub?.topic||parent?.topic||'',source:pub?.name||parent?.source||'外刊杂志',
+      url:parent?.url||'',title:a.title||`第 ${i+1} 篇`,zh:a.section||'',text:'',full:true,added:parent?.added||Date.now(),date:parent?.date||0,
+      split:{issueId,index:i,chars:+a.chars||0,images:+a.images||0,pub:meta.pub||parent?.ebook?.pub||''}};
+    if(!prev||prev.title!==item.title||prev.zh!==item.zh||prev.split?.chars!==item.split.chars||prev.split?.issueId!==issueId||prev.split?.pub!==item.split.pub){splitDocs[id]=item;changed=true}
+  });
+  for(const key of Object.keys(splitDocs)){
+    const s=splitDocs[key]?.split;
+    if(s&&s.issueId===issueId&&(+s.index>=meta.articles.length)){delete splitDocs[key];changed=true}
+  }
+  if(changed)save('splitDocs',splitDocs);
+}
 function ebookMessage(e){
   if(e?.status===429)return 'GitHub 请求过于频繁，请稍后重试。';
   if(e?.status===404)return '文件已不在仓库中，请刷新目录后重试。';
@@ -750,38 +926,51 @@ function ebookMessage(e){
   if(e?.status===502||e?.message==='http'||e?.message==='rate'||e?.message==='network')return '下载失败，请检查网络后重试。';
   return e?.message||'操作未完成，请重试。';
 }
-async function splitEbook(id){
+async function splitEbook(id,options={}){
+  const auto=!!options.auto;
   if(splitBusy||ebookTask)return toast('还有一本外刊正在处理，请稍候');
   const d=byId(id);
   if(!d||!d.ebook||d.ebook.format!=='epub')return toast('仅支持拆分 EPUB 外刊。');
   if(!window.Splitter)return toast('拆分组件未加载，请更新应用后重试。');
   if((+d.ebook.size||0)>EBOOK_LIMIT)return toast('文件超过 64 MB，暂不支持本机拆分。',4000);
-  const task={id,text:'正在下载本期 EPUB…',cancelled:false};
+  const task={id,text:'正在下载本期 EPUB…',loaded:0,total:-1,cancelled:false};
   const stop=()=>{const e=new Error('拆分已取消');e.cancelled=true;throw e};
   const check=()=>{if(task.cancelled||!byId(id))stop()};
+  const paint=()=>{paintManage(id);paintEbooks()};
   splitBusy=task;splitError='';
-  paintManage(id);paintEbooks();
+  paint();
   try{
-    const bytes=await Ebooks.download(d.ebook.path);
+    let bytes=options.bytes||null;
+    if(!bytes){
+      bytes=await Ebooks.download(d.ebook.path,p=>{
+        if(splitBusy!==task)return;
+        task.loaded=+p?.loaded||0;task.total=+p?.total||-1;
+        task.text=task.total>0?`正在下载 EPUB（阶段 1/2）… ${Math.min(100,Math.round(task.loaded*100/task.total))}%`:'正在下载 EPUB（阶段 1/2）…';
+        paint();
+      });
+    }
     check();
-    task.text='正在拆分文章…';paintManage(id);paintEbooks();
-    await new Promise(resolve=>setTimeout(resolve,20));
-    check();
-    const result=Splitter.splitEpub(bytes);
+    task.text='正在解压 EPUB（阶段 2/2）…';task.loaded=0;task.total=-1;paint();
+    const result=await Splitter.splitEpubAsync(bytes,p=>{
+      if(p.phase==='unzip'){task.text='正在解压 EPUB（阶段 2/2）…';task.loaded=0;task.total=-1}
+      else if(p.phase==='parse'){task.text='正在解析目录与章节（阶段 2/2）…';task.loaded=0;task.total=+p.total||-1}
+      else if(p.phase==='split'){task.loaded=+p.loaded||0;task.total=+p.total||0;task.text=`正在拆分文章 ${Math.min(task.loaded+1,Math.max(1,task.total))}/${Math.max(1,task.total)}（阶段 2/2）…`}
+      paint();
+    },()=>task.cancelled||!byId(id));
     if(!result.articles.length)throw new Error('这本外刊没有可拆分出的文章。');
     const now=Date.now();
     const meta={id,title:d.title,pub:d.ebook.pub||'',updated:now,count:result.articles.length,
       articles:result.articles.map((a,i)=>({index:i,title:a.title,section:a.section||'',chars:a.chars||0,images:(a.assets||[]).length}))};
-    const rows=result.articles.map((a,i)=>({id:`${id}:${i}`,issueId:id,index:i,title:a.title,section:a.section||'',html:a.html||'',css:a.css||'',assets:a.assets||[]}));
+    const rows=result.articles.map((a,i)=>({id:`${id}:${i}`,issueId:id,index:i,title:a.title,section:a.section||'',html:a.html||'',css:a.css||'',text:a.text||'',assets:a.assets||[]}));
     check();
     await splitSave(meta,rows);
     if(splitBusy===task)splitBusy=null;
     if(task.cancelled||!byId(id)){await splitDelete(id).catch(()=>{});paintEbooks();return}
-    splitMetas.set(id,meta);
+    splitMetas.set(id,meta);registerSplitDocs(id,meta);
     paintEbooks();
-    const stillHere=modal==='ebooks'||(modal==='manage'&&manageId===id)||(modal==='splitList'&&splitViewId===id);
+    const stillHere=!auto&&(modal==='ebooks'||(modal==='manage'&&manageId===id)||(modal==='splitList'&&splitViewId===id));
     if(stillHere)await openSplitList(id);
-    toast(`已拆分为 ${rows.length} 篇，可在「单篇阅读」中打开`);
+    toast(`已${auto?'自动':''}拆分为 ${rows.length} 篇，可在书架「下载」或「单篇阅读」中打开`,3200);
   }catch(e){
     if(splitBusy===task)splitBusy=null;
     if(task.cancelled||e?.cancelled||!byId(id)){paintEbooks();return}
@@ -796,7 +985,7 @@ async function splitOpen(id){
   let meta=null;
   try{meta=await splitInfo(id)}
   catch(e){splitError=e?.message||'拆分存储不可用，请检查系统 WebView 的存储空间。';paintManage(id);return toast(splitError,4000)}
-  if(meta)return openSplitList(id);
+  if(meta){registerSplitDocs(id,meta);return openSplitList(id)}
   return splitEbook(id);
 }
 async function openSplitList(id){
@@ -806,61 +995,12 @@ async function openSplitList(id){
   try{meta=await splitInfo(id)}
   catch(e){return toast(e?.message||'拆分存储不可用，请检查系统 WebView 的存储空间。',4000)}
   if(!meta){hide();return toast('这本外刊还没有拆分。')}
+  registerSplitDocs(id,meta);
   splitViewId=id;
   const files=meta.articles||[];
-  const list=files.map((a,i)=>`<button type="button" class="splitArticle" data-do="richOpen" data-v="${i}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${[a.section,a.chars?Math.round(a.chars/1000)+'k 字符':'',a.images?a.images+' 张图':''].filter(Boolean).map(esc).join(' · ')}</small></span>${icon('arrow')}</button>`).join('');
+  const list=files.map((a,i)=>`<button type="button" class="splitArticle" data-do="read" data-v="${esc(id+':'+i)}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${[a.section,a.chars?Math.round(a.chars/1000)+'k 字符':'',a.images?a.images+' 张图':''].filter(Boolean).map(esc).join(' · ')}</small></span>${icon('arrow')}</button>`).join('');
   show('splitList',head('单篇阅读')+`<div class="splitHead"><h2>${esc(meta.title)}</h2><p>共 ${files.length} 篇 · 可离线阅读原文、配图与版式</p></div><div class="splitList">${list}</div>`);
 }
-const RICH_CSS=`
-:host{all:initial;display:block;color:inherit}
-*,*::before,*::after{box-sizing:border-box}
-.richArticle{font-family:var(--serif,Georgia,"Noto Serif",serif);line-height:1.72;color:var(--ink,#1e1b16);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.richArticle *{max-width:100%!important}
-.richArticle img{height:auto;display:block;margin:16px auto;border-radius:4px}
-.richArticle figure{margin:16px 0}
-.richArticle figure img{margin:0 auto}
-.richArticle figcaption{font-family:var(--ui,system-ui,sans-serif);font-size:12.5px;line-height:1.5;color:var(--muted,#777);text-align:center;padding-top:5px}
-.richArticle h1{font-size:1.55em;line-height:1.25;margin:.2em 0 .6em}
-.richArticle h2{font-size:1.22em;line-height:1.3;margin:1.2em 0 .5em}
-.richArticle h3{font-size:1.08em;line-height:1.35;margin:1.2em 0 .5em}
-.richArticle p{margin:0 0 .9em}
-.richArticle a{color:var(--brand,#7b2e16);text-decoration:underline;text-underline-offset:2px}
-.richArticle table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.82em}
-.richArticle td,.richArticle th{padding:4px 6px;border:1px solid var(--border,#d9d3c6)}
-.richArticle blockquote{margin:1em 0;padding:.1em 0 .1em 1em;border-left:3px solid var(--border,#d9d3c6)}
-.richArticle hr{border:0;border-top:1px solid var(--border,#d9d3c6);margin:1.5em 0}
-.richArticle pre{white-space:pre-wrap;font-size:.8em}
-.richArticle sup,.richArticle sub{font-size:.7em}
-`;
-const richShadow=richHost.attachShadow({mode:'open'});
-const richBase=document.createElement('style');richBase.textContent=RICH_CSS;
-const richCss=document.createElement('style');
-const richArticle=document.createElement('article');richArticle.className="richArticle";richArticle.lang='en';
-richShadow.append(richBase,richCss,richArticle);
-let richState=null,richFrame=0,richSeq=0;
-richShadow.addEventListener('error',e=>{
-  const t=e.target;
-  if(t&&t.localName==='img'&&t.parentNode)t.remove();
-},true);
-richShadow.addEventListener('click',e=>{
-  const a=e.target.closest?.('a');
-  if(!a)return;
-  e.preventDefault();
-  const href=(a.getAttribute('href')||'').trim();
-  if(!href)return;
-  if(href.startsWith('#')){
-    let target=null;
-    try{target=richShadow.getElementById(decodeURIComponent(href.slice(1)))}catch(error){}
-    if(!target)return toast('未找到对应的注释或段落。');
-    const top=richView.scrollTop+target.getBoundingClientRect().top-richView.getBoundingClientRect().top-12;
-    richView.scrollTop=Math.max(0,top);
-    richProgress();
-    return;
-  }
-  const link=/^https?:/i.test(href)?Nasa.permalink(href):'';
-  if(!link)return toast('仅支持打开已收录来源的原文链接。');
-  const node=document.createElement('a');node.href=link;node.rel='noopener noreferrer';if(!navigator.userAgent.includes('JianDu/'))node.target='_blank';node.click();
-});
 function guardRich(root){
   for(const el of Array.from(root.querySelectorAll('*'))){
     const tag=el.localName;
@@ -882,112 +1022,21 @@ function guardRich(root){
   }
 }
 const swapAssets=(text,urls)=>String(text||'').replace(/jd-asset:(\d+)/g,(m,n)=>urls[+n]||'');
-function richProgress(){
-  if(!richState)return 0;
-  const max=Math.max(1,richView.scrollHeight-richView.clientHeight);
-  const pct=clamp(Math.round(richView.scrollTop*100/max),0,100);
-  const el=richFoot.querySelector('#richPercent');
-  if(el)el.textContent=`${richState.index+1} / ${richState.meta.count} 篇 · ${pct}%`;
-  return pct;
-}
-function saveRichProgress(){
-  if(!richState)return;
-  const all=read('richHistory',{});
-  const issue=all[richState.issueId]||{};
-  issue.index=richState.index;
-  issue.offsets={...(issue.offsets||{}),[richState.index]:Math.round(richView.scrollTop)};
-  all[richState.issueId]=issue;
-  save('richHistory',all);
-  richProgress();
-}
-richView.addEventListener('scroll',()=>{
-  if(!richState)return;
-  cancelAnimationFrame(richFrame);richFrame=requestAnimationFrame(saveRichProgress);
-},{passive:true});
-async function openRich(issueId,index=0){
-  const seq=++richSeq;
-  let meta,article;
-  try{
-    meta=await splitInfo(issueId);
-    if(seq!==richSeq)return;
-    if(!meta)return toast('拆分内容已不在本机，请重新拆分。');
-    index=clamp(+index||0,0,meta.articles.length-1);
-    article=await splitArticle(issueId+':'+index);
-  }catch(e){if(seq===richSeq)toast(e?.message||'读取拆分内容失败',4000);return}
-  if(seq!==richSeq)return;
-  if(!article)return toast('这篇内容已不在本机，请重新拆分。');
-  if(current)exitReader();
-  if(richState){cancelAnimationFrame(richFrame);saveRichProgress();releaseRich()}
-  hide();
-  lib.hidden=true;rich.hidden=false;
-  richView.scrollTop=0;
-  const state={issueId,meta,index,article,urls:[],applied:-1,offset:0};
-  richState=state;
-  const urls=[];
-  for(const a of article.assets||[]){
-    try{urls.push(URL.createObjectURL(new Blob([a.bytes],{type:a.type||'application/octet-stream'})))}catch(e){urls.push('')}
-  }
-  state.urls=urls;
-  richCss.textContent=swapAssets(article.css||'',urls);
-  richArticle.style.fontSize=((+prefs.richSize)||21)+'px';
-  richArticle.innerHTML=swapAssets(article.html||'',urls);
-  guardRich(richArticle);
-  richBar.innerHTML=ib('richBack','back','返回')+`<div class="grow" id="richLabel"><strong>${esc(meta.title)}</strong><span>${esc(article.title)}</span></div>`+ib('richList','list','文章目录')+btn('richSize','A−','zoom','-1','缩小字号')+btn('richSize','A+','zoom','1','放大字号');
-  richFoot.innerHTML=ib('richPrev','prev','上一篇')+`<div class="meta" id="richPercent"></div>`+ib('richNext','next','下一篇');
-  state.offset=Math.max(0,+((read('richHistory',{})[issueId]||{}).offsets?.[index])||0);
-  const apply=()=>{
-    if(richState!==state)return;
-    const max=Math.max(0,richView.scrollHeight-richView.clientHeight);
-    if(state.applied<0||Math.abs(richView.scrollTop-state.applied)<2){
-      const target=Math.min(state.offset,max);
-      richView.scrollTop=target;
-      state.applied=target;
-    }
-    richProgress();
-  };
-  requestAnimationFrame(apply);
-  for(const img of richArticle.querySelectorAll('img')){
-    if(!img.complete)img.addEventListener('load',()=>requestAnimationFrame(apply),{once:true});
-  }
-  const back=richBar.querySelector('[data-do="richBack"]');
-  if(back)back.focus({preventScroll:true});
-}
-function releaseRich(){
-  if(!richState)return;
-  for(const url of richState.urls||[]){if(url)URL.revokeObjectURL(url)}
-  richArticle.replaceChildren();richCss.textContent='';
-  richState=null;
-}
-function exitRich(){
-  if(!richState)return;
-  richSeq++;
-  cancelAnimationFrame(richFrame);
-  saveRichProgress();
-  releaseRich();
-  rich.hidden=true;lib.hidden=false;
-  richView.scrollTop=0;render();
-}
-function richStep(delta){
-  if(!richState)return;
-  const next=richState.index+delta;
-  if(next<0)return toast('已是第一篇');
-  if(next>=richState.meta.count)return toast('已是最后一篇');
-  return openRich(richState.issueId,next);
-}
 function manageSheet(id){
   const d=byId(id);if(!d)return '';
-  let extra='';
+  let extra='',progress='';
   if(d.ebook?.format==='epub'){
     const meta=splitMetas.get(id);
-    if(splitBusy?.id===id)extra=`<p class="meta" role="status">${esc(splitBusy.text)}</p>`;
+    if(splitBusy?.id===id)progress=taskProgressHtml(splitBusy);
     else if(meta)extra=btn('splitList',icon('book')+`单篇阅读 · ${meta.articles.length} 篇`,'',id)+btn('splitEbook',icon('sync')+'重新拆分','link',id);
     else extra=btn('splitOpen',icon('list')+'拆分为单篇阅读','',id)+'<p class="meta">首次拆分需重新下载本期 EPUB，之后可离线按篇阅读原文与配图；图片较多时会占用本机存储。</p>';
     if(splitError&&splitBusy?.id!==id)extra+=`<p class="meta failed" role="alert">${esc(splitError)}</p>`;
   }
-  return head(d.title)+'<div class="smallMenu">'+btn('read',icon('book')+'继续阅读','',id)+(d.kind==='下载'&&!d.full&&Nasa.permalink(d.url)?btn('discoverPreview',icon('download')+'补全正文','',Nasa.permalink(d.url)):'')+(history[id]?btn('clearHistory',icon('clock')+'清除阅读进度','',id):'')+(d.kind!=='精选'?btn('confirmDelete',icon('trash')+'从书架移除','danger',id):'')+'</div>'+extra;
+  return head(d.title)+progress+'<div class="smallMenu">'+btn('read',icon('book')+'继续阅读','',id)+(d.kind==='下载'&&!d.full&&Nasa.permalink(d.url)?btn('discoverPreview',icon('download')+'补全正文','',Nasa.permalink(d.url)):'')+(history[id]?btn('clearHistory',icon('clock')+'清除阅读进度','',id):'')+(d.kind!=='精选'?btn('confirmDelete',icon('trash')+'从书架移除','danger',id):'')+'</div>'+extra;
 }
 function paintManage(id){
   if(modal!=='manage'||manageId!==id)return;
+  if(splitBusy&&patchTaskProgress(splitBusy))return;
   const top=sheet.scrollTop;sheet.innerHTML=manageSheet(id);sheet.scrollTop=top;
 }
 async function manage(id){
@@ -995,7 +1044,7 @@ async function manage(id){
   manageId=id;splitError='';
   show('manage',manageSheet(id));
   if(byId(id).ebook?.format==='epub'&&!splitMetas.has(id)){
-    try{const meta=await splitIssue(id);splitMetas.set(id,meta)}
+    try{const meta=await splitIssue(id);splitMetas.set(id,meta);if(meta)registerSplitDocs(id,meta)}
     catch(e){splitError=e?.message||'拆分存储不可用，请检查系统 WebView 的存储空间。'}
     paintManage(id);
   }
@@ -1029,10 +1078,10 @@ async function removeDoc(id){
   if(d.ebook?.format==='epub'){
     if(splitBusy?.id===id)splitBusy.cancelled=true;
     splitMetas.delete(id);if(manageId===id)manageId='';
+    const affected=Object.keys(splitDocs).filter(k=>splitDocs[k]?.split?.issueId===id);
+    if(affected.length){for(const k of affected)delete splitDocs[k];save('splitDocs',splitDocs)}
     splitDelete(id).catch(()=>{});
   }
-  const richAll=read('richHistory',{});
-  if(richAll[id]){delete richAll[id];save('richHistory',richAll)}
   hide();render(true);toast('已从书架移除，生词仍保留');
 }
 function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本及其单篇拆分内容、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
@@ -1053,17 +1102,6 @@ async function action(a,v,b){
     case 'splitOpen':return splitOpen(v);
     case 'splitEbook':return splitEbook(v);
     case 'splitList':return openSplitList(v);
-    case 'richOpen':{const index=+v;hide();return openRich(splitViewId,index)}
-    case 'richBack':exitRich();break;
-    case 'richList':if(richState)return openSplitList(richState.issueId);break;
-    case 'richPrev':richStep(-1);break;
-    case 'richNext':richStep(1);break;
-    case 'richSize':{
-      if(!richState)break;
-      prefs.richSize=clamp((+prefs.richSize||21)+(+v),15,34);
-      richArticle.style.fontSize=prefs.richSize+'px';
-      save('prefs',prefs);
-      break}
     case 'studyPeriod':
       if(!JDStudy.periods.includes(+v))break;
       studyPeriod=+v;
@@ -1126,22 +1164,18 @@ async function action(a,v,b){
 document.addEventListener('click',e=>{
   if(e.target===scrim){hide();return}
   const b=e.target.closest('[data-do]');if(b){action(b.dataset.do,b.dataset.v||'',b).catch(e=>toast(e.message||'操作未完成'));return}
+  const link=e.target.closest('#flow .richArticle a');if(link){e.preventDefault();followRichLink(link);return}
   const w=e.target.closest('w');if(w)lookup(w);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){back();return}
   if(modal==='search'&&e.key==='Enter'){action('doSearch');return}
   if(current&&!modal){if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();step(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();step(-1)}}
-  if(richState&&!modal){
-    if(e.key==='ArrowRight'){e.preventDefault();richStep(1)}
-    else if(e.key==='ArrowLeft'){e.preventDefault();richStep(-1)}
-    else if(e.key==='PageDown'){e.preventDefault();richView.scrollTop+=Math.max(60,richView.clientHeight*0.85)}
-    else if(e.key==='PageUp'){e.preventDefault();richView.scrollTop-=Math.max(60,richView.clientHeight*0.85)}
-  }
 });
 theme();
 const ready=connect().then(rows=>{
   docs=rows.map(d=>d.kind==='更新'?{...d,kind:'下载'}:d).sort((a,b)=>b.added-a.added);
+  return hydrateSplits().catch(()=>{});
 }).catch(()=>toast('无法打开本地文档库，仍可阅读精选文章。',5000)).finally(()=>render());
-window.jianduShare=text=>ready.then(()=>{hide();if(richState)exitRich();discovery.receive(text)});
+window.jianduShare=text=>ready.then(()=>{hide();discovery.receive(text)});
 })();

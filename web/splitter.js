@@ -56,9 +56,13 @@
     return clean(clone.textContent||'');
   }
 
-  function splitEpub(input){
+  function* splitEpubSteps(input,isCancelled){
+    const checkCancel=()=>{
+      if(isCancelled&&isCancelled()){const e=new Error('拆分已取消');e.cancelled=true;throw e}
+    };
     const bytes=input instanceof Uint8Array?input:new Uint8Array(input||[]);
     if(bytes.length<4||bytes[0]!==0x50||bytes[1]!==0x4b)fail('电子书不是有效的 EPUB 文件。');
+    yield {phase:'unzip',loaded:0,total:0};
     let total=0,count=0,files;
     try{
       files=fflate.unzipSync(bytes,{filter:file=>{
@@ -99,6 +103,7 @@
         if(item&&item.full&&/\.(?:html?|xhtml?)$/i.test(item.full))spine.push(item.full);
       }
     }
+    yield {phase:'parse',loaded:0,total:spine.length};
     let ncxPath='';
     const tocId=spineEl&&spineEl.getAttribute('toc');
     if(tocId&&manifest.get(tocId))ncxPath=manifest.get(tocId).full||'';
@@ -136,7 +141,10 @@
     const articles=[];
     let currentSection='';
     const seen=new Set();
-    for(const href of spine){
+    for(let si=0;si<spine.length;si++){
+      const href=spine[si];
+      yield {phase:'split',loaded:si,total:spine.length};
+      checkCancel();
       if(seen.has(href))continue;
       seen.add(href);
       const data=getFile(href);
@@ -300,8 +308,36 @@
       articles.push({title:name,section,href,chars:text.length,images:assets.length||nImg,words,text,html,css:cssParts.join('\n'),assets});
     }
     if(!articles.length)fail('这本电子书没有可拆分出的文章。');
+    yield {phase:'split',loaded:spine.length,total:spine.length};
     return {title:title||'未命名电子书',articles};
   }
 
-  window.Splitter={splitEpub};
+  function splitEpub(input){
+    const steps=splitEpubSteps(input);
+    let next=steps.next();
+    while(!next.done)next=steps.next();
+    return next.value;
+  }
+
+  async function splitEpubAsync(input,onProgress,isCancelled){
+    const steps=splitEpubSteps(input,isCancelled);
+    let done=false;
+    try{
+      let next=steps.next();
+      while(!next.done){
+        if(isCancelled&&isCancelled()){const error=new Error('拆分已取消');error.cancelled=true;throw error}
+        if(onProgress)onProgress(next.value);
+        // Yield to the UI between spine chapters so progress paints and cancellation stay responsive.
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(isCancelled&&isCancelled()){const error=new Error('拆分已取消');error.cancelled=true;throw error}
+        next=steps.next();
+      }
+      done=true;
+      return next.value;
+    }finally{
+      if(!done&&typeof steps.return==='function')steps.return();
+    }
+  }
+
+  window.Splitter={splitEpub,splitEpubAsync};
 })();

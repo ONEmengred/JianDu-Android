@@ -69,7 +69,8 @@ public final class ReaderActivity extends Activity {
         boolean article = "/api/article".equals(endpoint);
         boolean catalog = "/api/ebooks".equals(endpoint);
         boolean file = "/api/ebook".equals(endpoint);
-        if (!feed && !article && !catalog && !file) return unavailable();
+        boolean progress = "/api/ebook-progress".equals(endpoint);
+        if (!feed && !article && !catalog && !file && !progress) return unavailable();
         java.util.Map<String,String> headers = new java.util.HashMap<>();
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
@@ -81,6 +82,14 @@ public final class ReaderActivity extends Activity {
                 EbookClient.Result result = catalog ? EbookClient.getCatalog(path) : EbookClient.getFile(path);
                 return new WebResourceResponse(catalog ? "application/json" : "application/octet-stream",
                         catalog ? "UTF-8" : null, 200, "OK", headers, new ByteArrayInputStream(result.data));
+            }
+            if (progress) {
+                String path = uri.getQueryParameter("path");
+                if (EbookClient.fileUrl(path) == null) return unavailable();
+                String json = EbookClient.downloadProgress(path);
+                if (json == null) json = "{\"loaded\":0,\"total\":-1}";
+                return new WebResourceResponse("application/json", "UTF-8", 200, "OK", headers,
+                        new ByteArrayInputStream(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             }
             String address = feed ? NasaClient.feedUrl(uri.getQueryParameter("source")) : uri.getQueryParameter("url");
             if (!NasaClient.allowed(address, feed)) return unavailable();

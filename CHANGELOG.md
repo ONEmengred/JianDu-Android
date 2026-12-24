@@ -2,7 +2,31 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-23，GitHub Releases 有 `v0.4.6` 及此前版本；`v0.4.7` 待本次推送后由 `.github/workflows/release.yml` 创建。已有版本： `v0.4.6`、`v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。`v0.4.6` 由 `.github/workflows/release.yml` 在 [运行 51354492377](https://github.com/ONEmengred/JianDu-Android/actions/runs/51354492377)（推送到 `main` 时因版本变化自动触发）创建，标签指向 [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)，资产为 `app-debug.apk`（调试签名，35,819,678 B，SHA-256 `d744b3b0…5fb69`）、`app-release-unsigned.apk`（未签名，32,734,571 B，SHA-256 `8f0acab8…c39245`）和 `app-debug-androidTest.apk`（10,458 B，SHA-256 `1cf57c21…44047`）；该版本只含备份策略，不含单篇阅读（见 0.4.7）。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-24，GitHub Releases 有 `v0.4.7` 及此前版本；`v0.4.8` 待本次推送后由 `.github/workflows/release.yml` 创建。已有版本： `v0.4.7`、`v0.4.6`、`v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。`v0.4.6` 由 `.github/workflows/release.yml` 在 [运行 51354492377](https://github.com/ONEmengred/JianDu-Android/actions/runs/51354492377)（推送到 `main` 时因版本变化自动触发）创建，标签指向 [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)，资产为 `app-debug.apk`（调试签名，35,819,678 B，SHA-256 `d744b3b0…5fb69`）、`app-release-unsigned.apk`（未签名，32,734,571 B，SHA-256 `8f0acab8…c39245`）和 `app-debug-androidTest.apk`（10,458 B，SHA-256 `1cf57c21…44047`）；该版本只含备份策略，不含单篇阅读（见 0.4.7）。界面预览见 [README 的界面预览](README.md#界面预览)。
+
+## 0.4.8 — 2026-12-24
+
+`versionCode` 12 · 本次提交（推送 `main` 后由 `.github/workflows/release.yml` 创建 `v0.4.8`；以下为本地验证结果，设备级运行与 GitHub Actions/Release 行为不在本次验证范围）
+
+### 下载与拆分进度
+
+- `EbookClient` 为每个下载路径记录实时进度（`ProgressInputStream` 统计已读字节、`DOWNLOADS` 映射保存 `loaded/total`，读取结束后清理），并修复 `readBody` 遇到 0 字节读取时的处理；`ReaderActivity` 新增白名单接口 `/api/ebook-progress?path=…`，先用 `EbookClient.fileUrl(path)` 校验路径，再返回进度 JSON（无下载时返回 0/-1）。
+- `web/ebooks.js` 的 `download(path,onProgress)` 每 250ms 轮询进度，过滤并发/跨主机造成的回退读数；下载完成时强制回报 `loaded === total`，保证进度条到达 100%。`web/app.js` 新增统一任务进度条（原地更新，不重建整个弹层），合订本下载、拆分进度与状态文字共用。
+- `web/splitter.js` 新增生成器 `splitEpubSteps` 与异步 `splitEpubAsync`：按书脊逐章让出主线程，报告解压/解析/拆分阶段与当前篇数，并在章节间检查取消；同步 `splitEpub` 接口保持兼容。
+
+### 单篇阅读统一到主阅读器
+
+- 移除独立的 `#rich` 视图及其专用样式，单篇拆分文章现在在主阅读器 `#flow` 中以 `.richArticle` 呈现：保留段落编号、点词查义、注释、整段翻译、字号与按篇进度；原文链接继续走 `Nasa.permalink` 白名单，图片仅加载本机 `blob:` 地址，段落翻译与点词交互和普通文章一致。
+- `web/app.js` 增加 `renderRichArticle` / `tokenizeRichText` / `followRichLink` / `openDocObject`，拆分文档与普通文档共用 `openDoc` 与阅读状态；`hydrateSplits` 在启动时恢复已拆分的篇目与进度；拆分/移除/重新拆分继续在单个 IndexedDB 事务内完成。
+- `web/index.html` 移除 `#rich` 容器；`web/styles.css` 移除 `#rich*` 规则，改为 `#flow .richArticle` 排版与任务进度条样式；`tests/consistency.cjs` 同步断言主阅读器与单篇阅读结构；`tests/split.cjs` 大幅扩展，覆盖进度条、完成 100%、统一点词/翻译阅读视图、离线恢复与安全边界。
+
+### 本地验证结果
+
+- 网页与一致性测试：`corepack pnpm test` 退出码 0，11 个脚本全部 PASS，末行 `PASS consistency: 0.4.8 (12), 6 feed sources, 4 ebook publications, WebView 92 CSS baseline`。
+- Java 离线测试：`NasaClientTest` 与 `EbookClientTest` 均通过。
+- Android 构建与静态检查：`sh gradlew --no-daemon :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` 通过（本地 JDK 17，`BUILD SUCCESSFUL in 41s`），lint 报告 `No issues found.`。
+- APK 校验：`aapt dump badging` 确认 `versionCode='12'`、`versionName='0.4.8'`；`apksigner verify --print-certs` 证书 SHA-256 `f994eb3d…36ba`；debug APK 35,837,510 B，androidTest APK 14,466 B。
+- 尚未验证：真实 Android 设备/模拟器上的 instrumentation 与 WebView 交互；`v0.4.8` Release 及资产由 `.github/workflows/release.yml` 在本次推送到 `main` 后创建，未在本地手动创建或覆盖任何 Release。
 
 ## 0.4.7 — 2026-12-23
 

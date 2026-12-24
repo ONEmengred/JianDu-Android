@@ -1,12 +1,15 @@
 package cn.jiandu.reader;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /** Fetches the public awesome-english-ebooks catalog and ebook files for the WebView. */
@@ -96,6 +99,41 @@ final class EbookClient {
         return false;
     }
 
+    private static final Map<String, DownloadProgress> DOWNLOADS = new ConcurrentHashMap<>();
+
+    static final class DownloadProgress {
+        volatile long loaded;
+        volatile long total;
+    }
+
+    private static final class ProgressInputStream extends FilterInputStream {
+        final DownloadProgress progress;
+        ProgressInputStream(InputStream in, DownloadProgress progress) {
+            super(in);
+            this.progress = progress;
+        }
+        @Override public int read() throws IOException {
+            int n = super.read();
+            if (n >= 0) progress.loaded++;
+            return n;
+        }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            int n = super.read(b, off, len);
+            if (n > 0) progress.loaded += n;
+            return n;
+        }
+    }
+
+    /** JSON progress for an in-flight file download, or null when nothing is downloading. */
+    static String downloadProgress(String path) {
+        if (path == null) return null;
+        DownloadProgress p = DOWNLOADS.get(path);
+        if (p == null) return null;
+        long loaded = p.loaded, total = p.total;
+        if (total >= 0 && loaded > total) loaded = total;
+        return "{\"loaded\":" + loaded + ",\"total\":" + total + "}";
+    }
+
     static byte[] readBody(InputStream stream, long deadline, int limit) throws IOException {
         return readBody(stream, deadline, limit, -1);
     }
@@ -109,6 +147,12 @@ final class EbookClient {
                 if (System.nanoTime() - deadline >= 0) throw new TimeoutError();
                 int n = stream.read(data, offset, data.length - offset);
                 if (n < 0) throw new IOException("Incomplete response");
+                if (n == 0) {
+                    int b = stream.read();
+                    if (b < 0) throw new IOException("Incomplete response");
+                    data[offset++] = (byte) b;
+                    continue;
+                }
                 offset += n;
             }
             return data;
@@ -131,6 +175,7 @@ final class EbookClient {
         for (int hop = 0; hop <= 4; hop++) {
             if (System.nanoTime() - deadline >= 0) throw new TimeoutError();
             HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+            DownloadProgress progress = null;
             try {
                 connection.setInstanceFollowRedirects(false);
                 connection.setUseCaches(false);
@@ -155,8 +200,14 @@ final class EbookClient {
                 }
                 long length = connection.getContentLengthLong();
                 if (length > limit) throw new IOException("Too large");
+                if (!catalog) {
+                    progress = new DownloadProgress();
+                    progress.total = length;
+                    DOWNLOADS.put(path, progress);
+                }
                 try (InputStream stream = connection.getInputStream()) {
-                    byte[] data = readBody(stream, deadline, limit, length);
+                    InputStream counted = progress == null ? stream : new ProgressInputStream(stream, progress);
+                    byte[] data = readBody(counted, deadline, limit, length);
                     if (length >= 0 && data.length != length) throw new IOException("Incomplete response");
                     if (catalog) {
                         int first = 0;
@@ -170,7 +221,10 @@ final class EbookClient {
                     }
                     return new Result(data);
                 }
-            } finally { connection.disconnect(); }
+            } finally {
+                if (progress != null) DOWNLOADS.remove(path, progress);
+                connection.disconnect();
+            }
         }
         throw new IOException("Redirect limit");
     }

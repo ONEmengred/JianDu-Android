@@ -74,13 +74,46 @@ window.Ebooks=(()=>{
     if(!files.length)fail('这一期没有可下载的 EPUB 或 PDF。');
     return {...meta,files};
   }
-  async function download(path){
-    const response=await request('/api/ebook?path='+encodeURIComponent(path),250000);
-    let bytes;
-    try{bytes=new Uint8Array(await response.arrayBuffer())}catch{fail('下载未完成，请重试。')}
-    if(!bytes.length)fail('下载内容为空，请重试。');
-    if(bytes.length>MAX_FILE)fail('文件超过 64 MB，暂不支持本机保存。');
-    return bytes;
+  async function download(path,onProgress){
+    let stopped=false,polling=false,finished=false,lastLoaded=-1,lastTotal=-1,timer=null;
+    const emit=(rawLoaded,rawTotal,force=false)=>{
+      if(!onProgress)return;
+      let loaded=Number(rawLoaded),total=Number(rawTotal);
+      loaded=Number.isFinite(loaded)&&loaded>=0?Math.floor(loaded):0;
+      total=Number.isFinite(total)&&total>0?Math.floor(total):-1;
+      if(total>0&&loaded>total)loaded=total;
+      // Poll responses can race with completion or jump between API/raw hosts; keep reported bytes monotonic.
+      if(!force){
+        if(loaded<lastLoaded)return;
+        if(total>0&&lastTotal>0&&total<lastTotal)return;
+        if(loaded===lastLoaded&&total===lastTotal)return;
+      }
+      lastLoaded=loaded;lastTotal=total;
+      try{onProgress({loaded,total})}catch{}
+    };
+    const poll=async()=>{
+      if(!onProgress||stopped||polling||finished)return;
+      polling=true;
+      try{
+        const response=await fetch('/api/ebook-progress?path='+encodeURIComponent(path),{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+        if(response.ok&&!stopped&&!finished){const data=await response.json();if(!stopped&&!finished)emit(data?.loaded,data?.total)}
+      }catch{}
+      finally{polling=false}
+    };
+    if(onProgress){timer=setInterval(poll,250);emit(0,-1);poll()}
+    try{
+      const response=await request('/api/ebook?path='+encodeURIComponent(path),250000);
+      let bytes;
+      try{bytes=new Uint8Array(await response.arrayBuffer())}catch{fail('下载未完成，请重试。')}
+      if(!bytes.length)fail('下载内容为空，请重试。');
+      if(bytes.length>MAX_FILE)fail('文件超过 64 MB，暂不支持本机保存。');
+      finished=true;
+      emit(bytes.length,bytes.length,true);
+      return bytes;
+    }finally{
+      stopped=true;
+      if(timer)clearInterval(timer);
+    }
   }
   function decode(bytes){
     if(!bytes||!bytes.length)return '';

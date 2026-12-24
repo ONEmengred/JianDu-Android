@@ -106,10 +106,10 @@ for(const section of ['cloud-backup','device-transfer']){
   }
 }
 
-// Split reader: the splitter is loaded before app.js, the Shadow DOM view exists, and the CSP keeps blob-only images.
+// Split reader: the splitter is loaded before app.js, both views share the single reader, and the CSP keeps blob-only images.
 const index=read('web/index.html');
 assert.ok(index.indexOf('src="splitter.js"')>0&&index.indexOf('src="splitter.js"')<index.indexOf('src="app.js"'),'splitter.js loads before app.js');
-assert.match(index,/id="rich"[^>]*hidden/,'single-article reading view');
+assert.match(index,/<main id="reader" hidden>/,'single-article reading view');
 const csp=/http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(index);
 assert.ok(csp,'content security policy present');
 assert.match(csp[1],/default-src 'self'/,'CSP default-src self');
