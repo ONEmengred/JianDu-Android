@@ -1,7 +1,28 @@
 const {chromium}=require('playwright-core');
-const path=require('node:path'),assert=require('node:assert/strict');
+const path=require('node:path'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
 const {pathToFileURL}=require('node:url');
-const launch=()=>chromium.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+function chromeCandidates(){
+ const home=os.homedir();
+ if(process.platform==='win32'){
+  const roots=[process.env.PROGRAMFILES||'C:\\Program Files',process.env['PROGRAMFILES(X86)']||'C:\\Program Files (x86)',process.env.LOCALAPPDATA||path.join(home,'AppData','Local')];
+  return [...new Set([...roots.map(r=>path.join(r,'Google','Chrome','Application','chrome.exe')),path.join(process.env.LOCALAPPDATA||path.join(home,'AppData','Local'),'Chromium','Application','chrome.exe')])];
+ }
+ if(process.platform==='darwin'){
+  return ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',path.join(home,'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),'/Applications/Chromium.app/Contents/MacOS/Chromium',path.join(home,'Applications/Chromium.app/Contents/MacOS/Chromium')];
+ }
+ return ['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/local/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','/usr/local/bin/chromium','/snap/bin/chromium'];
+}
+function findChrome(){
+ const env=(process.env.CHROME||'').trim();
+ if(env){
+  if(fs.existsSync(env))return env;
+  throw new Error(`未找到 Chrome：环境变量 CHROME 指向的可执行文件不存在：${env}`);
+ }
+ const found=chromeCandidates().find(p=>fs.existsSync(p));
+ if(found)return found;
+ throw new Error('未找到可用的 Chrome/Chromium 浏览器。请设置 CHROME 环境变量指向浏览器可执行文件（例如 Windows：C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe）。已探测：\n'+chromeCandidates().join('\n'));
+}
+const launch=async()=>chromium.launch({executablePath:findChrome(),headless:true});
 const root=path.resolve('tests/imports');
 async function run(){
  const browser=await launch();try{
@@ -18,4 +39,4 @@ async function run(){
  }
  }finally{await browser.close()}
 }
-if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});module.exports={launch};
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});module.exports={launch,findChrome,chromeCandidates};

@@ -612,7 +612,7 @@ function bookmark(at){
 function settings(){
   const group=(label,html)=>`<div class="block"><span class="label">${label}</span><div class="segment">${html}</div></div>`;
   const options=(key,list)=>list.map(([v,text])=>btn('pref',text,String(prefs[key])===String(v)?'on':'',key+':'+v)).join('');
-  show('settings',head('阅读设置')+group('翻页方式',options('mode',[['scroll','上下滚动'],['page','左右翻页']]))+group('正文字号',btn('size','A−','zoom','-1','缩小字号')+`<span class="value">${prefs.size}</span>`+btn('size','A+','zoom','1','放大字号'))+group('行距',options('spacing',[[1.48,'紧凑'],[1.76,'标准'],[2.02,'宽松']]))+group('纸张',options('theme',[['light','暖白'],['sepia','羊皮纸'],['night','夜间']]))+btn('close','完成','primary wide'));
+  show('settings',head('阅读设置')+group('翻页方式',options('mode',[['scroll','上下滚动'],['page','左右翻页']]))+group('正文字号',btn('size','A−','zoom','-1','缩小字号')+`<span class="value">${prefs.size}</span>`+btn('size','A+','zoom','1','放大字号'))+group('行距',options('spacing',[[1.48,'紧凑'],[1.76,'标准'],[2.02,'宽松']]))+group('纸张',options('theme',[['light','暖白'],['sepia','羊皮纸'],['night','夜间']]))+btn('backup',icon('download')+'数据备份与迁移','secondary wide')+btn('close','完成','primary wide'));
 }
 function contents(){
   const ms=marks.filter(m=>m.id===current.id),lines=Array.from(flow.querySelectorAll('[data-p]')),skip=Math.max(1,Math.ceil(lines.length/100));
@@ -655,6 +655,60 @@ async function importFile(input){
   finally{busy=false;file.value=''}
 }
 file.addEventListener('change',()=>importFile(file.files[0]));
+const backupFile=document.getElementById('backupFile');
+let backupNote='',pendingBackup=null;
+function backup(){
+  show('backup',head('数据备份与迁移')+`<p class="sheetText">可将本机的设置、阅读进度、书签、生词、成绩、书架文档与单篇拆分内容导出为一个 JSON 备份文件，也可从备份文件恢复。导出和导入都在本机完成，不会联网。</p><p class="sheetText">文档正文、单篇正文与图片会随备份一同导出；若备份整体超过 8 MB，则只导出元数据（标题、目录、进度与设置等），并在完成后提示。导入前会先校验文件；本机已有数据时需确认覆盖，失败时会恢复原有数据。</p>`+(backupNote?`<p class="meta" role="status">${esc(backupNote)}</p>`:'')+`<div class="row">${btn('backupExport',icon('download')+'导出备份','secondary grow')}${btn('backupImport',icon('doc')+'导入备份','secondary grow')}</div>`+btn('close','完成','primary wide'));
+}
+async function exportBackup(){
+  try{
+    const result=await JDBackup.exportData();
+    const url=URL.createObjectURL(new Blob([result.json],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download=JDBackup.backupFileName();document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    backupNote=result.metaOnly?'本次备份仅含元数据（不含正文与图片）。导出时数据超过 8 MB，导入后本机已有的同篇正文与图片会保留。':'已导出含正文与图片的完整备份，请在设备的下载目录中查看。';
+    backup();
+    toast(result.metaOnly?'仅导出元数据（不含正文与图片）':'备份文件已导出');
+  }catch(e){
+    pendingBackup=null;
+    show('backup',head('导出未完成')+`<p class="sheetText" role="alert">${esc(e.message||'备份文件无法导出。')}</p>`+btn('backup','返回','primary wide'));
+  }
+}
+function backupImportConfirm(text){
+  let meta=false;
+  try{meta=JSON.parse(text).contentIncluded===false}catch(_){}
+  pendingBackup=text;
+  show('backup',head('覆盖本机数据？')+`<p class="sheetText" role="alert">本机已有学习数据。导入备份将覆盖当前的设置、学习记录、书架文档与单篇拆分内容，且无法撤销。${meta?'该备份仅含元数据（不含正文与图片）：导入后本机已有的同篇正文与图片会保留。':''}</p>`+`<div class="row">${btn('backupCancel','取消','secondary grow')}${btn('backupConfirm','确认覆盖导入','primary grow')}</div>`);
+}
+function backupFailed(message){
+  pendingBackup=null;
+  show('backup',head('导入未完成')+`<p class="sheetText" role="alert">${esc(message||'备份文件无法导入。')}</p><p class="sheetText">本机原有数据保持不变。</p><div class="row">${btn('backup','重新选择备份','secondary grow')}${btn('close','完成','primary grow')}</div>`);
+}
+async function readBackupFile(f){
+  if(!f)return;
+  let text;
+  try{text=await f.text()}catch(e){backupFailed('无法读取备份文件。');return}
+  pendingBackup=null;
+  try{
+    await JDBackup.importJSON(text,{force:false});
+    toast('已导入备份，正在刷新…');
+    setTimeout(()=>location.reload(),350);
+  }catch(e){
+    if(e&&e.code==='BACKUP_CONFLICT'){backupImportConfirm(text);return}
+    backupFailed(e&&e.message);
+  }
+}
+async function confirmBackupImport(){
+  if(!pendingBackup)return;
+  const text=pendingBackup;
+  try{
+    await JDBackup.importJSON(text,{force:true});
+    pendingBackup=null;
+    toast('已导入备份，正在刷新…');
+    setTimeout(()=>location.reload(),350);
+  }catch(e){backupFailed(e&&e.message)}
+}
+backupFile.addEventListener('change',()=>{const f=backupFile.files[0];backupFile.value='';if(f)readBackupFile(f)});
 const ebookPub=id=>Ebooks.publications.find(p=>p.id===id);
 const ebookIssues=pub=>Object.values(ebookData.pubs[pub.id]?.issues||{}).filter(issue=>issue&&Array.isArray(issue.files)).sort((a,b)=>b.time-a.time);
 const ebookSaved=path=>docs.find(d=>d.kind==='下载'&&d.ebook?.path===path);
@@ -1084,7 +1138,7 @@ async function removeDoc(id){
   }
   hide();render(true);toast('已从书架移除，生词仍保留');
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本及其单篇拆分内容、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+btn('close','知道了','primary wide'))}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按英文平均句长和长词占比分为一到五星，星越多越难。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本及其单篇拆分内容、学习记录与笔记保存在当前应用内。清除应用数据或卸载会删除它们。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，fflate · MIT，PDF.js · Apache 2.0。许可文件随安装包与源码提供。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+`<div class="row">${btn('backup',icon('download')+'数据备份与迁移','secondary grow')}${btn('close','知道了','primary grow')}</div>`)}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
@@ -1112,6 +1166,11 @@ async function action(a,v,b){
     case 'filter':filter=v;render();break;
     case 'read':openDoc(v);break;
     case 'about':about();break;
+    case 'backup':backupNote='';pendingBackup=null;backup();break;
+    case 'backupExport':return exportBackup();
+    case 'backupImport':backupFile.value='';backupFile.click();break;
+    case 'backupCancel':pendingBackup=null;backup();break;
+    case 'backupConfirm':return confirmBackupImport();
     case 'manage':manage(v);break;
     case 'clearHistory':delete history[v];save('history',history);hide();render(true);toast('阅读进度已清除');break;
     case 'confirmDelete':show('delete',head('从书架移除？')+'<p class="sheetText">将清除这篇文章的本机正文、进度和书签。原文件与生词本不受影响。</p><div class="row">'+btn('close','取消','secondary grow')+btn('delete','确认移除','primary grow',v)+'</div>');break;

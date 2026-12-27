@@ -84,6 +84,26 @@ assert.doesNotMatch(workflow,/allow_existing|--clobber/,'existing release assets
 assert.match(workflow,/gh release upload "\$TAG" "\$apk"/,'upload has no clobber flag');
 assert.match(workflow,/sha256sum/,'uploaded assets are verified by digest');
 assert.match(read('tools/package-source.py'),/\.github\/workflows\/release\.yml/,'workflow is in the source package');
+// Supply chain: every third-party action is pinned to a full commit SHA with a version comment.
+for(const m of workflow.matchAll(/^\s*uses:\s*([^\s#]+)(?:\s+(.*))?$/gm)){
+  const ref=m[1];
+  assert.match(ref,/^[^@]+@[0-9a-f]{40}$/,`action ${ref} pinned to a commit SHA`);
+}
+assert.match(workflow,/actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7/,'checkout pinned');
+assert.match(workflow,/actions\/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6/,'setup-java pinned');
+assert.match(workflow,/gradle\/actions\/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6/,'setup-gradle pinned');
+const wrapper=read('gradle/wrapper/gradle-wrapper.properties');
+assert.match(wrapper,/gradle-8\.9-bin\.zip/,'wrapper uses Gradle 8.9');
+assert.match(wrapper,/^distributionSha256Sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab$/m,'wrapper checksum pinned to official Gradle 8.9 SHA-256');
+const dependabot=read('.github/dependabot.yml');
+assert.match(dependabot,/package-ecosystem: npm/,'dependabot watches npm');
+assert.match(dependabot,/package-ecosystem: gradle/,'dependabot watches gradle');
+assert.match(dependabot,/package-ecosystem: github-actions/,'dependabot watches github-actions');
+assert.equal((dependabot.match(/interval: weekly/g)||[]).length,3,'dependabot weekly for all three ecosystems');
+const pkgMeta=JSON.parse(read('package.json'));
+assert.equal(pkgMeta.packageManager,'pnpm@11.28.5','packageManager matches the workflow pnpm version');
+assert.ok(pkgMeta.engines&&pkgMeta.engines.node,'package.json declares Node engines');
+assert.match(workflow,/corepack prepare pnpm@11\.28\.5 --activate/,'workflow pnpm version matches packageManager');
 
 // WebView 92 baseline: CSS must not rely on features introduced after Chromium 92.
 const css=read('web/styles.css');
@@ -117,9 +137,10 @@ assert.match(csp[1],/connect-src 'self'/,'CSP connect-src self');
 assert.match(csp[1],/img-src 'self' data: blob:/,'CSP allows local blob images only');
 assert.match(csp[1],/object-src 'none'/,'CSP blocks plugins');
 const sourceList=read('tools/package-source.py');
-for(const file of ['web/splitter.js','tests/split.cjs','tools/split_ebook.py','tools/split_ebook_README.md']){
+for(const file of ['web/splitter.js','web/backup.js','tests/split.cjs','tests/backup.cjs','tools/split_ebook.py','tools/split_ebook_README.md','.github/dependabot.yml']){
   assert.ok(sourceList.includes(`'${file}'`),`${file} is in the source package`);
 }
+assert.ok(index.indexOf('src="backup.js"')>0&&index.indexOf('src="backup.js"')<index.indexOf('src="app.js"'),'backup.js loads before app.js');
 
 // Every test script has to run from `npm test`; a new test file cannot be silently skipped.
 const pkg=JSON.parse(read('package.json'));

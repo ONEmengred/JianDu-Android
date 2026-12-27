@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    '.gitattributes', '.gitignore', '.github/workflows/release.yml',
+    '.gitattributes', '.gitignore', '.github/workflows/release.yml', '.github/dependabot.yml',
     'README.md', 'build.gradle', 'settings.gradle', 'gradle.properties',
     'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'app/build.gradle',
     'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties',
@@ -21,7 +21,7 @@ FILES = (
     'app/src/main/res/drawable/ic_book.xml', 'app/src/main/res/xml/data_extraction_rules.xml',
     'app/src/main/res/values/styles.xml',
     'app/src/main/res/values/strings.xml', 'app/src/main/res/values-v27/styles.xml',
-    'web/index.html', 'web/fixture.html', 'web/styles.css', 'web/app.js',
+    'web/index.html', 'web/fixture.html', 'web/styles.css', 'web/app.js', 'web/backup.js',
     'web/bilingual.js', 'web/study.js', 'web/translation.js',
     'web/discovery.js', 'web/nasa.js', 'web/dictionary.js', 'web/importer.js',
     'web/ebooks.js', 'web/splitter.js', 'web/stories.js', 'web/icon.svg', 'web/paper.svg', 'web/river.svg', 'web/stars.svg',
@@ -32,7 +32,7 @@ FILES = (
     'app/src/androidTest/java/cn/jiandu/reader/ReaderActivityTest.java',
     'tests/fixtures.py', 'tests/imports.cjs', 'tests/reader.cjs', 'tests/discovery.cjs',
     'tests/study.cjs', 'tests/notes.cjs', 'tests/storage.cjs', 'tests/ebooks.cjs', 'tests/split.cjs', 'tests/bilingual.cjs', 'tests/sources.cjs',
-    'tests/consistency.cjs',
+    'tests/backup.cjs', 'tests/consistency.cjs',
     'tests/NasaClientTest.java', 'tests/EbookClientTest.java', 'tests/imports/gbk.txt', 'tests/imports/sample.txt',
     'tests/imports/sample.docx', 'tests/imports/sample.pptx', 'tests/imports/sample.pdf',
     'tests/imports/scan.pdf', 'tools/dictionary.py', 'tools/vendor.cjs',
