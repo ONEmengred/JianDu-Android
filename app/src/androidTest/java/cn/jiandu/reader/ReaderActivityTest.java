@@ -152,9 +152,9 @@ public class ReaderActivityTest extends ActivityInstrumentationTestCase2<ReaderA
     }
 
     public void testVersionAndWebViewFloorConstants() {
-        assertEquals("0.5.0", AppInfo.VERSION_NAME);
+        assertEquals("0.5.1", AppInfo.VERSION_NAME);
         assertEquals(14, AppInfo.VERSION_CODE);
         assertEquals(92, AppInfo.MIN_WEBVIEW_MAJOR);
-        assertEquals("JianDu/0.5.0", AppInfo.UA_PREFIX);
+        assertEquals("JianDu/0.5.1", AppInfo.UA_PREFIX);
     }
 }

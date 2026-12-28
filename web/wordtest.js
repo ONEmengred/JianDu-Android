@@ -1,17 +1,49 @@
 'use strict';
 /* 笺读 0.5.0 · 单词水平小测试（阶段 C）
    纯端上 3PL IRT 自适应引擎：c=0.25 固定，EAP 估计，Fisher 信息选题。
-   状态只写本机 localStorage（jd.wordtest / jd.wordtest.cal），无账号、无云同步。
-   暴露 window.WordTest 与 module.exports（供 node 单测）。 */
+   难度调优（0.5.x）：
+   - 先验更保守：四级 μ=-1.6 / 六级 μ=-0.9 / 考研 μ=-0.5（sd=1.0）；
+   - 起始题更易：前 3 题（START_EASE_COUNT）从当前 θ 下最可能答对的真实题起步（先易后难），
+     第 4 题起回到 Fisher 自适应；START_EASE_OFFSET/START_EASE_STEP 记录起始带下移量；
+   - 答错更敏感下移：答错似然权重 WRONG_WEIGHT=1.35（答对仍按反应时 0.55–1 加权），
+     单题权重有上限，避免一题错就崩到下限；
+   - 伪词位置 [8,16,24]，30 题内最多 3 个，保留猜伪词检测（pseudoAsked>=2 且错率>=0.5）。
+   状态只写本机 localStorage（jd.wordtest / jd.wordtest.cal / jd.wordtest.progress），
+   无账号、无云同步。暴露 window.WordTest 与 module.exports（供 node 单测）。
+
+   ---- 0.5.x 进度保留 API（供 app.js 使用）----
+   hasProgress() -> boolean
+     是否有未完成会话的进度（至少答过 1 题且未完成；存于 jd.wordtest.progress）。
+   progress() -> { answered, total, number, theta, se, prior, real, pseudoAsked,
+                   pseudoWrong, done } | null
+     优先读内存中的当前会话，否则读已保存进度；都没有返回 null。
+     至少含 { answered, total }（total 恒为 MAX_QUESTIONS=30）。
+   resume() -> { done:false, question:{...} } | { done:true, result:{...} } | null
+     继续上次会话，返回值与 start()/answer() 一致；无进度、或题库尚未加载时返回 null。
+     调用前请先 await WordTest.loadBank()。
+   clearProgress() -> boolean
+     清除已保存进度并丢弃内存中的会话（不影响已完成的 jd.wordtest 结果）。
+   currentEstimate() -> { theta, targetLevel, se, answered, total, done, source } | null
+     有已完成结果时返回结果估计（done:true, source:'result'，answered=total=该次题数）；
+     否则有进行中进度时返回进行中估计（done:false, source:'progress'，total=30）；
+     都没有返回 null。
+   start(prior) 开始新测试时清除旧进度；每次 answer 后保存进度；完成最后一题时清除进度；
+   forget() 同时清除 jd.wordtest、jd.wordtest.cal 与 jd.wordtest.progress。
+   注意：退出小测（UI quit）不要调用 clearProgress()，进度由引擎在每次 answer 后自动保留。 */
 const WordTest = (() => {
   const STATE_KEY = 'jd.wordtest';
   const CAL_KEY = 'jd.wordtest.cal';
+  const PROGRESS_KEY = 'jd.wordtest.progress';
   const C = 0.25;
   const GRID_MIN = -4, GRID_MAX = 4, GRID_STEP = 0.05;
   const MAX_QUESTIONS = 30;
   const SE_STOP = 0.3;
   const MIN_REAL_FOR_EARLY_STOP = 6;
-  const PSEUDO_POSITIONS = [4, 10, 17, 24];
+  const PSEUDO_POSITIONS = [8, 16, 24];
+  const START_EASE_COUNT = 3;
+  const START_EASE_OFFSET = 1.2;
+  const START_EASE_STEP = 0.1;
+  const WRONG_WEIGHT = 1.35;
   const A_MIN = 0.6, A_MAX = 2.4, B_MIN = -3.5, B_MAX = 3.5;
   const THETA_MIN = -3.5, THETA_MAX = 3.5;
   const LOOKUP_STEP = 0.015, LOOKUP_MIN = -0.3;
@@ -20,9 +52,9 @@ const WordTest = (() => {
   const STAR_OFFSET_PER_THETA = 0.35, STAR_OFFSET_MAX = 0.7;
   const LEVEL_CUTS = [15, 32, 52, 60];
   const PRIORS = Object.freeze({
-    cet4: Object.freeze({ label: '四级', mu: -0.7, sd: 1.0, desc: '大学英语四级' }),
-    cet6: Object.freeze({ label: '六级', mu: 0.1, sd: 1.0, desc: '大学英语六级' }),
-    kaoyan: Object.freeze({ label: '考研', mu: 0.5, sd: 1.0, desc: '考研英语' })
+    cet4: Object.freeze({ label: '四级', mu: -1.6, sd: 1.0, desc: '大学英语四级' }),
+    cet6: Object.freeze({ label: '六级', mu: -0.9, sd: 1.0, desc: '大学英语六级' }),
+    kaoyan: Object.freeze({ label: '考研', mu: -0.5, sd: 1.0, desc: '考研英语' })
   });
 
   const GRID = [];
@@ -60,6 +92,11 @@ const WordTest = (() => {
       if (typeof localStorage === 'undefined' || !localStorage) return false;
       localStorage.setItem(key, JSON.stringify(val)); return true;
     } catch (e) { return false; }
+  }
+  function storeRemove(key) {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) localStorage.removeItem(key);
+    } catch (e) { /* ignore */ }
   }
   function notify() {
     try {
@@ -279,6 +316,12 @@ const WordTest = (() => {
   /* ---- 会话 ---- */
   let session = null;
 
+  /* 前 START_EASE_COUNT 题的难度下移量：1.2 → 1.1 → 1.0，之后回到 0（纯自适应） */
+  function startEase(number) {
+    if (number > START_EASE_COUNT) return 0;
+    return Math.max(0, START_EASE_OFFSET - START_EASE_STEP * (number - 1));
+  }
+
   function chooseNext() {
     const b = bank();
     if (!b || !session) return null;
@@ -295,11 +338,18 @@ const WordTest = (() => {
     }
     let best = null, bi = -1;
     const th = session.theta;
+    const ease = startEase(number);
     for (const it of b.real) {
       if (session.used[it.id]) continue;
       const p = params(it);
-      const info = fisher(th, p.a, p.b);
-      if (info > bi) { bi = info; best = it; }
+      if (ease > 0) {
+        /* 起始带（先易后难）：优先挑当前 θ 下最可能答对的真实题；概率相同取 b 更低者 */
+        const pr = prob(th, p.a, p.b);
+        if (pr > bi + 1e-9 || (Math.abs(pr - bi) <= 1e-9 && best && p.b < best.b)) { bi = pr; best = it; }
+      } else {
+        const info = fisher(th, p.a, p.b);
+        if (info > bi) { bi = info; best = it; }
+      }
     }
     if (best) { session.used[best.id] = true; return { item: best, pseudo: false }; }
     for (const it of b.pseudo) {
@@ -326,19 +376,142 @@ const WordTest = (() => {
     };
   }
   function current() { return question(); }
-  function progress() {
-    if (!session) return null;
+
+  /* ---- 进度持久化：每次 answer 后保存未完成会话；完成/forget/clearProgress 时清除 ---- */
+  function serializeSession(s) {
     return {
-      answered: session.asked.length,
+      version: 1,
+      prior: s.prior, mu: s.mu, sd: s.sd,
+      logPost: s.logPost.map(v => Math.round(v * 1e6) / 1e6),
+      asked: s.asked.map(a => ({ id: a.id, pseudo: !!a.pseudo, correct: !!a.correct, rt: a.rt, weight: a.weight })),
+      used: Object.assign({}, s.used),
+      realCount: s.realCount, pseudoAsked: s.pseudoAsked, pseudoWrong: s.pseudoWrong,
+      theta: s.theta, se: s.se,
+      current: s.current ? { id: s.current.item.id, pseudo: !!s.current.pseudo } : null,
+      startedAt: s.startedAt || Date.now(), savedAt: Date.now()
+    };
+  }
+  function saveProgress() {
+    if (!session || session.done) return false;
+    if (!session.asked.length) return false; /* 至少答过 1 题才保留进度 */
+    return storeSet(PROGRESS_KEY, serializeSession(session));
+  }
+  function readProgress() {
+    const p = storeGet(PROGRESS_KEY);
+    if (!p || typeof p !== 'object' || p.version !== 1) return null;
+    if (p.done || !Array.isArray(p.asked) || !p.asked.length) return null;
+    return p;
+  }
+  function restoreSession(saved) {
+    const b = bank();
+    if (!b || !b.items.length) return null;
+    if (!saved || !PRIORS[saved.prior]) return null;
+    if (!Array.isArray(saved.logPost) || saved.logPost.length !== GRID.length) return null;
+    if (!saved.current || !saved.current.id) return null;
+    const pool = saved.current.pseudo ? b.pseudo : b.real;
+    let curItem = null;
+    for (const it of pool) if (it.id === saved.current.id) { curItem = it; break; }
+    if (!curItem) return null;
+    const prior = PRIORS[saved.prior];
+    const asked = [];
+    for (const a of saved.asked) {
+      if (!a || typeof a !== 'object') continue;
+      asked.push({ id: String(a.id), pseudo: !!a.pseudo, correct: !!a.correct, rt: Number(a.rt) || 0, weight: Number(a.weight) || 0 });
+    }
+    if (!asked.length) return null;
+    const s = {
+      prior: saved.prior,
+      mu: Number.isFinite(saved.mu) ? saved.mu : prior.mu,
+      sd: Number.isFinite(saved.sd) ? saved.sd : prior.sd,
+      logPost: saved.logPost.map(Number),
+      asked: asked,
+      used: {},
+      realCount: 0, pseudoAsked: 0, pseudoWrong: 0,
+      theta: Number.isFinite(saved.theta) ? saved.theta : prior.mu,
+      se: Number.isFinite(saved.se) ? saved.se : prior.sd,
+      current: { item: curItem, pseudo: !!saved.current.pseudo },
+      done: false, result: null,
+      startedAt: saved.startedAt || Date.now()
+    };
+    for (const a of asked) {
+      s.used[a.id] = true;
+      if (a.pseudo) { s.pseudoAsked += 1; if (!a.correct) s.pseudoWrong += 1; }
+      else s.realCount += 1;
+    }
+    s.used[curItem.id] = true;
+    return s;
+  }
+  function hasProgress() {
+    if (session && !session.done && session.asked.length > 0) return true;
+    return !!readProgress();
+  }
+  function progress() {
+    if (session && !session.done && session.asked.length > 0) {
+      return {
+        answered: session.asked.length,
+        total: MAX_QUESTIONS,
+        number: session.asked.length + 1,
+        theta: round(session.theta, 3),
+        se: round(session.se, 3),
+        prior: session.prior,
+        real: session.realCount,
+        pseudoAsked: session.pseudoAsked,
+        pseudoWrong: session.pseudoWrong,
+        done: false
+      };
+    }
+    const p = readProgress();
+    if (!p) return null;
+    const answered = p.asked.length;
+    return {
+      answered: answered,
       total: MAX_QUESTIONS,
-      number: session.asked.length + 1,
-      theta: round(session.theta, 3),
-      se: round(session.se, 3),
-      prior: session.prior,
-      real: session.realCount,
-      pseudoAsked: session.pseudoAsked,
-      pseudoWrong: session.pseudoWrong,
-      done: !!session.done
+      number: Math.min(answered + 1, MAX_QUESTIONS),
+      theta: round(Number.isFinite(Number(p.theta)) ? Number(p.theta) : 0, 3),
+      se: round(Number.isFinite(Number(p.se)) ? Number(p.se) : 1, 3),
+      prior: p.prior,
+      real: Number.isFinite(Number(p.realCount)) ? Number(p.realCount) : p.asked.filter(a => a && !a.pseudo).length,
+      pseudoAsked: Number.isFinite(Number(p.pseudoAsked)) ? Number(p.pseudoAsked) : 0,
+      pseudoWrong: Number.isFinite(Number(p.pseudoWrong)) ? Number(p.pseudoWrong) : 0,
+      done: false
+    };
+  }
+  function resume() {
+    if (session && !session.done && session.current) return { done: false, question: question() };
+    const saved = readProgress();
+    if (!saved) return null;
+    const restored = restoreSession(saved);
+    if (!restored) return null;
+    session = restored;
+    return { done: false, question: question() };
+  }
+  function clearProgress() {
+    session = null;
+    storeRemove(PROGRESS_KEY);
+    return true;
+  }
+  function currentEstimate() {
+    const res = result();
+    if (res && res.done) {
+      const total = Number.isFinite(res.total) ? res.total : 0;
+      return {
+        theta: res.theta, targetLevel: res.targetLevel, se: res.se,
+        answered: total, total: total, done: true, source: 'result'
+      };
+    }
+    let th = null, se = null, answered = 0;
+    if (session && !session.done && session.asked.length > 0) {
+      th = session.theta; se = session.se; answered = session.asked.length;
+    } else {
+      const p = readProgress();
+      if (!p) return null;
+      th = Number(p.theta); se = Number(p.se); answered = p.asked.length;
+    }
+    if (!Number.isFinite(th)) return null;
+    return {
+      theta: round(th, 3), targetLevel: targetLevel(th),
+      se: round(Number.isFinite(se) ? se : 1, 3),
+      answered: answered, total: MAX_QUESTIONS, done: false, source: 'progress'
     };
   }
 
@@ -367,6 +540,7 @@ const WordTest = (() => {
     const entry = { at: rec.testedAt, prior: rec.prior, theta: rec.thetaTest, se: rec.se, real: rec.real, total: rec.total, guess: rec.guess };
     rec.history = [entry].concat(prevHist).slice(0, 10);
     saveState(rec);
+    storeRemove(PROGRESS_KEY);
     s.done = true; s.result = enrich(rec);
     notify();
     return s.result;
@@ -376,6 +550,7 @@ const WordTest = (() => {
     const key = PRIORS[priorKey] ? priorKey : 'cet6';
     const b = bank();
     if (!b || !b.items.length) throw new Error('题库尚未加载');
+    storeRemove(PROGRESS_KEY); /* 开始新测试即放弃旧进度 */
     const prior = PRIORS[key];
     const logPost = GRID.map(t => -0.5 * Math.pow((t - prior.mu) / prior.sd, 2));
     session = {
@@ -404,7 +579,8 @@ const WordTest = (() => {
       const idx = Number(choice);
       const guessIdx = (idx === 0 || idx === 1 || idx === 2 || idx === 3) ? idx : -1;
       const correct = guessIdx === cur.item.answer;
-      const weight = correct ? rtWeight(rt) : 1;
+      /* 答错权重 1.35：比答对更敏感地把 θ 下移；答对仍按反应时 0.55–1 加权 */
+      const weight = correct ? rtWeight(rt) : WRONG_WEIGHT;
       const p = params(cur.item);
       for (let i = 0; i < GRID.length; i++) {
         const pr = prob(GRID[i], p.a, p.b);
@@ -423,6 +599,7 @@ const WordTest = (() => {
     if (shouldStop) { finish(); return { done: true, result: session.result || result() }; }
     session.current = chooseNext();
     if (!session.current) { finish(); return { done: true, result: session.result || result() }; }
+    saveProgress();
     return { done: false, question: question() };
   }
 
@@ -467,13 +644,14 @@ const WordTest = (() => {
   }
   function forget() {
     session = null;
-    try { if (typeof localStorage !== 'undefined' && localStorage) { localStorage.removeItem(STATE_KEY); localStorage.removeItem(CAL_KEY); } } catch (e) { /* ignore */ }
+    try { if (typeof localStorage !== 'undefined' && localStorage) { localStorage.removeItem(STATE_KEY); localStorage.removeItem(CAL_KEY); localStorage.removeItem(PROGRESS_KEY); } } catch (e) { /* ignore */ }
   }
 
   return {
-    STATE_KEY: STATE_KEY, CAL_KEY: CAL_KEY,
+    STATE_KEY: STATE_KEY, CAL_KEY: CAL_KEY, PROGRESS_KEY: PROGRESS_KEY,
     PRIORS: PRIORS, CUTS: LEVEL_CUTS,
     MAX_QUESTIONS: MAX_QUESTIONS, SE_STOP: SE_STOP, PSEUDO_POSITIONS: PSEUDO_POSITIONS,
+    START_EASE_COUNT: START_EASE_COUNT, START_EASE_OFFSET: START_EASE_OFFSET, WRONG_WEIGHT: WRONG_WEIGHT,
     GRID: GRID, A_MIN: A_MIN, A_MAX: A_MAX, B_MIN: B_MIN, B_MAX: B_MAX,
     LOOKUP_STEP: LOOKUP_STEP, LOOKUP_MIN: LOOKUP_MIN, FEEDBACK_LIMIT: FEEDBACK_LIMIT,
     STAR_OFFSET_MAX: STAR_OFFSET_MAX,
@@ -481,6 +659,7 @@ const WordTest = (() => {
     params: params, readCal: readCal,
     bank: bank, loadBank: loadBank, installBank: installBank,
     start: start, answer: answer, current: current, question: question, progress: progress,
+    hasProgress: hasProgress, resume: resume, clearProgress: clearProgress, currentEstimate: currentEstimate,
     state: state, result: result, hasResult: hasResult, history: history, forget: forget,
     targetLevel: targetLevel, recommendBand: recommendBand, starOffset: starOffset,
     starPosition: starPosition, inverseStar: inverseStar, personalize: personalize,

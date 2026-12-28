@@ -138,3 +138,23 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 .wordResult .stars.big{font-size:30px;line-height:1.3;color:var(--accent);letter-spacing:4px;margin-top:4px}
 .wordResult .wordScore{font:700 23px/1.3 var(--serif);margin:2px 0 8px}
 .wordResult p{margin-top:4px}
+/* 0.5.1：小测入口、书架管理多选与单篇删除 */
+.wordEntry{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:11px 14px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.wordEntry .grow{min-width:0}
+.wordEntry strong{display:block;font:650 15px/1.4 var(--ui)}
+.wordEntry p{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.wordEntry .primary,.wordEntry .secondary{min-height:38px;padding:7px 14px;font-size:13px;flex:none}
+.manageBar{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--soft)}
+.manageBar strong{font:650 14px/1.4 var(--ui)}
+.manageBar .row{gap:8px}
+.manageBar .danger{min-height:40px;background:var(--card);border-radius:12px;justify-content:center}
+.pickBox{width:22px;height:22px;flex:none;border:1.5px solid var(--muted);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;margin-top:2px;background:var(--card);color:var(--card)}
+.pickBox.on{background:var(--brand);border-color:var(--brand)}
+.pickBox svg{width:14px;height:14px;stroke-width:2.4}
+.manageItem.on{background:var(--soft)}
+.manageItem.locked{opacity:.55}
+.manageItem.locked .story{cursor:default}
+.splitRow{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid var(--border)}
+.splitRow:last-child{border-bottom:0}
+.splitRow .splitArticle{flex:1;min-width:0;border-bottom:0}
+.splitRow>.icon{margin-top:10px}

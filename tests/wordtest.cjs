@@ -1,6 +1,6 @@
 'use strict';
-// 笺读 0.5.0 阶段 C · 单词水平小测（wordtest.js）、个性化难度与题库（web/wordbank.js）单测。
-// 引擎部分是纯 Node 测试；UI 流程用 Chromium 打开 web/index.html 验证。
+// 笺读 0.5.x · 单词水平小测（wordtest.js）、个性化难度与题库（web/wordbank.js）单测。
+// 引擎部分是纯 Node 测试（含 0.5.x 难度调优的典型四级用户模拟、进度保留 API）；UI 流程用 Chromium 打开 web/index.html 验证。
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
@@ -266,18 +266,253 @@ async function run() {
     }
   });
 
-  await test('engine writes only local keys jd.wordtest and jd.wordtest.cal', () => {
+  await test('engine writes only local keys jd.wordtest / jd.wordtest.cal / jd.wordtest.progress', () => {
     const st = fakeStorage();
     global.localStorage = st;
     W.forget();
     W.installBank(rawBank);
     let r = W.start('cet6');
-    let guard = 0;
-    while (!r.done && guard++ < 40) r = W.answer(0, 1500);
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'no progress before the first answer');
+    let guard = 0, sawProgress = false;
+    while (!r.done && guard++ < 40) {
+      r = W.answer(0, 1500);
+      if (!r.done) {
+        assert.ok(st.getItem('jd.wordtest.progress'), 'progress saved after each answer');
+        sawProgress = true;
+      }
+    }
+    assert.equal(sawProgress, true, 'session had at least one intermediate question');
     const keys = [...st._map.keys()].sort();
-    for (const k of keys) assert.ok(['jd.wordtest', 'jd.wordtest.cal'].includes(k), 'unexpected stored key ' + k);
+    for (const k of keys) assert.ok(['jd.wordtest', 'jd.wordtest.cal', 'jd.wordtest.progress'].includes(k), 'unexpected stored key ' + k);
     assert.ok(keys.includes('jd.wordtest'), 'jd.wordtest stored');
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'progress cleared when the last answer finishes the session');
     W.forget();
+    global.localStorage = fakeStorage();
+  });
+
+  // ---- 0.5.x 难度调优 ----
+  await test('difficulty tuning: conservative priors, easy start band, stronger wrong-answer shift, fewer pseudo items', () => {
+    const p4 = W.PRIORS.cet4, p6 = W.PRIORS.cet6, pk = W.PRIORS.kaoyan;
+    assert.ok(p4.mu <= -1.5 && p4.mu >= -1.9, 'cet4 prior mu lowered into -1.5..-1.9, got ' + p4.mu);
+    assert.ok(p6.mu < -0.5 && pk.mu < 0, 'cet6/kaoyan priors lowered: ' + p6.mu + ' / ' + pk.mu);
+    assert.ok(p4.mu < p6.mu && p6.mu < pk.mu, 'prior order kept');
+    for (const k of Object.keys(W.PRIORS)) assert.ok(W.PRIORS[k].sd >= 0.9 && W.PRIORS[k].sd <= 1.05, k + ' sd around 1: ' + W.PRIORS[k].sd);
+    assert.ok(W.WRONG_WEIGHT > 1, 'wrong answers weighted more than right ones');
+    assert.ok(W.WRONG_WEIGHT <= 1.5, 'wrong weight capped so one miss cannot crash theta');
+    assert.ok(W.START_EASE_COUNT >= 2 && W.START_EASE_COUNT <= 3, 'first 2-3 questions are easy start items');
+    assert.ok(W.START_EASE_OFFSET >= 1.0 && W.START_EASE_OFFSET <= 1.3, 'start band offset 1.0-1.3');
+    assert.ok(W.PSEUDO_POSITIONS.length <= 3, 'at most 3 pseudo positions: ' + W.PSEUDO_POSITIONS.length);
+    assert.ok(W.PSEUDO_POSITIONS.every(n => n >= 1 && n <= W.MAX_QUESTIONS), 'pseudo positions in range');
+    assert.ok(W.PSEUDO_POSITIONS[0] >= 8, 'first pseudo item not before question 8');
+    assert.ok(W.PSEUDO_POSITIONS.every((n, i) => i === 0 || n > W.PSEUDO_POSITIONS[i - 1]), 'pseudo positions ascending & distinct');
+  });
+
+  await test('start band: first real questions are the easy items for a typical CET-4 user (expected accuracy)', () => {
+    const thetaUser = -1.2;
+    const accAt = it => 1 / (1 + Math.exp(-it.a * (thetaUser - it.b))); /* 无猜测 2PL 真实作答 */
+    W.forget(); W.installBank(rawBank);
+    let r = W.start('cet4');
+    assert.equal(r.question.number, 1);
+    assert.equal(r.question.pseudo, false, 'first question is a real word');
+    const expected = [];
+    let guard = 0;
+    while (!r.done && expected.length < 3 && guard++ < 5) {
+      const q = r.question;
+      if (!q.pseudo) {
+        const it = byWord.get(q.word);
+        expected.push(accAt(it));
+        const correct = accAt(it) >= 0.5;
+        r = W.answer(correct ? it.answer : (it.answer + 1) % 4, 2500);
+      } else {
+        r = W.answer(-1, 2500);
+      }
+    }
+    assert.equal(expected.length, 3, 'first 3 questions are real words');
+    assert.ok(expected[0] >= 0.7, 'question 1 expected accuracy >= 0.7, got ' + expected[0].toFixed(3));
+    assert.ok((expected[0] + expected[1]) / 2 >= 0.7, 'first-2 expected accuracy >= 0.7, got ' + ((expected[0] + expected[1]) / 2).toFixed(3));
+    assert.ok((expected[0] + expected[1] + expected[2]) / 3 >= 0.6, 'first-3 expected accuracy >= 0.6, got ' + ((expected[0] + expected[1] + expected[2]) / 3).toFixed(3));
+    W.forget();
+  });
+
+  await test('typical CET-4 user simulation: easy first questions, reasonable final estimate, <= 3 pseudo items', () => {
+    const thetaUser = -1.2, runs = 300;
+    let seed = 20261228 >>> 0;
+    const rng = () => {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    let nFirst2 = 0, hitFirst2 = 0, nFirst3 = 0, hitFirst3 = 0, nReal = 0, hitReal = 0;
+    let maxPseudo = 0, sumPseudo = 0, sumTarget = 0, sumTheta = 0, minTheta = 9, maxTheta = -9, sumTotal = 0;
+    for (let run = 0; run < runs; run++) {
+      W.forget(); W.installBank(rawBank);
+      let r = W.start('cet4');
+      let realIdx = 0, guard = 0;
+      while (!r.done && guard++ < 40) {
+        const q = r.question;
+        let choice;
+        if (q.pseudo) choice = -1; /* 诚实选“不认识” */
+        else {
+          const it = byWord.get(q.word);
+          const p = 1 / (1 + Math.exp(-it.a * (thetaUser - it.b)));
+          const correct = rng() < p;
+          realIdx++; nReal++;
+          if (correct) hitReal++;
+          if (realIdx <= 2) { nFirst2++; if (correct) hitFirst2++; }
+          if (realIdx <= 3) { nFirst3++; if (correct) hitFirst3++; }
+          choice = correct ? it.answer : (it.answer + 1) % 4;
+        }
+        r = W.answer(choice, 2500);
+      }
+      assert.equal(r.done, true, 'run ' + run + ' finished');
+      const res = W.result();
+      assert.ok(res && res.done, 'result saved');
+      assert.ok(res.targetLevel >= 1.5 && res.targetLevel <= 4.5, 'target level within band: ' + res.targetLevel);
+      assert.ok(res.pseudoAsked <= 3, 'pseudo count <= 3: ' + res.pseudoAsked);
+      assert.ok(res.real >= 6, 'at least 6 real items');
+      assert.ok(res.theta >= -3.5 && res.theta <= 3.5, 'theta bounded');
+      assert.ok(Math.abs(res.offsetStars) <= 0.7 + 1e-9, 'offset bounded');
+      maxPseudo = Math.max(maxPseudo, res.pseudoAsked); sumPseudo += res.pseudoAsked;
+      sumTarget += res.targetLevel; sumTheta += res.theta; sumTotal += res.total;
+      minTheta = Math.min(minTheta, res.theta); maxTheta = Math.max(maxTheta, res.theta);
+    }
+    const first2 = hitFirst2 / nFirst2, first3 = hitFirst3 / nFirst3, realAcc = hitReal / nReal;
+    const avgTarget = sumTarget / runs, avgTheta = sumTheta / runs, avgTotal = sumTotal / runs;
+    console.log(`  [sim] ${runs} runs thetaUser=${thetaUser}: first2=${first2.toFixed(3)} first3=${first3.toFixed(3)} realAcc=${realAcc.toFixed(3)} avgTotal=${avgTotal.toFixed(1)} avgPseudo=${(sumPseudo / runs).toFixed(2)} maxPseudo=${maxPseudo} avgTheta=${avgTheta.toFixed(2)} avgTarget=${avgTarget.toFixed(2)} thetaRange=[${minTheta},${maxTheta}]`);
+    assert.ok(first2 >= 0.7, 'first-2 expected accuracy >= 0.7, got ' + first2.toFixed(3));
+    assert.ok(first3 >= 0.6, 'first-3 real accuracy >= 0.6, got ' + first3.toFixed(3));
+    assert.ok(realAcc >= 0.55 && realAcc <= 0.75, 'overall real accuracy in 0.55-0.75, got ' + realAcc.toFixed(3));
+    assert.ok(maxPseudo <= 3, 'pseudo items <= 3 per session');
+    assert.ok(avgTarget >= 1.5 && avgTarget <= 2.6, 'avg target level reasonable: ' + avgTarget.toFixed(2));
+    assert.ok(avgTheta >= -2.5 && avgTheta <= -1.0, 'avg theta reasonable: ' + avgTheta.toFixed(2));
+    W.forget();
+  });
+
+  await test('one wrong answer lowers theta noticeably but never crashes to the floor', () => {
+    W.forget(); W.installBank(rawBank);
+    let r = W.start('cet4');
+    const q1 = r.question;
+    const before = q1.theta;
+    const it = byWord.get(q1.word);
+    r = W.answer((it.answer + 1) % 4, 2500);
+    assert.equal(r.done, false, 'test continues after a wrong first answer');
+    const after = r.question.theta;
+    assert.ok(after < before - 0.3, `wrong answer shifts theta down (${before} -> ${after})`);
+    assert.ok(after > -3.0, `theta stays above floor after one miss (${after})`);
+    assert.ok(r.question.se > 0 && r.question.se < 1.5, 'se stays reasonable: ' + r.question.se);
+    // 全错（伪词诚实）也不至于贴死下限，仍能完成并给出估计
+    let rr = W.start('cet4'), guard = 0;
+    while (!rr.done && guard++ < 40) {
+      const q = rr.question;
+      if (q.pseudo) rr = W.answer(-1, 2500);
+      else { const w = byWord.get(q.word); rr = W.answer((w.answer + 1) % 4, 2500); }
+    }
+    assert.equal(rr.done, true, 'all-wrong run finishes');
+    assert.ok(rr.result.theta >= -3.5 && rr.result.theta < W.PRIORS.cet4.mu, 'all-wrong theta stays within bounds and below the prior: ' + rr.result.theta);
+    assert.ok(rr.result.targetLevel >= 1.5, 'all-wrong target clamped to >= 1.5');
+    assert.ok(rr.result.se > 0 && rr.result.se <= 1.5, 'all-wrong se bounded');
+    W.forget();
+  });
+
+  // ---- 0.5.x 进度保留 API ----
+  await test('progress: saved after each answer, survives module reload, resume continues the same question, finish clears it', () => {
+    const st = fakeStorage();
+    global.localStorage = st;
+    W.forget(); W.installBank(rawBank);
+    assert.equal(W.hasProgress(), false, 'no progress before start');
+    assert.equal(W.progress(), null, 'progress() null before start');
+    assert.equal(W.currentEstimate(), null, 'currentEstimate() null before start');
+    assert.equal(W.resume(), null, 'resume() returns null without progress');
+    let r = W.start('cet4');
+    assert.equal(W.hasProgress(), false, 'nothing answered yet => no progress');
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'no progress stored before the first answer');
+    const q1 = r.question;
+    r = W.answer(0, 1800);
+    assert.equal(r.done, false);
+    assert.equal(W.hasProgress(), true, 'progress after first answer');
+    const p = W.progress();
+    assert.equal(p.answered, 1); assert.equal(p.total, W.MAX_QUESTIONS); assert.equal(p.number, 2);
+    assert.equal(p.prior, 'cet4'); assert.equal(p.done, false);
+    const raw = st.getItem('jd.wordtest.progress');
+    assert.ok(raw, 'stored under jd.wordtest.progress');
+    const saved = JSON.parse(raw);
+    assert.equal(saved.asked.length, 1, 'answered items saved');
+    assert.equal(saved.asked[0].id, byWord.get(q1.word).id, 'answered item id saved');
+    assert.equal(saved.current.id, byWord.get(r.question.word).id, 'next question saved');
+    assert.ok(Array.isArray(saved.logPost) && saved.logPost.length === W.GRID.length, 'posterior grid saved');
+    assert.equal(typeof saved.startedAt, 'number', 'start time saved');
+    const estP = W.currentEstimate();
+    assert.equal(estP.source, 'progress'); assert.equal(estP.done, false); assert.equal(estP.answered, 1);
+    assert.ok(Math.abs(estP.theta - r.question.theta) < 1e-9, 'currentEstimate theta matches progress theta');
+    // 模拟刷新页面：重新 require 模块（清掉内存会话），仅靠 localStorage 恢复
+    delete require.cache[require.resolve(path.join(root, 'web/wordtest.js'))];
+    const W2 = require(path.join(root, 'web/wordtest.js'));
+    assert.equal(W2.hasProgress(), true, 'hasProgress survives module reload');
+    assert.equal(W2.resume(), null, 'resume() returns null until the bank is loaded');
+    W2.installBank(rawBank);
+    assert.equal(W2.progress().answered, 1, 'progress() reads saved state after reload');
+    const r2 = W2.resume();
+    assert.ok(r2 && r2.done === false, 'resume returns { done:false, question }');
+    assert.equal(r2.question.word, r.question.word, 'resume returns the same next question');
+    assert.equal(r2.question.number, 2, 'resumes at question 2');
+    assert.equal(r2.question.theta, r.question.theta, 'theta restored');
+    assert.equal(r2.question.se, r.question.se, 'se restored');
+    assert.equal(r2.question.prior.label, '四级', 'prior restored');
+    assert.equal(W2.hasProgress(), true);
+    // 继续答完
+    let rr = r2, guard = 0;
+    while (!rr.done && guard++ < 40) rr = W2.answer(0, 1500);
+    assert.equal(rr.done, true, 'resumed session finishes');
+    assert.equal(W2.hasProgress(), false, 'progress cleared on finish');
+    assert.equal(W2.progress(), null);
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'progress key removed on finish');
+    const estR = W2.currentEstimate();
+    assert.equal(estR.source, 'result'); assert.equal(estR.done, true);
+    assert.equal(estR.answered, rr.result.total);
+    assert.equal(estR.theta, rr.result.theta);
+    assert.equal(W2.resume(), null, 'nothing to resume after finish');
+    W.clearProgress();
+    W2.forget();
+    global.localStorage = fakeStorage();
+  });
+
+  await test('progress: start() discards old progress, clearProgress() keeps a finished result, forget() clears everything', () => {
+    const st = fakeStorage();
+    global.localStorage = st;
+    W.forget(); W.installBank(rawBank);
+    let r = W.start('cet4');
+    r = W.answer(0, 1500);
+    assert.equal(W.hasProgress(), true, 'progress present');
+    W.start('cet6');
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'start() clears old progress');
+    assert.equal(W.hasProgress(), false, 'fresh start has no progress');
+    assert.equal(W.progress(), null);
+    let r2 = W.answer(0, 1500);
+    assert.equal(r2.done, false);
+    assert.equal(W.hasProgress(), true);
+    assert.equal(W.clearProgress(), true);
+    assert.equal(W.hasProgress(), false, 'clearProgress drops in-memory session');
+    assert.equal(W.progress(), null);
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'clearProgress removes stored progress');
+    // 已完成结果不受 clearProgress 影响
+    let rr = W.start('cet6'), guard = 0;
+    while (!rr.done && guard++ < 40) rr = W.answer(0, 1500);
+    assert.equal(W.hasResult(), true, 'result saved');
+    W.clearProgress();
+    assert.equal(W.hasResult(), true, 'clearProgress keeps finished result');
+    assert.equal(W.result().done, true);
+    // forget() 同时清 STATE_KEY、CAL_KEY、进度
+    let r3 = W.start('cet4');
+    r3 = W.answer(0, 1500);
+    assert.ok(st.getItem('jd.wordtest.progress'), 'progress exists before forget');
+    W.forget();
+    assert.equal(st.getItem('jd.wordtest'), null, 'STATE_KEY cleared');
+    assert.equal(st.getItem('jd.wordtest.cal'), null, 'CAL_KEY cleared');
+    assert.equal(st.getItem('jd.wordtest.progress'), null, 'progress cleared by forget');
+    assert.equal(W.hasProgress(), false);
+    assert.equal(W.currentEstimate(), null, 'no estimate after forget');
     global.localStorage = fakeStorage();
   });
 
@@ -399,17 +634,67 @@ async function run() {
       assert.equal(raw.stars, '★'.repeat(raw.baseLevel) + '☆'.repeat(5 - raw.baseLevel), 'raw difficulty restored');
     });
 
-    await test('UI: quiz quit discards the session without saving a result', async () => {
-      await page.evaluate(() => { localStorage.removeItem('jd.wordtest'); });
+    await test('UI: quiz quit keeps progress without saving a result, and says so', async () => {
+      await page.evaluate(() => { localStorage.removeItem('jd.wordtest'); localStorage.removeItem('jd.wordtest.progress'); });
       await page.reload(); await page.waitForSelector('.hero');
       await click('wordTestIntro');
       await page.waitForSelector('#sheet [data-do="wordTestStart"]');
       await click('wordTestStart', 'cet4');
       await page.waitForSelector('.wordBig');
+      assert.match(await page.innerText('#sheet'), /退出会保留进度/);
+      await page.locator('#sheet [data-do="wordAnswer"]').first().click();
+      await settle();
+      assert.equal(await page.locator('.wordBig').count(), 1, 'second question shown');
+      assert.match(await page.innerText('#sheet'), /第 2 \/ 30 题/);
       await click('wordTestQuit'); await settle();
       assert.equal(await page.locator('.wordBig').count(), 0, 'quiz closed');
       assert.equal(await page.evaluate(() => WordTest.hasResult()), false, 'no result saved on quit');
       assert.equal(await page.evaluate(() => WordTest.introSeen()), true, 'intro seen marked');
+      assert.equal(await page.evaluate(() => WordTest.hasProgress()), true, 'progress kept after quit');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('jd.wordtest.progress')).asked.length), 1, 'one answered question saved');
+    });
+
+    await test('UI: kept progress shows on home overview & settings, survives reload and resumes at question 2', async () => {
+      assert.equal(await page.locator('#wordEntry').count(), 1, 'overview word entry present');
+      assert.match(await page.innerText('#wordEntry'), /单词水平测试 · 进行中/);
+      assert.match(await page.innerText('#wordEntry'), /已答 1 \/ 30 题/);
+      assert.equal(await page.locator('.levelCard').count(), 0, 'one-time invite card stays hidden once intro seen');
+      await page.reload(); await page.waitForSelector('.hero');
+      assert.match(await page.innerText('#wordEntry'), /单词水平测试 · 进行中/, 'progress survives reload');
+      assert.match(await page.innerText('#wordEntry'), /已答 1 \/ 30 题/);
+      await click('wordTestResume', null, '#wordEntry');
+      await page.waitForSelector('.wordBig');
+      assert.match(await page.innerText('#sheet'), /第 2 \/ 30 题/, 'home entry resumes at question 2');
+      await click('wordTestQuit'); await settle();
+      // 设置页入口同样显示进度并可继续
+      await click('read', 'river');
+      await page.waitForSelector('.pages .paraNumber, [data-do="finish"]');
+      await click('settings');
+      const txt = await page.innerText('#sheet');
+      assert.match(txt, /单词水平测试进行中：已答 1 \/ 30 题，进度已保留。/);
+      assert.equal(await page.locator('#sheet [data-do="wordTestResume"]').count(), 1, 'settings resume button');
+      await click('wordTestResume', null, '#sheet');
+      await page.waitForSelector('.wordBig');
+      assert.match(await page.innerText('#sheet'), /第 2 \/ 30 题/, 'settings entry resumes at question 2');
+      // 继续答完：进度清除、保存结果、入口切换为“当前估计 + 重测”
+      let steps = 0;
+      while (steps < 40 && (await page.locator('.wordResult').count()) === 0) {
+        const count = await page.locator('#sheet [data-do="wordAnswer"]').count();
+        assert.equal(count, 5, 'four options + "not sure" per question');
+        await page.locator('#sheet [data-do="wordAnswer"]').first().click();
+        await settle();
+        steps++;
+      }
+      assert.equal(await page.locator('.wordResult').count(), 1, 'resumed session reaches the result');
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('jd.wordtest')));
+      assert.equal(saved.done, true, 'result saved after resuming');
+      assert.equal(saved.total, steps + 1, 'resumed total = 1 answered before quit + answered after resume');
+      assert.equal(await page.evaluate(() => WordTest.hasProgress()), false, 'progress cleared when resumed session finishes');
+      assert.equal(await page.evaluate(() => localStorage.getItem('jd.wordtest.progress')), null, 'progress key removed');
+      await page.reload(); await page.waitForSelector('.hero');
+      const entry = await page.innerText('#wordEntry');
+      assert.match(entry, /当前估计约 [\d.]+ 星/, 'home entry shows current estimate after finishing');
+      assert.equal(await page.locator('#wordEntry [data-do="wordTestIntro"]').count(), 1, 'home entry offers retest');
     });
   } finally {
     await browser.close();

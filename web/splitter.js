@@ -16,8 +16,7 @@
   const BLOCK_SEL='p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,td,dd';
   const STAND_BLOCK_TAGS=new Set(['p','div','section','article','aside','header','footer','main','h1','h2','h3','h4','h5','h6','blockquote','figure','figcaption','li','td','dd','th','pre','address']);
   const STAND_RE=/(?:stand-?first|dek|sub-?head|sub-?title|lede|standfirst)/i;
-  const DECL_RE=/<!DOCTYPE|<!ENTITY/i;
-  const DECL_MSG='电子书使用了不支持的内容声明。';
+  const DECL_MSG='这本 EPUB 的排版声明无法安全解析（含自定义实体或内部声明），已停止处理。这不是你的操作问题；请尝试换一个来源版本或重新下载，若仍报错，请反馈刊名和期号。';
 
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
   const fail=msg=>{throw new Error(msg)};
@@ -43,13 +42,33 @@
     }
     return out.length?out.join('/'):null;
   }
-  // Reject DOCTYPE/ENTITY before any XML/HTML parser sees the raw text (XXE/entity-expansion guard).
-  function rejectDecl(text){
-    if(DECL_RE.test(String(text||'')))fail(DECL_MSG);
-    return text;
+  // Allow plain DOCTYPE declarations (e.g. <!DOCTYPE html>, PUBLIC/SYSTEM forms) by stripping them
+  // before parsing, while still rejecting custom ENTITY declarations and DOCTYPE internal subsets
+  // (XXE/entity-expansion guard). Quotes inside a declaration are respected so a '>' or '[' in a
+  // public/system identifier does not end the scan early.
+  function stripDecl(text){
+    const src=String(text||'');
+    if(/<!ENTITY/i.test(src))fail(DECL_MSG);
+    let out='',last=0;
+    const re=/<!DOCTYPE/gi;
+    let match;
+    while((match=re.exec(src))){
+      let i=match.index+9,quote='',end=-1;
+      for(;i<src.length;i++){
+        const ch=src[i];
+        if(quote){if(ch===quote)quote='';continue}
+        if(ch==='"'||ch==="'"){quote=ch;continue}
+        if(ch==='['||ch==='>'){if(ch==='>')end=i;break}
+      }
+      if(end<0)fail(DECL_MSG);
+      out+=src.slice(last,match.index);
+      last=end+1;
+      re.lastIndex=end+1;
+    }
+    return last?out+src.slice(last):src;
   }
   function parseDoc(text){
-    rejectDecl(text);
+    text=stripDecl(text);
     try{
       const d=new DOMParser().parseFromString(text,'application/xhtml+xml');
       if(d.getElementsByTagName('parsererror').length===0)return d;
@@ -155,7 +174,6 @@
     const getFile=p=>files[p]||files[lookup.get(String(p).toLowerCase())];
     const containerText=files['META-INF/container.xml']?decode(files['META-INF/container.xml']):'';
     if(!containerText)fail('EPUB 缺少目录信息，无法解析。');
-    rejectDecl(containerText);
     const containerDoc=parseDoc(containerText);
     const rootfile=Array.from(containerDoc.getElementsByTagNameNS('*','rootfile'))
       .find(r=>r.getAttribute('media-type')==='application/oebps-package+xml'||/\.opf$/i.test(r.getAttribute('full-path')||''))
@@ -163,7 +181,6 @@
     const opfPath=rootfile&&rootfile.getAttribute('full-path');
     if(!opfPath||!getFile(opfPath))fail('EPUB 缺少内容清单，无法解析。');
     const opfRaw=decode(getFile(opfPath));
-    rejectDecl(opfRaw);
     const opfDoc=parseDoc(opfRaw);
     const opfBase=dirname(opfPath);
     const title=clean(opfDoc.getElementsByTagNameNS('*','title')[0]?.textContent||'').slice(0,220);
@@ -193,9 +210,9 @@
     const leaf=new Map(),parent=new Map();
     if(ncxPath&&getFile(ncxPath)){
       const ncxRaw=decode(getFile(ncxPath));
-      rejectDecl(ncxRaw);
+      const ncxText=stripDecl(ncxRaw);
       try{
-        const ncx=parseDoc(ncxRaw);
+        const ncx=parseDoc(ncxText);
         const base=dirname(ncxPath);
         const walk=nav=>{
           const label=clean(nav.getElementsByTagNameNS('*','navLabel')[0]?.getElementsByTagNameNS('*','text')[0]?.textContent||'');
@@ -374,7 +391,6 @@
       const data=getFile(href);
       if(!data)continue;
       const raw=decode(data);
-      rejectDecl(raw);
       const doc=parseDoc(raw);
       const base=href.split('/').pop().toLowerCase();
       const h1=firstTagText(doc,'h1'),h2=firstTagText(doc,'h2'),titleTag=firstTagText(doc,'title');

@@ -23,7 +23,7 @@ FILES = (
     'app/src/main/res/values/strings.xml', 'app/src/main/res/values-v27/styles.xml',
     'web/index.html', 'web/fixture.html', 'web/styles.css', 'web/app.js', 'web/backup.js',
     'web/bilingual.js', 'web/study.js', 'web/translation.js', 'web/difficulty.js', 'web/intake.js', 'web/pdfsplit.js',
-    'web/wordtest.js', 'web/wordbank.js',
+    'web/wordtest.js', 'web/wordbank.js', 'web/catalog-snapshot.js',
     'web/discovery.js', 'web/nasa.js', 'web/dictionary.js', 'web/importer.js',
     'web/ebooks.js', 'web/splitter.js', 'web/stories.js', 'web/icon.svg', 'web/paper.svg', 'web/river.svg', 'web/stars.svg',
     'web/lex/LICENSE-ECDICT.txt', 'web/lex/LICENSE-npm.txt', 'web/lex/info.js',
@@ -36,11 +36,12 @@ FILES = (
     'tests/fixtures.py', 'tests/imports.cjs', 'tests/reader.cjs', 'tests/discovery.cjs',
     'tests/study.cjs', 'tests/notes.cjs', 'tests/storage.cjs', 'tests/ebooks.cjs', 'tests/split.cjs', 'tests/bilingual.cjs', 'tests/sources.cjs',
     'tests/backup.cjs', 'tests/consistency.cjs', 'tests/difficulty.cjs', 'tests/intake.cjs', 'tests/pdfsplit.cjs', 'tests/wordtest.cjs',
+    'tests/epubcompat.cjs', 'tests/ui051.cjs', 'tests/translation.cjs',
     'tests/fixtures/difficulty.json',
     'tests/NasaClientTest.java', 'tests/EbookClientTest.java', 'tests/imports/gbk.txt', 'tests/imports/sample.txt',
     'tests/imports/sample.docx', 'tests/imports/sample.pptx', 'tests/imports/sample.pdf',
     'tests/imports/scan.pdf', 'tools/dictionary.py', 'tools/vendor.cjs',
-    'tools/split_ebook.py', 'tools/split_ebook_README.md', 'tools/build_tiers.py', 'tools/build_wordtest.py',
+    'tools/split_ebook.py', 'tools/split_ebook_README.md', 'tools/build_tiers.py', 'tools/build_wordtest.py', 'tools/build_catalog_snapshot.py',
     'tools/package-source.py',
 )
 

@@ -231,7 +231,12 @@ const Intake=(()=>{
       const chars=(typeof a.chars==='number'&&Number.isFinite(a.chars)&&a.chars>0)?a.chars:text.length;
       const images=(typeof a.images==='number'&&Number.isFinite(a.images)&&a.images>0)?a.images:0;
       const subtitleEn=a.standfirst==null?'':String(a.standfirst);
-      const introEn=a.intro==null?'':String(a.intro);
+      let introEn=a.intro==null?'':String(a.intro);
+      // 简介优先导语：导语（standfirst/dek）已存入 subtitleEn 并先于 intro 入队翻译。
+      // splitter 找不到首段时会把 standfirst 截成 intro 作回退；这种只是导语副本的
+      // intro 不再单独翻译，避免同一段导语被截断后再译一次、在预览里重复出现。
+      const lead=subtitleEn.trim(),introTrim=introEn.trim();
+      if(lead&&introTrim&&(introTrim===lead||lead.startsWith(introTrim)))introEn='';
       return {
         index:i,
         spine:a.spine,
@@ -401,6 +406,7 @@ const Intake=(()=>{
   }
 
   // ---- 翻译队列（仅 subtitle / intro；其余字段由别的模块负责） -------------------------
+  // subtitleEn 是导语（standfirst/dek），排在 introEn 之前翻译，保证简介优先得到导语译文。
   const TRANSLATION_FIELDS=[
     {kind:'subtitle',source:'subtitleEn',target:'subtitleZh'},
     {kind:'intro',source:'introEn',target:'introZh'}

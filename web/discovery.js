@@ -29,8 +29,10 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     return state;
   }
   // Only translate an English introduction that is not just the title.
+  // 有导语（standfirst/dek）时优先译导语，没有才退回目录摘要/正文开头。
   function introSource(row){
-    const text=String(Nasa.introduction(row)||'').trim();
+    const lead=row&&(row.standfirst!=null?String(row.standfirst):row.dek!=null?String(row.dek):'');
+    const text=String((lead&&lead.trim())||Nasa.introduction(row)||'').trim();
     return text&&text!==row.title&&/[A-Za-z]/.test(text)&&!cjk.test(text)?text:'';
   }
   function introLabel(row){
@@ -52,7 +54,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     const info=documentInfo(d);
     const zh=row.zh||(row.title===d.title?d.zh:'');
     const introZh=row.introZh||(row.title===d.title?d.introZh:'');
-    return attachDiff({...row,...info,intro:row.intro||row.summary||info.intro,zh,introZh,topic:row.topic||d.topic});
+    return attachDiff({...row,...info,intro:row.standfirst||row.dek||row.intro||row.summary||info.intro,zh,introZh,topic:row.topic||d.topic});
   }
   // 0.5.0：发现卡片也走新难度算法（切点 15/32/52/60）；只有标题/摘要时标「预估」。
   function attachDiff(row){
@@ -98,7 +100,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     const selectable=picking&&!d?.full&&(!task||task.error),on=selected.has(url);
     const failed=txFor(url).title==='failed';
     const subtitle=zh||(failed?'标题翻译未完成，稍后重试':translating?'正在翻译标题…':Translation.available()?'中文标题待翻译':'中文标题需在应用内翻译');
-    const intro=row.introZh||Nasa.introduction(row);
+    const intro=row.introZh||introSource(row)||Nasa.introduction(row);
     const body=`<span class="title" lang="en">${esc(title)}</span><span class="desc${zh?'':' muted'}">${esc(subtitle)}</span><span class="intro clamp">${esc(intro)}</span>${details(row)}`;
     const byline=`<span class="label grow">${esc(row.source)}${row.date?`<small>${date(row.date)}</small>`:''}</span>`;
     const saveAction=selectable?`<button type="button" data-do="discoverSelect" data-v="${esc(url)}" class="secondary" aria-pressed="${on}">${on?icon('check')+'已选':'选择'}</button>`:controls(row);
@@ -239,7 +241,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
         for(const row of reply.value){
           const old=groups[index].find(r=>r.url===row.url&&r.title===row.title);
           if(old?.zh)row.zh=old.zh;
-          if(old?.introZh)row.introZh=old.introZh;
+          if(old?.introZh&&introSource(old)===introSource(row))row.introZh=old.introZh;
         }
         failuresBySource.delete(site.name);updated[site.name]=Date.now();
         groups[index]=reply.value;
@@ -287,7 +289,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
         if(!findDocument(url)?.full){
           const edition=local(url);
           const article=edition?{...edition,...Nasa.metrics(edition.text),kind:'下载',art:'paper',full:true}:await Nasa.loadArticle(url);
-          if(!article.intro)article.intro=Nasa.introduction({...article,summary:task.row.summary});
+          if(!article.intro)article.intro=Nasa.introduction({...article,summary:task.row.standfirst||task.row.dek||task.row.summary});
           if(!article.date)article.date=task.row.date||0;
           if(task.row.topic)article.topic=task.row.topic;
           if(task.row.zh&&task.row.title===article.title)article.zh=task.row.zh;

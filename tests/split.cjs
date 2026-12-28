@@ -39,7 +39,14 @@ const makeSmallEpub=over=>new Uint8Array(zipSync({
   'OEBPS/Text/c.xhtml':strToU8(over&&over.c||smallC)
 }));
 const smallEpub=makeSmallEpub();
-const declEpub=makeSmallEpub({b:'<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><p>Doctype must be rejected.</p></body></html>'});
+const declEpub=makeSmallEpub({b:'<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body>'+xpara('Doctype',1)+xpara('Doctype',2)+xpara('Doctype',3)+'</body></html>'});
+const publicDoctypeEpub=makeSmallEpub({
+  container:container.replace('<?xml version="1.0"?>','<?xml version="1.0"?>\n<!DOCTYPE container PUBLIC "-//W3C//DTD XHTML 1.0//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">'),
+  opf:smallOpf.replace('<?xml version="1.0" encoding="utf-8"?>','<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE package PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'),
+  ncx:smallNcx.replace('<?xml version="1.0" encoding="utf-8"?>','<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">'),
+  b:'<!DOCTYPE html>\n'+smallB.replace('<?xml version="1.0" encoding="utf-8"?>','')
+});
+const subsetEpub=makeSmallEpub({b:'<!DOCTYPE html [ <!ELEMENT html ANY> ]><html xmlns="http://www.w3.org/1999/xhtml"><body>'+xpara('Subset',1)+xpara('Subset',2)+xpara('Subset',3)+'</body></html>'});
 const entityEpub=makeSmallEpub({opf:smallOpf.replace('<manifest>','<!ENTITY x "y"><manifest>')});
 async function run(){
   const browser=await launch(),errors=[],fileCalls=[],external=[];
@@ -390,7 +397,7 @@ async function run(){
     assert.deepEqual(Object.keys(await splitDocs()).sort(),[doc.id+':0',doc.id+':1'].sort());
     await page.waitForSelector(`.article [data-do="read"][data-v="${doc.id}:0"]`);
     await page.waitForSelector(`.article [data-do="read"][data-v="${doc.id}:1"]`);
-    assert.equal(await page.locator('.article [data-do="manage"]').count(),0,'split articles have no manage button');
+    assert.equal(await page.locator('.article [data-do="manage"]').count(),2,'split articles expose per-article manage (remove single article)');
     await page.waitForFunction(async id=>!(await Intake.getBook(id))&&!(await Intake.getSource(id)),doc.id);
     const keptMarks=await marksState(),keptHistory=await historyState();
     assert.ok(keptMarks.some(m=>m.id===doc.id+':0'),'bookmark of the selected article is kept');
@@ -494,7 +501,7 @@ async function run(){
     console.log('PASS download completion always reports a 100% final progress');
 
     // Stage B API: lightweight index, selective extraction, fallback numbering and declaration guard.
-    const splitterApi=await page.evaluate(async([b64,smallB64,declB64,entityB64])=>{
+    const splitterApi=await page.evaluate(async([b64,smallB64,declB64,publicB64,subsetB64,entityB64])=>{
       const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
       const brief=a=>({title:a.title,section:a.section,href:a.href,spine:a.spine,chars:a.chars,images:a.images,words:a.words,text:a.text,html:a.html,css:a.css,assetTypes:a.assets.map(x=>x.type),assetSizes:a.assets.map(x=>x.bytes.length)});
       const epub=bytes(b64),small=bytes(smallB64);
@@ -516,13 +523,19 @@ async function run(){
         selected:selected.articles.map(brief),selectedSync:selectedSync.articles.map(brief),allSelected:allSelected.articles.map(brief),
         progress,smallIndex,smallSelected:smallSelected.articles.map(brief),
         cancelPhases,cancelFlag,
-        declError:errorOf(()=>Splitter.indexEpub(bytes(declB64))),
+        declIndex:Splitter.indexEpub(bytes(declB64)),
+        declFull:Splitter.splitEpub(bytes(declB64)),
+        publicIndex:Splitter.indexEpub(bytes(publicB64)),
+        publicFull:Splitter.splitEpub(bytes(publicB64)),
+        subsetError:errorOf(()=>Splitter.indexEpub(bytes(subsetB64))),
         entityError:errorOf(()=>Splitter.splitEpub(bytes(entityB64)))
       };
     },[
       Buffer.from(epub).toString('base64'),
       Buffer.from(smallEpub).toString('base64'),
       Buffer.from(declEpub).toString('base64'),
+      Buffer.from(publicDoctypeEpub).toString('base64'),
+      Buffer.from(subsetEpub).toString('base64'),
       Buffer.from(entityEpub).toString('base64')
     ]);
     assert.deepEqual(splitterApi.exports.sort(),['indexEpub','splitEpub','splitEpubAsync','splitEpubSelected','splitEpubSelectedAsync']);
@@ -566,11 +579,23 @@ async function run(){
     assert.deepEqual(splitterApi.smallSelected[0].assetTypes,[]);
     assert.deepEqual(splitterApi.cancelPhases,['unzip']);
     assert.equal(splitterApi.cancelFlag,true);
-    assert.equal(splitterApi.declError,'电子书使用了不支持的内容声明。');
-    assert.equal(splitterApi.entityError,'电子书使用了不支持的内容声明。');
+    assert.equal(splitterApi.declIndex.articles.length,2,'plain <!DOCTYPE html> in xhtml is accepted');
+    assert.equal(splitterApi.declFull.articles.length,2,'plain DOCTYPE xhtml extracts cleanly');
+    assert.ok(splitterApi.declFull.articles[0].text.includes('Doctype paragraph number 1'));
+    assert.equal(splitterApi.publicIndex.articles.length,2,'PUBLIC/SYSTEM DOCTYPE in container, OPF, NCX and xhtml is accepted');
+    assert.deepEqual(splitterApi.publicIndex.articles.map(a=>[a.title,a.section]),[['Article 1','Feature'],['Article 2','Culture']]);
+    assert.equal(splitterApi.publicFull.articles.length,2);
+    assert.ok(splitterApi.publicFull.articles[0].text.includes('First paragraph number 1'));
+    for(const message of [splitterApi.subsetError,splitterApi.entityError]){
+      assert.match(message,/排版声明无法安全解析/);
+      assert.match(message,/不是你的操作问题/);
+      assert.match(message,/来源版本/);
+      assert.match(message,/反馈刊名和期号/);
+      assert.doesNotMatch(message,/电子书使用了不支持的内容声明/);
+    }
     console.log('PASS indexEpub returns lightweight fields in stable spine order');
     console.log('PASS splitEpubSelected(Async) extracts only selected articles and keeps index numbering, progress and cancellation');
-    console.log('PASS DOCTYPE/ENTITY declarations are rejected before parsing');
+    console.log('PASS plain/PUBLIC DOCTYPE declarations are accepted while ENTITY and internal subsets stay rejected with actionable Chinese');
     console.log('PASS split flow: one download, real staged progress, full built-in reader features, offline restore and cleanup');
   }finally{await browser.close()}
 }

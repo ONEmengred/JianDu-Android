@@ -25,6 +25,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
@@ -70,7 +71,8 @@ public final class ReaderActivity extends Activity {
         boolean catalog = "/api/ebooks".equals(endpoint);
         boolean file = "/api/ebook".equals(endpoint);
         boolean progress = "/api/ebook-progress".equals(endpoint);
-        if (!feed && !article && !catalog && !file && !progress) return unavailable();
+        boolean cacheInfo = "/api/ebook-cache".equals(endpoint);
+        if (!feed && !article && !catalog && !file && !progress && !cacheInfo) return unavailable();
         java.util.Map<String,String> headers = new java.util.HashMap<>();
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
@@ -79,9 +81,24 @@ public final class ReaderActivity extends Activity {
                 String path = uri.getQueryParameter("path");
                 String target = catalog ? EbookClient.catalogUrl(path) : EbookClient.fileUrl(path);
                 if (target == null) return unavailable();
-                EbookClient.Result result = catalog ? EbookClient.getCatalog(path) : EbookClient.getFile(path);
+                // ?nocache=1 lets a manual refresh bypass the short local freshness window;
+                // the request still revalidates through ETag, so an unchanged catalog costs no quota.
+                boolean force = catalog && ("1".equals(uri.getQueryParameter("nocache"))
+                        || "true".equals(uri.getQueryParameter("nocache")));
+                EbookClient.Result result = catalog ? EbookClient.getCatalog(path, force) : EbookClient.getFile(path);
+                if (catalog) {
+                    headers.put("X-Ebook-Cache", result.cached ? "hit" : "miss");
+                    headers.put("X-Ebook-Cached-At", Long.toString(result.cachedAtMillis));
+                }
                 return new WebResourceResponse(catalog ? "application/json" : "application/octet-stream",
                         catalog ? "UTF-8" : null, 200, "OK", headers, new ByteArrayInputStream(result.data));
+            }
+            if (cacheInfo) {
+                // Read-only local metadata for the catalog cache; no network access.
+                String json = EbookClient.cacheStatus(uri.getQueryParameter("path"));
+                if (json == null) return unavailable();
+                return new WebResourceResponse("application/json", "UTF-8", 200, "OK", headers,
+                        new ByteArrayInputStream(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             }
             if (progress) {
                 String path = uri.getQueryParameter("path");
@@ -97,6 +114,8 @@ public final class ReaderActivity extends Activity {
             headers.put("X-Article-URL", result.url);
             return new WebResourceResponse("text/plain", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(result.data));
         } catch (EbookClient.HttpError e) {
+            if (e.retryAfterSeconds > 0) headers.put("Retry-After", Long.toString(e.retryAfterSeconds));
+            if (e.rateLimitResetSeconds > 0) headers.put("X-RateLimit-Reset", Long.toString(e.rateLimitResetSeconds));
             int status = (e.status == 403 || e.status == 429) ? 429 : e.status == 404 ? 404 : 502;
             return new WebResourceResponse("text/plain", "UTF-8", status, "Unavailable", headers, new ByteArrayInputStream(new byte[0]));
         } catch (EbookClient.TimeoutError e) {
@@ -110,6 +129,7 @@ public final class ReaderActivity extends Activity {
     @Override protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         if (showUnsupportedWebView()) return;
+        EbookClient.setCacheDir(new File(getCacheDir(), "ebook-http"));
         final FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(250,249,244));
         reader = new WebView(this);

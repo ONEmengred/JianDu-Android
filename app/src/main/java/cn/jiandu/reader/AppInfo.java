@@ -2,8 +2,8 @@ package cn.jiandu.reader;
 
 /** Single source of app version metadata for Java code; keep in sync with app/build.gradle and package.json. */
 final class AppInfo {
-    static final int VERSION_CODE = 14;
-    static final String VERSION_NAME = "0.5.0";
+    static final int VERSION_CODE = 15;
+    static final String VERSION_NAME = "0.5.1";
     static final String UA_PREFIX = "JianDu/" + VERSION_NAME;
     static final String USER_AGENT = UA_PREFIX + " (Android; offline reader)";
     // The page uses String.prototype.at (Chrome/WebView 92+) and other modern syntax.

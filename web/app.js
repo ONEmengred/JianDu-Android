@@ -73,6 +73,24 @@ const EBOOK_TTL=6*3600*1000,EBOOK_MAX=4,EBOOK_LIMIT=64*1024*1024;
 let ebookData=read('ebooks',null);
 if(!ebookData||typeof ebookData!=='object'||!ebookData.pubs||typeof ebookData.pubs!=='object')ebookData={updated:0,pubs:{}};
 let ebookBusy=false,ebookError='',ebookTask=null,ebookFailure=null;
+let ebookLastAttempt=0,ebookRetryTimer=null;
+let manageMode=false;const manageSel=new Set();
+function catalogSnapshot(){
+  const s=typeof window!=='undefined'&&window.CATALOG_SNAPSHOT;
+  return s&&s.pubs&&typeof s.pubs==='object'?s:null;
+}
+function fmtTime(t){return t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):''}
+function seedFromSnapshot(){
+  const snap=catalogSnapshot();if(!snap)return;
+  let changed=false;
+  for(const pub of Ebooks.publications){
+    const have=ebookData.pubs[pub.id];
+    if(have&&Object.keys(have.issues||{}).length)continue;
+    const s=snap.pubs[pub.id];if(!s||!s.issues||!Object.keys(s.issues).length)continue;
+    ebookData.pubs[pub.id]={dirs:Array.isArray(s.dirs)?s.dirs:[],issues:{...s.issues},at:0};changed=true;
+  }
+  if(changed&&!ebookData.snapshotAt)ebookData.snapshotAt=snap.generatedAt||0;
+}
 let splitDb=null,splitBusy=null,splitError='',splitViewId='',manageId='';
 let splitDocs=read('splitDocs',{});
 if(!splitDocs||typeof splitDocs!=='object'||Array.isArray(splitDocs))splitDocs={};
@@ -82,7 +100,19 @@ let intakeState=null;
 const dueCount=now=>words.filter(w=>w.due<=now).length;
 function overview(){
   const periods=JDStudy.periods.map(n=>`<button type="button" data-do="studyPeriod" data-v="${n}" aria-pressed="${n===studyPeriod}">${n===1?'今天':`近${n}天`}</button>`).join('');
-  return `<div class="row studyHead"><h2>学习概览</h2><div class="segment" role="group" aria-label="统计周期">${periods}</div></div><div id="studySummary">${studySummary()}</div>`;
+  return `<div class="row studyHead"><h2>学习概览</h2><div class="segment" role="group" aria-label="统计周期">${periods}</div></div><div id="studySummary">${studySummary()}</div>${wordEntryHtml()}`;
+}
+function wordEntryHtml(){
+  if(typeof WordTest==='undefined')return '';
+  const has=WordTest.hasResult(),prog=typeof WordTest.progress==='function'?WordTest.progress():null;
+  if(prog){
+    return `<div class="wordEntry" id="wordEntry"><div class="grow"><strong>单词水平测试 · 进行中</strong><p class="meta">已答 ${prog.answered} / ${prog.total} 题，进度已保留，随时可以继续。</p></div>${btn('wordTestResume','继续测试','primary')}</div>`;
+  }
+  if(has){
+    const t=WordTest.targetLevel(),off=typeof WordTest.starOffset==='function'?WordTest.starOffset():0;
+    return `<div class="wordEntry" id="wordEntry"><div class="grow"><strong>单词水平测试</strong><p class="meta">当前估计约 ${t} 星${off?` · 阅读难度偏移 ${off>0?'+':''}${off} 星`:''}。结果只保存在本机，可随时重测。</p></div>${btn('wordTestIntro','重测','secondary')}</div>`;
+  }
+  return `<div class="wordEntry" id="wordEntry"><div class="grow"><strong>单词水平测试</strong><p class="meta">约 2 分钟，校准阅读难度与选篇推荐；也可以先跳过，之后随时在这里开始。</p></div>${btn('wordTestIntro','开始测试','primary')}</div>`;
 }
 function studySummary(){
   const now=Date.now(),s=study.summary(now,studyPeriod),minutes=Math.floor(s.ms/60000);
@@ -179,7 +209,11 @@ function article(d,when=false){
   const info=documentInfo(d),status=h?`已读 ${h.pct}%`:d.intake?(d.intake.count?'合订本':'待选篇'):info.estimated?'旧版保存':d.kind;
   const label=[d.source||Nasa.source(d.url),d.topic,status].filter(Boolean).map(esc).join(' · ');
   const body=`<div class="grow"><div class="label">${label}</div><div class="title clamp">${esc(d.title)}</div>${d.zh?`<div class="desc single">${esc(d.zh)}</div>`:''}<div class="intro clamp">${esc(info.intro)}</div>${difficulty(info)}<div class="meta">${when?fmt(h.time)+' · ':''}${lengthInfo(d)}</div>${h?`<div class="barline"><i style="width:${h.pct}%"></i></div>`:''}</div>`;
-  const manage=d.kind==='精选'&&!when?'':d.split?'':ib('manage','more','管理文章',d.id);
+  const manage=d.kind==='精选'&&!when?'':ib('manage','more','管理文章',d.id);
+  if(manageMode){
+    const can=d.kind!=='精选',on=can&&manageSel.has(d.id),box=`<span class="pickBox${on?' on':''}" aria-hidden="true">${on?icon('check'):''}</span>`;
+    return can?`<div class="article hasManage manageItem${on?' on':''}">${btn('managePick',box+art+body,'story',d.id)}</div>`:`<div class="article hasManage manageItem locked"><div class="story">${box}${art}${body}</div></div>`;
+  }
   return `<div class="article${manage?' hasManage':''}">${btn('read',art+body,'story',d.id)}${manage}</div>`;
 }
 function hero(d){
@@ -192,11 +226,25 @@ function hero(d){
 function shelfList(){
   const list=knownDocs().slice().sort((a,b)=>(b.added||0)-(a.added||0)).filter(d=>(filter==='全部'||d.kind===filter)&&(!query||[d.title,d.zh,d.topic,d.source,documentInfo(d).intro,d.intro||'',d.text].join(' ').toLowerCase().includes(query.toLowerCase())));
   const featured=Object.keys(history).filter(id=>byId(id)).sort((a,b)=>history[b].time-history[a].time)[0]||'river';
-  const showHero=!query&&filter==='全部';
+  const showHero=!query&&filter==='全部'&&!manageMode;
   const wordInvite=showHero&&typeof WordTest!=='undefined'&&!WordTest.hasResult()&&!WordTest.introSeen()?`<div class="levelCard"><div class="grow"><strong>2 分钟单词小测</strong><p class="meta">四选一选词，校准你的阅读难度与选篇推荐。也可以先跳过。</p></div>${btn('wordTestIntro','开始小测','primary')}${btn('wordTestSkip','跳过','link')}</div>`:'';
   let result=list.filter(d=>!showHero||d.id!==featured);
+  const canManage=result.some(d=>d.kind!=='精选')||manageMode;
   const empty=query?blank('search','没有匹配的文章','试试标题、主题或正文中的另一个词。'):filter==='导入'?blank('doc','从一篇自己的文章开始','支持 EPUB、DOCX、PPTX、PDF 和 TXT。文件只在本机解析。',btn('import','导入文档','primary')):blank('compass','还没有下载文章','到「发现」挑选文章，下载全文后就能离线精读。',btn('tab','发现文章','primary','discover'));
-  return `${showHero?hero(byId(featured)):''}<div class="section"><h2>${query?'搜索结果':'文章库'}</h2>${btn('search',icon('search')+(query?'更改搜索':'搜索'),'link')}</div><div class="pills">${['全部','精选','导入','下载'].map(f=>btn('filter',f,'pill '+(f===filter?'on':''),f)).join('')}${query?btn('clearSearch',esc(query.slice(0,12))+' ×','pill on'):''}</div>${wordInvite}${result.length?`<div class="articles">${result.map(d=>article(d)).join('')}</div>`:empty}<div class="shelfEnd">${btn('about',icon('info')+' 关于笺读','link')}</div>`;
+  return `${showHero?hero(byId(featured)):''}<div class="section"><h2 class="grow">${query?'搜索结果':'文章库'}</h2>${canManage?btn('manageToggle',manageMode?'完成':'管理','link'):''}${btn('search',icon('search')+(query?'更改搜索':'搜索'),'link')}</div><div class="pills">${['全部','精选','导入','下载'].map(f=>btn('filter',f,'pill '+(f===filter?'on':''),f)).join('')}${query?btn('clearSearch',esc(query.slice(0,12))+' ×','pill on'):''}</div>${wordInvite}${manageMode?manageBarHtml(result):''}${result.length?`<div class="articles">${result.map(d=>article(d)).join('')}</div>`:empty}<div class="shelfEnd">${btn('about',icon('info')+' 关于笺读','link')}</div>`;
+}
+function docBytes(d){
+  if(!d)return 0;
+  if(d.intake)return +d.intake.size||0;
+  if(d.ebook)return +d.ebook.size||0;
+  if(d.split)return Math.max(0,Math.round((+d.split.chars||0)*2));
+  return Math.round(String(d.text||'').length*2);
+}
+function manageBarHtml(list){
+  const pick=list.filter(d=>d.kind!=='精选');
+  const sel=pick.filter(d=>manageSel.has(d.id));
+  const bytes=sel.reduce((s,d)=>s+docBytes(d),0);
+  return `<div class="manageBar"><div class="row"><strong class="grow">已选 ${sel.length} 篇${sel.length?` · 预计释放约 ${ebookSize(bytes)}`:''}</strong>${btn('manageAll','全选','link','1')}${btn('manageAll','取消全选','link','0')}</div><div class="row">${btn('manageDelete',icon('trash')+'删除所选','danger grow')}</div></div>`;
 }
 function render(keep=false){
   const scroll=keep?shelf.scrollTop:0;
@@ -615,7 +663,7 @@ function exitReader(forceDone=false){
   capture(forceDone);studySaved(study.pause());clearParagraph();start=null;if(current._assetUrls){for(const u of current._assetUrls)URL.revokeObjectURL(u);delete current._assetUrls}current=null;hide();
   wordIndex=[];english=[];paragraphs=[];flow.replaceChildren();reader.hidden=true;lib.hidden=false;render();shelf.scrollTop=readingScroll;
 }
-function back(){if(!scrim.hidden){hide();return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
+function back(){if(!scrim.hidden){const was=modal;hide();if(was==='wordtest'&&typeof WordTest!=='undefined'&&typeof WordTest.hasProgress==='function'&&WordTest.hasProgress())toast('已退出小测，进度已保留；可在首页「学习概览」或「阅读设置」继续。',4200);return true}if(current){exitReader();return true}if(tab==='discover'&&discovery.cancelPick())return true;if(tab!=='home'||query||filter!=='全部'){tab='home';filter='全部';query='';render();return true}return false}
 function suspend(){capture();start=null;sheetStart=null;studySaved(study.pause())}
 function resume(){if(current)observeStudy();else refreshOverview()}
 window.jianduBack=back;
@@ -847,7 +895,9 @@ function ebookSheet(){
     return `<section class="ebookPub"><div class="label">${esc(pub.name)} · ${esc(pub.zh)}</div><p class="meta">${esc(pub.focus)} · 支持 ${pub.formats.map(ext=>ext.toUpperCase()).join(' / ')}</p>${list||`<p class="meta">${ebookBusy?'正在获取最新一期…':'暂无目录，请刷新重试。'}</p>`}${canOlder?`<button type="button" data-do="ebookOlder" data-v="${pub.id}" class="link"${ebookBusy?' disabled':''}>${icon('clock')}加载往期</button>`:''}</section>`;
   }).join('');
   const task=ebookTask||splitBusy;
-  return head('外刊杂志')+(task?taskProgressHtml(task):'')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本。EPUB 与带可用大纲的 PDF 会先展示篇目预览与阅读难度，勾选要加入书架的篇目后再提取保存；EPUB 保留原文、配图与版式，无可用大纲的 PDF 整本保存并提示未拆分。</p>`+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录与下载共用 GitHub 匿名请求限额（约每小时 60 次），超限时请稍后重试。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
+  const cacheAt=ebookData.updated||0,snapAt=ebookData.snapshotAt||0;
+  const sourceLine=cacheAt?`本机缓存更新于 ${fmtTime(cacheAt)}${snapAt?` · 内置快照 ${fmtTime(snapAt)}`:''}`:(snapAt?`内置目录快照（生成于 ${fmtTime(snapAt)}）`:'');
+  return head('外刊杂志')+(task?taskProgressHtml(task):'')+`<p class="sheetText">从公开仓库 awesome-english-ebooks 获取《经济学人》《纽约客》《大西洋月刊》《连线》的合订本。EPUB 与带可用大纲的 PDF 会先展示篇目预览与阅读难度，勾选要加入书架的篇目后再提取保存；EPUB 保留原文、配图与版式，无可用大纲的 PDF 整本保存并提示未拆分。</p>`+(sourceLine?`<p class="meta">${sourceLine}</p>`:'')+(ebookError?`<p class="meta failed" role="alert">${esc(ebookError)}</p>`:'')+(ebookBusy?'<p class="meta" role="status">正在获取外刊目录…</p>':'')+`<div class="ebookList">${sections}</div>`+`<p class="meta">目录与下载共用 GitHub 匿名请求限额（约每小时 60 次）；刷新失败时会保留缓存或内置快照，并稍后自动重试。电子书版权归原出版方所有，请遵守所在地法律与授权范围。</p>`+`<div class="row"><button type="button" data-do="ebookRefresh" class="secondary grow"${ebookBusy?' disabled':''}>${icon('sync')}刷新目录</button><button type="button" data-do="close" class="primary grow">完成</button></div>`;
 }
 function paintEbooks(){
   if(modal!=='ebooks')return;
@@ -857,42 +907,68 @@ function paintEbooks(){
   sheet.scrollTop=top;
 }
 function openEbooks(){
-  ebookError='';ebookFailure=null;
+  ebookError='';ebookFailure=null;seedFromSnapshot();
   show('ebooks',ebookSheet());
   hydrateSplits().then(()=>paintEbooks()).catch(()=>{});
   loadEbooks(false).catch(()=>toast('外刊目录加载未完成，请稍后重试。'));
 }
+function ebookFailMessage(rate){
+  const cached=Ebooks.publications.some(pub=>ebookIssues(pub).length>0),cacheAt=ebookData.updated||0,snapAt=ebookData.snapshotAt||0;
+  const using=cached?(cacheAt?`上次保存的目录（更新于 ${fmtTime(cacheAt)}）`:'已保存的目录'):(snapAt?`内置目录快照（生成于 ${fmtTime(snapAt)}）`:'');
+  if(rate){
+    return using?`GitHub 的匿名目录接口暂时限流了（未登录时每小时约 60 次），当前显示${using}；稍后会自动重试，不影响已下载的阅读内容。`:'GitHub 的匿名目录接口暂时限流了（未登录时每小时约 60 次），暂时没有可用目录；请稍后点「刷新目录」重试。';
+  }
+  return using?`外刊目录暂时没有刷新成功，当前显示${using}；请检查网络，稍后会自动重试。`:'外刊目录暂时获取失败，请检查网络后点「刷新目录」重试。';
+}
+function scheduleEbookRetry(ms){
+  if(ebookRetryTimer)clearTimeout(ebookRetryTimer);
+  ebookRetryTimer=setTimeout(()=>{ebookRetryTimer=null;if(modal==='ebooks')loadEbooks(false).catch(()=>{});},Math.max(1000,ms));
+}
 async function loadEbooks(force=false){
   if(ebookBusy)return;
   const now=Date.now();
+  if(force){
+    if(now-ebookLastAttempt<1500){toast('目录正在刷新，请稍候…');return}
+  }else if(now<(ebookData.backoffUntil||0)){return}
   const due=Ebooks.publications.filter(pub=>force||now-(ebookData.pubs[pub.id]?.at||0)>=EBOOK_TTL||!ebookIssues(pub).length);
   if(!due.length)return;
+  ebookLastAttempt=now;
   ebookBusy=true;ebookError='';ebookFailure=null;paintEbooks();
   let failed=0,rate=false,savedAny=false;
   try{
     for(const pub of due){
       const old=ebookData.pubs[pub.id]||{dirs:[],issues:{}};
       try{
-        const dirs=await Ebooks.listDirs(pub);
+        const dirs=await Ebooks.listDirs(pub,{nocache:force});
         if(!dirs.length)throw new Error('目录为空');
-        const issue=await Ebooks.fetchIssue(pub,dirs[0]);
-        const issues={...(old.issues||{}),[dirs[0]]:issue};
+        let issue=null,dir=null,lastError=null;
+        for(const candidate of dirs.slice(0,4)){
+          try{issue=await Ebooks.fetchIssue(pub,candidate,{nocache:force});dir=candidate;break}
+          catch(e){lastError=e;if(e?.status===429||e?.status===403||e?.message==='rate')throw e}
+        }
+        if(!issue)throw lastError||new Error('目录为空');
+        const issues=old.at?{...(old.issues||{}),[dir]:issue}:{[dir]:issue};
         const trimmed=Object.fromEntries(Object.entries(issues).sort((a,b)=>b[1].time-a[1].time).slice(0,EBOOK_MAX));
         ebookData.pubs[pub.id]={dirs,issues:trimmed,at:Date.now()};
         savedAny=true;
       }catch(e){
         failed++;
-        if(e?.status===429||e?.status===403)rate=true;
+        if(e?.status===429||e?.status===403||e?.message==='rate')rate=true;
         if(!ebookIssues(pub).length)ebookData.pubs[pub.id]=old;
       }
       paintEbooks();
     }
-    if(savedAny)ebookData.updated=Date.now();
-    save('ebooks',ebookData);
+    if(savedAny){ebookData.updated=Date.now();ebookData.failCount=0;ebookData.backoffUntil=0}
     if(failed){
-      const cached=Ebooks.publications.some(pub=>ebookIssues(pub).length>0);
-      ebookError=rate?'GitHub 目录接口请求过于频繁，请稍后再试。'+(cached?'已保留上次的目录。':''):(cached?'部分来源刷新失败，已保留上次的目录。':'暂时无法获取外刊目录，请检查网络后重试。');
+      ebookLastAttempt=0;
+      const failCount=(ebookData.failCount||0)+1;
+      ebookData.failCount=failCount;
+      const delay=Math.min(15*60*1000,60000*Math.pow(2,Math.min(failCount-1,4)));
+      ebookData.backoffUntil=Date.now()+delay;
+      ebookError=ebookFailMessage(rate);
+      scheduleEbookRetry(delay);
     }else if(force)toast('外刊目录已更新');
+    save('ebooks',ebookData);
   }finally{ebookBusy=false;paintEbooks()}
 }
 async function loadOlderEbooks(id){
@@ -908,7 +984,7 @@ async function loadOlderEbooks(id){
     ebookData.pubs[id]={...state,issues:{...(state.issues||{}),[dir]:issue},at:state.at||Date.now()};
     save('ebooks',ebookData);
   }catch(e){
-    ebookError=(e?.status===429||e?.status===403)?'GitHub 目录接口请求过于频繁，请稍后再试。':'往期目录获取失败，请稍后重试。';
+    ebookError=(e?.status===429||e?.status===403||e?.message==='rate')?'GitHub 的匿名目录接口暂时限流了（未登录时每小时约 60 次），请稍后再试；当前目录仍可正常使用。':'往期目录获取失败，请稍后重试。';
   }finally{ebookBusy=false;paintEbooks()}
 }
 async function downloadEbook(path){
@@ -982,7 +1058,7 @@ async function downloadEbook(path){
   }catch(e){
     ebookTask=null;
     let msg;
-    if(e?.status===429)msg='GitHub 请求过于频繁，请稍后重试。';
+    if(e?.status===429)msg='GitHub 的匿名下载接口暂时限流了（未登录时每小时约 60 次）。请稍等一会儿再试；如果已下载过，可直接在书架中阅读。';
     else if(e?.status===404){
       msg='文件已不在仓库中，请刷新目录后重试。';
       const state=ebookData.pubs[pub.id];
@@ -1205,7 +1281,7 @@ async function openSplitList(id){
   const files=(meta.articles||[]).map((a,i)=>({...a,index:a.index??i})).sort((a,b)=>a.index-b.index);
   const list=files.map((a,i)=>{
     const sub=a.subtitleZh||'',intro=a.introZh||'';
-    return `<button type="button" class="splitArticle" data-do="read" data-v="${esc(id+':'+a.index)}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${[a.section,difficulty({diff:a.diff}),a.words?`${a.words} 词 · 约 ${Math.ceil(a.words/100)} 分钟`:(a.chars?Math.round(a.chars/1000)+'k 字符':''),a.images?a.images+' 张图':''].filter(Boolean).map(esc).join(' · ')}</small>${sub?`<span class="sub">${esc(sub)}</span>`:''}${intro?`<span class="intro">${esc(intro)}</span>`:''}</span>${icon('arrow')}</button>`;
+    return `<div class="splitRow"><button type="button" class="splitArticle" data-do="read" data-v="${esc(id+':'+a.index)}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${[a.section,difficulty({diff:a.diff}),a.words?`${a.words} 词 · 约 ${Math.ceil(a.words/100)} 分钟`:(a.chars?Math.round(a.chars/1000)+'k 字符':''),a.images?a.images+' 张图':''].filter(Boolean).map(esc).join(' · ')}</small>${sub?`<span class="sub">${esc(sub)}</span>`:''}${intro?`<span class="intro">${esc(intro)}</span>`:''}</span>${icon('arrow')}</button>${ib('confirmDelete','trash','移除这一篇',id+':'+a.index)}</div>`;
   }).join('');
   show('splitList',head('单篇阅读')+`<div class="splitHead"><h2>${esc(meta.title||d?.title||'合订本')}</h2><p>共 ${files.length} 篇 · 可离线阅读原文、配图与版式</p></div><div class="splitList">${list}</div>`);
 }
@@ -1524,7 +1600,7 @@ function intakeListSheet(id){
     const sub=a.subtitleZh||p?.subtitleZh||p?.subtitleEn||'';
     const intro=a.introZh||p?.introZh||p?.introEn||'';
     const metaBits=[a.section?esc(a.section):'',difficulty({diff:a.diff}),a.words?`${a.words} 词 · 约 ${Math.max(1,Math.ceil(a.words/100))} 分钟`:`${a.chars||0} 字符`].filter(Boolean).join(' · ');
-    return `<button type="button" class="splitArticle" data-do="read" data-v="${esc(id+':'+a.index)}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${metaBits}</small>${sub?`<span class="sub">${esc(sub)}</span>`:''}${intro?`<span class="intro">${esc(intro)}</span>`:''}</span>${icon('arrow')}</button>`;
+    return `<div class="splitRow"><button type="button" class="splitArticle" data-do="read" data-v="${esc(id+':'+a.index)}"><span class="no">${i+1}</span><span class="st"><strong>${esc(a.title)}</strong><small>${metaBits}</small>${sub?`<span class="sub">${esc(sub)}</span>`:''}${intro?`<span class="intro">${esc(intro)}</span>`:''}</span>${icon('arrow')}</button>${ib('confirmDelete','trash','移除这一篇',id+':'+a.index)}</div>`;
   }).join('');
   const trans=pending?`<div class="row"><span class="meta grow">${pending} 项副题/简介${translating?'正在翻译…':'待翻译'}</span>${btn('intakeTranslate',icon('sync')+(translating?'翻译中…':'翻译副题与简介'),'link',id,'')}</div>`:'';
   const adjust=d?`<div class="row">${btn('intakeAdd',icon('list')+'调整选篇','secondary wide',id)}</div>`:'';
@@ -1572,8 +1648,6 @@ function intakeOnTranslated(){
 window.addEventListener('translationmodelready',intakeOnTranslated);
 window.addEventListener('translationready',intakeOnTranslated);
 function guardRich(root){
-}
-function guardRich(root){
   for(const el of Array.from(root.querySelectorAll('*'))){
     const tag=el.localName;
     if(/^(script|style|iframe|object|embed|form|input|button|select|textarea|link|meta|base|audio|video|source|track|canvas)$/.test(tag)){el.remove();continue}
@@ -1607,6 +1681,8 @@ function manageSheet(id){
     else if(meta)extra=btn('splitList',icon('book')+`单篇阅读 · ${meta.articles.length} 篇`,'',id)+btn('splitEbook',icon('sync')+'重新拆分','link',id);
     else extra=btn('splitOpen',icon('list')+'拆分为单篇阅读','',id)+'<p class="meta">首次拆分需重新下载本期 EPUB，之后可离线按篇阅读原文与配图；图片较多时会占用本机存储。</p>';
     if(splitError&&splitBusy?.id!==id)extra+=`<p class="meta failed" role="alert">${esc(splitError)}</p>`;
+  }else if(d.split){
+    extra='<p class="meta">移除这一篇不会影响原刊和其它篇目，也不会删除生词本；之后可在原刊选篇中重新加入。</p>';
   }
   const readLabel=d.intake?(d.intake.count?'继续阅读已选篇目':'选择要加入书架的篇目'):'继续阅读';
   return head(d.title)+progress+'<div class="smallMenu">'+btn('read',icon(d.intake?'list':'book')+readLabel,'',id)+(d.kind==='下载'&&!d.full&&!d.intake&&Nasa.permalink(d.url)?btn('discoverPreview',icon('download')+'补全正文','',Nasa.permalink(d.url)):'')+(history[id]?btn('clearHistory',icon('clock')+'清除阅读进度','',id):'')+(d.kind!=='精选'?btn('confirmDelete',icon('trash')+(d.intake?'移除原刊':'从书架移除'),'danger',id):'')+'</div>'+extra;
@@ -1642,30 +1718,73 @@ const discovery=createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,
   refreshShelf(){if(!current&&(tab==='home'||tab==='history'))render(true)}
 });
 
-async function removeDoc(id){
-  const d=byId(id);if(!d||d.kind==='精选')return;
+function splitArticleDelete(id){
+  return splitStore().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('articles','readwrite');tx.objectStore('articles').delete(id);
+    tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error||new Error('删除单篇内容失败'));
+  }));
+}
+async function removeDoc(id,opts={}){
+  const d=byId(id);if(!d||d.kind==='精选')return false;
   const nextHistory={...history};delete nextHistory[id];
   const nextMarks=marks.filter(m=>m.id!==id);
-  if(!save('history',nextHistory)||!save('marks',nextMarks)){save('history',history);save('marks',marks);return}
+  if(!save('history',nextHistory)||!save('marks',nextMarks)){save('history',history);save('marks',marks);return false}
   try{await transact('readwrite',s=>s.delete(id))}
-  catch(e){save('history',history);save('marks',marks);toast(e?.message||'未能从书架移除，请重试。',4500);return}
+  catch(e){save('history',history);save('marks',marks);if(!opts.batch)toast(e?.message||'未能从书架移除，请重试。',4500);return false}
   delete history[id];marks.length=0;marks.push(...nextMarks);docs=docs.filter(doc=>doc.id!==id);
   if(splitBusy?.id===id)splitBusy.cancelled=true;
-  if(d.intake){
+  let msg='已从书架移除，生词仍保留';
+  if(d.split){
+    const issueId=d.split.issueId,idx=d.split.index,docId=d.id;
+    delete splitDocs[docId];save('splitDocs',splitDocs);
+    try{await splitArticleDelete(docId)}catch(e){}
+    let meta=splitMetas.get(issueId)||null;
+    if(!meta){try{meta=await splitIssue(issueId)}catch(e){}}
+    let remaining=0;
+    if(meta&&Array.isArray(meta.articles)){
+      meta.articles=meta.articles.filter(a=>(a.index??0)!==idx);
+      remaining=meta.articles.length;meta.count=remaining;meta.updated=Date.now();
+      try{
+        if(remaining){await splitPutMeta(meta);splitMetas.set(issueId,meta)}
+        else{await splitDelete(issueId);splitMetas.delete(issueId)}
+      }catch(e){}
+    }
+    try{
+      let book=intakeBooks.get(issueId)||null;
+      if(!book&&typeof Intake!=='undefined')book=await Intake.getBook(issueId).catch(()=>null);
+      if(book){
+        book.selected=(book.selected||[]).filter(x=>+x!==+idx);book.updated=Date.now();
+        await Intake.putBook(book).catch(()=>{});intakeBooks.set(issueId,book);
+      }
+    }catch(e){}
+    const parent=docs.find(x=>x.id===issueId);
+    if(parent&&parent.intake){
+      const updated={...parent,intake:{...parent.intake,count:remaining}};
+      try{await transact('readwrite',s=>s.put(updated));docs=docs.map(x=>x.id===issueId?updated:x)}catch(e){}
+    }
+    msg='已从单篇书架移除，原刊与其它篇目仍保留，之后可在原刊选篇中重新加入';
+  }else if(d.intake){
     intakeBooks.delete(id);if(intakeState?.bookId===id)intakeState=null;
     Intake.deleteBook(id).catch(()=>{});Intake.deleteSource(id).catch(()=>{});
     if(splitViewId===id)splitViewId='';
+    msg='已移除原刊，已选篇目仍保留在书架';
+  }else if(d.ebook){
+    msg='已从书架移除，已拆出的单篇与生词仍保留';
   }
   if(manageId===id)manageId='';
-  hide();render(true);
-  toast(d.intake?'已移除原刊，已选篇目仍保留在书架':(d.ebook?.format==='epub'?'已从书架移除，已拆出的单篇与生词仍保留':(d.intake===undefined&&d.split?'已从单篇书架移除，生词仍保留':'已从书架移除，生词仍保留')));
+  if(!opts.batch){hide();render(true);toast(msg)}
+  return true;
 }
 // ---- 0.5.0 单词水平小测（阶段 C）：自陈先验 → 自适应选题 → 端上校准与个性化 --------
 let wordSession=null;
 function wordTestSettings(){
   if(typeof WordTest==='undefined')return '';
   const has=WordTest.hasResult();
-  return (has?`<p class="meta">当前单词水平约 ${WordTest.targetLevel()} 星 · 阅读难度偏移 ${WordTest.starOffset()>0?'+':''}${WordTest.starOffset()} 星</p>`:'')+btn('wordTest',icon('words')+'单词水平小测'+(has?' · 重测':''),'secondary wide');
+  const prog=typeof WordTest.progress==='function'?WordTest.progress():null;
+  let html='';
+  if(prog)html+=`<p class="meta">单词水平测试进行中：已答 ${prog.answered} / ${prog.total} 题，进度已保留。</p>`+btn('wordTestResume',icon('words')+'继续单词水平测试','secondary wide');
+  if(has)html+=`<p class="meta">当前单词水平约 ${WordTest.targetLevel()} 星 · 阅读难度偏移 ${WordTest.starOffset()>0?'+':''}${WordTest.starOffset()} 星</p>`;
+  return html+btn('wordTest',icon('words')+'单词水平小测'+(has?' · 重测':''),'secondary wide');
 }
 function wordTestIntro(){
   if(typeof WordTest==='undefined')throw new Error('单词小测组件未加载，请更新应用后重试。');
@@ -1674,7 +1793,20 @@ function wordTestIntro(){
   const desc={cet4:'大学英语四级',cet6:'大学英语六级',kaoyan:'考研英语'};
   const priorBtns=keys.map(k=>btn('wordTestStart',`我是${esc(desc[k]||prior[k].label)}水平`,'primary wide',k)).join('');
   const hist=st&&Array.isArray(st.history)&&st.history.length?`<p class="meta">已测 ${st.history.length} 次，上次能力估计 θ=${Number(st.thetaTest).toFixed(2)}。</p>`:'';
-  show('wordtestIntro',head('单词水平小测')+`<p class="sheetText">用约 2 分钟做一组四选一选词题（最多 30 题，信息足够时会提前结束）。题目会自动挑在与你水平相近的词，用来估算你的外刊阅读词汇水平。结果只保存在本机，用于微调文章难度星级与选篇推荐，不会上传，也不需要账号。</p><p class="sheetText">先选一个最接近的起点：</p><div class="column">${priorBtns}</div>${hist}<div class="row">${btn('close','返回','secondary wide')}${st?btn('wordTestForget','清除记录','link wide'):''}</div>`);
+  const prog=typeof WordTest.progress==='function'?WordTest.progress():null;
+  const resume=prog?`<p class="meta">上次进度已保留：已答 ${prog.answered} / ${prog.total} 题。</p>`+btn('wordTestResume',icon('words')+'继续上次测试','primary wide'):'';
+  show('wordtestIntro',head('单词水平小测')+`<p class="sheetText">用约 2 分钟做一组四选一选词题（最多 30 题，信息足够时会提前结束）。题目会自动挑在与你水平相近的词，用来估算你的外刊阅读词汇水平。结果只保存在本机，用于微调文章难度星级与选篇推荐，不会上传，也不需要账号。中途退出会保留进度，可在首页「学习概览」或「阅读设置」里继续。</p>${resume}<p class="sheetText">先选一个最接近的起点：</p><div class="column">${priorBtns}</div>${hist}<div class="row">${btn('close','返回','secondary wide')}${st?btn('wordTestForget','清除记录','link wide'):''}</div>`);
+}
+async function wordTestResume(){
+  if(typeof WordTest==='undefined')throw new Error('单词小测组件未加载，请更新应用后重试。');
+  if(typeof WordTest.resume!=='function')return wordTestIntro();
+  try{await WordTest.loadBank()}catch(e){throw new Error(e&&e.message?e.message:'题库加载失败，请稍后重试。')}
+  let r;try{r=WordTest.resume()}catch(e){r=null}
+  if(!r){toast('没有可继续的测试进度');return wordTestIntro()}
+  if(r.done){wordSession=null;return wordTestResultView()}
+  if(!r.question){wordSession=null;return wordTestIntro()}
+  wordSession={question:r.question,startedAt:Date.now()};
+  wordTestQuestionView();
 }
 async function wordTestStart(prior){
   if(typeof WordTest==='undefined')throw new Error('单词小测组件未加载，请更新应用后重试。');
@@ -1688,7 +1820,7 @@ function wordTestQuestionView(){
   const q=wordSession&&wordSession.question;if(!q)return wordTestIntro();
   const opts=q.options.map((text,i)=>`<button type="button" class="answer wordOption" data-do="wordAnswer" data-v="${i}"><b>${'ABCD'[i]}</b><span>${esc(text)}</span></button>`).join('');
   const pct=q.total?Math.round(q.answered*100/q.total):0;
-  show('wordtest',head('单词小测')+`<div class="wordProgress" role="progressbar" aria-label="小测进度" aria-valuemin="0" aria-valuemax="${q.total}" aria-valuenow="${q.answered}"><i style="width:${pct}%"></i></div><div class="row wordMeta"><span class="meta grow">第 ${q.number} / ${q.total} 题</span><span class="meta">${q.prior?esc('起点：'+q.prior.label):'自适应'}</span></div><p class="sheetText">选出与单词意思最接近的一项；不认识也可以选最后一项。</p><div class="wordBig">${esc(q.word)}</div><div class="answers">${opts}<button type="button" class="answer wordOption skip" data-do="wordAnswer" data-v="-1"><b>?</b><span>不认识 / 没把握</span></button></div><div class="row">${btn('wordTestQuit','退出小测','link wide')}</div>`);
+  show('wordtest',head('单词小测')+`<div class="wordProgress" role="progressbar" aria-label="小测进度" aria-valuemin="0" aria-valuemax="${q.total}" aria-valuenow="${q.answered}"><i style="width:${pct}%"></i></div><div class="row wordMeta"><span class="meta grow">第 ${q.number} / ${q.total} 题</span><span class="meta">${q.prior?esc('起点：'+q.prior.label):'自适应'}</span></div><p class="sheetText">选出与单词意思最接近的一项；不认识也可以选最后一项。</p><div class="wordBig">${esc(q.word)}</div><div class="answers">${opts}<button type="button" class="answer wordOption skip" data-do="wordAnswer" data-v="-1"><b>?</b><span>不认识 / 没把握</span></button></div><p class="meta">退出会保留进度，可在首页「学习概览」或「阅读设置」里继续。</p><div class="row">${btn('wordTestQuit','退出小测','link wide')}</div>`);
 }
 function wordAnswer(choice){
   if(!wordSession||!wordSession.question||typeof WordTest==='undefined')return wordTestIntro();
@@ -1717,7 +1849,9 @@ function wordTestForgetDo(){
   wordSession=null;hide();render(true);toast('已清除单词小测记录');
 }
 function wordTestQuit(){
-  wordSession=null;hide();if(!current)render(true);toast('已退出小测，本次作答不会保存');
+  wordSession=null;hide();if(!current)render(true);
+  const prog=typeof WordTest!=='undefined'&&typeof WordTest.hasProgress==='function'&&WordTest.hasProgress();
+  toast(prog?'已退出小测，进度已保留；可在首页「学习概览」或「阅读设置」里继续。':'已退出小测；可在首页「学习概览」或「阅读设置」里重新开始。',4200);
 }
 function wordTestSkip(){
   if(typeof WordTest!=='undefined'){try{WordTest.markIntroSeen()}catch(e){}}
@@ -1733,13 +1867,35 @@ function wordFeedback(kind){
   if(ok)toast(kind==='easy'?'已记录：太简单':kind==='hard'?'已记录：太难':'已记录：刚刚好');
   if(!current)render(true);
 }
-function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按统一的英文难度模型分为一到五星，星越多越难：以 ECDICT 考试大纲词表与 NAWL 学术词表统计纲外词率、学术词率，结合平均句长、长句率与篇章衔接词综合评分（切点 15 / 32 / 52 / 60）。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">单词水平小测</div><p class="sheetText">可选的端上自适应选词小测（最多 30 题，约 2 分钟）：从自选的四级、六级或考研起点开始，用四选一三参数 IRT 模型（猜测率 0.25、EAP 能力估计、Fisher 信息选题）估算词汇水平；完成后以有界偏移（±0.7 星）微调文章难度星级，并调整选篇推荐的目标星级带，答题用时、查词与读后反馈会继续小幅校准。结果只保存在本机，可在「阅读设置」中重测或清除。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、选篇预览与原刊文件、已选篇目、学习记录与笔记保存在当前应用内。下载或导入 EPUB 与带可用大纲的 PDF 时会先显示篇目预览：只有勾选的篇目会提取并加入书架；没有可用大纲的 PDF 会整本保存并提示未拆分。移除原刊只删除原刊文件与选篇预览，已加入书架的篇目、进度与书签不受影响。清除应用数据或卸载会删除全部本机数据。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，NAWL · CC BY-SA 4.0，fflate · MIT，PDF.js · Apache 2.0。难度词表及其派生分片随安装包与源码提供，许可文件也随附。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+`<div class="row">${btn('backup',icon('download')+'数据备份与迁移','secondary grow')}${btn('close','知道了','primary grow')}</div>`)}
+function about(){show('about',head('笺读 · 外刊英语精读')+`<p class="sheetText">试用版 ${appVersion}　·　${lexCount.toLocaleString()} 个离线词头<br>三篇原创练习与六道题。带虚线的词有精选注释，其他词显示本地规则提示或常用词典义。</p><div class="label">阅读难度</div><p class="sheetText">所有来源都按统一的英文难度模型分为一到五星，星越多越难：以 ECDICT 考试大纲词表与 NAWL 学术词表统计纲外词率、学术词率，结合平均句长、长句率与篇章衔接词综合评分（切点 15 / 32 / 52 / 60）。标有「预估」时仅依据摘要、标题或旧版片段，下载全文后会重新计算。</p><div class="label">单词水平小测</div><p class="sheetText">可选的端上自适应选词小测（最多 30 题，约 2 分钟）：从自选的四级、六级或考研起点开始，用四选一三参数 IRT 模型（猜测率 0.25、EAP 能力估计、Fisher 信息选题）估算词汇水平；完成后以有界偏移（±0.7 星）微调文章难度星级，并调整选篇推荐的目标星级带，答题用时、查词与读后反馈会继续小幅校准。结果只保存在本机，可在首页「学习概览」或「阅读设置」中开始、继续、重测或清除。</p><div class="label">本机数据</div><p class="sheetText">导入文档、下载的外刊合订本、选篇预览与原刊文件、已选篇目、学习记录与笔记保存在当前应用内。下载或导入 EPUB 与带可用大纲的 PDF 时会先显示篇目预览：只有勾选的篇目会提取并加入书架；没有可用大纲的 PDF 会整本保存并提示未拆分。移除原刊只删除原刊文件与选篇预览，已加入书架的篇目、进度与书签不受影响；删除单篇不影响原刊与其它篇目。书架的「管理」模式支持多选批量删除并显示预计释放空间。外刊目录会缓存在本机，并在 GitHub 匿名接口限流时回退到缓存或内置目录快照，稍后自动重试。清除应用数据或卸载会删除全部本机数据。仅在刷新目录或确认下载时访问外刊来源。目录缓存标题、摘要和阅读指标，全文保存后可离线精读。点段号后可呼出整段译文：左右翻页时上滑查看、下滑关闭；上下滚动时左滑或右滑呼出，反向滑回关闭。精选与笺读双语使用配套译文，其他文章通过 Google ML Kit 在本机翻译，首次下载模型需要联网。查看原文时交给浏览器打开。</p><div class="label">开源组件与文章来源</div><p class="sheetText">ECDICT · MIT，NAWL · CC BY-SA 4.0，fflate · MIT，PDF.js · Apache 2.0。难度词表及其派生分片随安装包与源码提供，许可文件也随附。外刊文章来自 ${Nasa.sources.map(s=>s.name).join('、')} 的公开页面；外刊杂志合订本通过 GitHub 公开仓库 awesome-english-ebooks 获取，版权归原出版方所有。</p>`+`<div class="row">${btn('backup',icon('download')+'数据备份与迁移','secondary grow')}${btn('close','知道了','primary grow')}</div>`)}
+function manageToggle(){manageMode=!manageMode;manageSel.clear();render(true)}
+function managePick(id){const d=byId(id);if(!d||d.kind==='精选')return;if(manageSel.has(id))manageSel.delete(id);else manageSel.add(id);render(true)}
+function manageAll(v){
+  const list=knownDocs().filter(d=>(filter==='全部'||d.kind===filter)&&(!query||[d.title,d.zh,d.topic,d.source,documentInfo(d).intro,d.intro||'',d.text].join(' ').toLowerCase().includes(query.toLowerCase())));
+  if(v==='1'){manageSel.clear();for(const d of list)if(d.kind!=='精选')manageSel.add(d.id)}
+  else manageSel.clear();
+  render(true);
+}
+function manageDeleteView(){
+  const ids=[...manageSel].filter(id=>byId(id));
+  if(!ids.length)return toast('请先勾选要删除的文章');
+  const bytes=ids.reduce((s,id)=>s+docBytes(byId(id)),0);
+  show('batchDelete',head('删除所选文章？')+`<p class="sheetText">将删除所选 ${ids.length} 篇的本机正文、进度和书签，预计释放约 ${ebookSize(bytes)}。若包含原刊，只移除原刊文件与选篇预览，已加入书架的篇目仍保留；删除单篇不影响原刊及其它篇目，之后可在原刊选篇中重新加入。生词本不受影响。</p><div class="row">${btn('close','取消','secondary grow')}${btn('manageDeleteConfirm','确认删除','primary grow')}</div>`);
+}
+async function manageDeleteRun(){
+  const ids=[...manageSel].filter(id=>byId(id));
+  if(!ids.length){hide();return toast('没有可删除的文章')}
+  let n=0;
+  for(const id of ids){const ok=await removeDoc(id,{batch:true}).catch(()=>false);if(ok)n++}
+  manageSel.clear();manageMode=false;hide();if(!current)render(true);
+  toast(`已删除 ${n} 篇`+(n<ids.length?`，${ids.length-n} 篇未能删除`:''));
+}
 async function action(a,v,b){
   if(a.startsWith('discover'))return discovery.action(a,v);
   switch(a){
     case 'close':hide();break;
     case 'back':back();break;
-    case 'tab':hide();tab=v;render();break;
+    case 'tab':hide();manageMode=false;manageSel.clear();tab=v;render();break;
     case 'addPublication':show('addPublication',head('添加外刊')+
       `<p class="sheetText">从「发现」选文，粘贴或分享 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章链接，或下载外刊杂志合订本。确认下载后，EPUB 与带大纲的 PDF 会先显示选篇预览，勾选并加入书架的篇目可在「书架 · 下载」离线阅读；没有可用大纲的 PDF 会整本保存并提示未拆分。</p>`+
       '<div class="smallMenu">'+btn('tab',icon('compass')+'从发现选文','','discover')+btn('discoverPaste',icon('plus')+'粘贴文章链接')+btn('ebooks',icon('book')+'外刊杂志')+btn('import',icon('doc')+'导入本地文档')+'</div><p class="meta">也可导入 EPUB、TXT、DOCX、PPTX 和文字型 PDF，保存在「书架 · 导入」；EPUB 与带大纲的 PDF 会先选择篇目。</p>');break;
@@ -1768,10 +1924,11 @@ async function action(a,v,b){
       refreshOverview();break;
     case 'paragraph':case 'paragraphStatus':chooseParagraph(b);break;
     case 'translateDownload':case 'translateRetry':return translateParagraph(a==='translateDownload');
-    case 'filter':filter=v;render();break;
+    case 'filter':filter=v;if(manageMode){manageMode=false;manageSel.clear()}render();break;
     case 'read':openDoc(v);break;
     case 'about':about();break;
     case 'wordTest':case 'wordTestIntro':wordTestIntro();break;
+    case 'wordTestResume':return wordTestResume();
     case 'wordTestSkip':wordTestSkip();break;
     case 'wordTestStart':return wordTestStart(v);
     case 'wordAnswer':wordAnswer(v);break;
@@ -1785,17 +1942,27 @@ async function action(a,v,b){
     case 'backupCancel':pendingBackup=null;backup();break;
     case 'backupConfirm':return confirmBackupImport();
     case 'manage':manage(v);break;
+    case 'manageToggle':manageToggle();break;
+    case 'managePick':managePick(v);break;
+    case 'manageAll':manageAll(v);break;
+    case 'manageDelete':manageDeleteView();break;
+    case 'manageDeleteConfirm':return manageDeleteRun();
     case 'clearHistory':delete history[v];save('history',history);hide();render(true);toast('阅读进度已清除');break;
     case 'confirmDelete':{
-      const d=byId(v),book=!!(d&&(d.intake||d.ebook)),cnt=d?.intake?.count||0,mb=d?.intake?.size?` · 释放约 ${ebookSize(d.intake.size)}`:'';
-      show('delete',head(book?'移除原刊？':'从书架移除？')+'<p class="sheetText">'+(book?`将删除这本原刊的本机文件与选篇预览${mb}，并清除它的阅读进度。${cnt?`已加入书架的 ${cnt} 篇仍会保留，可继续离线阅读。`:'不会影响其它文章与生词本。'}移除后无法再补选或重拆，如需其它篇目请重新下载或导入原刊。`:'将清除这篇文章的本机正文、进度和书签。生词本不受影响。')+'</p><div class="row">'+btn('close','取消','secondary grow')+btn('delete','确认移除','primary grow',v)+'</div>');break;
+      const d=byId(v),size=docBytes(d),split=!!d?.split,isIntake=!!d?.intake,isBook=!!(isIntake||d?.ebook),cnt=d?.intake?.count||0;
+      const title=split?'移除这一篇？':(isBook?'移除原刊？':'从书架移除？');
+      const text=split?`将移除这篇的本机正文、阅读进度和书签，预计释放约 ${ebookSize(size)}。原刊与其它篇目不受影响，之后可在原刊选篇中重新加入；生词本不受影响。`
+        :(isIntake?`将删除这本原刊的本机文件与选篇预览，预计释放约 ${ebookSize(size)}，并清除它的阅读进度。${cnt?`已加入书架的 ${cnt} 篇仍会保留，可继续离线阅读。`:'不会影响其它文章与生词本。'}移除后无法再补选或重拆，如需其它篇目请重新下载或导入原刊。`
+        :(isBook?`将删除这本外刊的本机文件，预计释放约 ${ebookSize(size)}，并清除它的阅读进度。${d?.ebook?.format==='epub'?'已拆出的单篇仍保留在书架。':''}生词本不受影响。`
+        :`将清除这篇文章的本机正文、进度和书签${size?`，预计释放约 ${ebookSize(size)}`:''}。生词本不受影响。`));
+      show('delete',head(title)+`<p class="sheetText">${text}</p><div class="row">${btn('close','取消','secondary grow')}${btn('delete','确认移除','primary grow',v)}</div>`);break;
     }
     case 'delete':await removeDoc(v);break;
     case 'import':show('import',head('导入文档')+'<p class="sheetText">支持 EPUB、DOCX、PPTX、PDF、TXT。每份不超过 20 MB、65 万字符，PDF 和幻灯片最多 400 页。EPUB 与带大纲的 PDF 会先给出篇目预览：勾选要加入书架的篇目后提取，也可整本保存；没有可用大纲的 PDF 会整本入库并提示未拆分。扫描件请先做 OCR。</p>'+btn('choose',icon('doc')+'从设备选择文件','primary wide'));break;
     case 'choose':hide();file.value='';file.click();break;
     case 'search':show('search',head('搜索书架')+`<div class="searchbox"><input id="q" placeholder="标题、主题或正文" type="search" maxlength="80" value="${esc(query)}">${btn('doSearch','搜索','primary')}</div>`);$('#q').focus();break;
-    case 'doSearch':query=$('#q').value.trim();filter='全部';hide();render();break;
-    case 'clearSearch':query='';render();break;
+    case 'doSearch':query=$('#q').value.trim();filter='全部';if(manageMode){manageMode=false;manageSel.clear()}hide();render();break;
+    case 'clearSearch':query='';if(manageMode){manageMode=false;manageSel.clear()}render();break;
     case 'next':case 'prev':step(a==='next'?1:-1);break;
     case 'finish':{exitReader(true);if(typeof WordTest!=='undefined'&&WordTest.hasResult())wordFeedbackPrompt();else toast('已完成阅读');break}
     case 'contents':contents();break;
@@ -1850,6 +2017,7 @@ document.addEventListener('keydown',e=>{
 theme();
 const ready=(typeof Difficulty!=='undefined'&&Difficulty.load?Difficulty.load().catch(()=>false):Promise.resolve(false)).then(()=>connect()).then(rows=>{
   docs=rows.map(d=>d.kind==='更新'?{...d,kind:'下载'}:d).sort((a,b)=>b.added-a.added);
+  seedFromSnapshot();
   return hydrateSplits().catch(()=>{});
 }).catch(()=>toast('无法打开本地文档库，仍可阅读精选文章。',5000)).finally(()=>render());
 window.jianduShare=text=>ready.then(()=>{hide();discovery.receive(text)});

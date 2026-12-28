@@ -53,21 +53,21 @@ window.Ebooks=(()=>{
       throw error;
     }finally{clearTimeout(timer)}
   }
-  async function api(path){
-    const response=await request('/api/ebooks?path='+encodeURIComponent(path),25000);
+  async function api(path,nocache){
+    const response=await request('/api/ebooks?path='+encodeURIComponent(path)+(nocache?'&nocache=1':''),25000);
     let data;
     try{data=await response.json()}catch{fail('外刊目录格式异常，请稍后重试。')}
     if(!Array.isArray(data))fail('外刊目录格式异常，请稍后重试。');
     return data.filter(row=>row&&typeof row==='object');
   }
-  async function listDirs(pub){
-    const rows=await api(pub.dir);
+  async function listDirs(pub,opts){
+    const rows=await api(pub.dir,!!(opts&&opts.nocache));
     return rows.filter(row=>row.type==='dir'&&issueMeta(pub,row.name)).map(row=>row.name).sort().reverse();
   }
-  async function fetchIssue(pub,dir){
+  async function fetchIssue(pub,dir,opts){
     const meta=issueMeta(pub,dir);
     if(!meta)fail('外刊期号格式不支持。');
-    const rows=await api(pub.dir+'/'+dir);
+    const rows=await api(pub.dir+'/'+dir,!!(opts&&opts.nocache));
     const files=rows.filter(row=>row.type==='file')
       .map(row=>fileMeta(pub,dir,row.name,row.size)).filter(Boolean);
     files.sort((a,b)=>pub.formats.indexOf(a.ext)-pub.formats.indexOf(b.ext));
@@ -119,6 +119,30 @@ window.Ebooks=(()=>{
     if(!bytes||!bytes.length)return '';
     try{return new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/,'')}catch{return ''}
   }
+  const DECL_MSG='这本 EPUB 的排版声明无法安全解析（含自定义实体或内部声明），已停止处理。这不是你的操作问题；请尝试换一个来源版本或重新下载，若仍报错，请反馈刊名和期号。';
+  // Strip plain DOCTYPE declarations before parsing; keep rejecting custom ENTITY declarations
+  // and DOCTYPE internal subsets (XXE/entity-expansion guard).
+  function stripDecl(text){
+    const src=String(text||'');
+    if(/<!ENTITY/i.test(src))fail(DECL_MSG);
+    let out='',last=0;
+    const re=/<!DOCTYPE/gi;
+    let match;
+    while((match=re.exec(src))){
+      let i=match.index+9,quote='',end=-1;
+      for(;i<src.length;i++){
+        const ch=src[i];
+        if(quote){if(ch===quote)quote='';continue}
+        if(ch==='"'||ch==="'"){quote=ch;continue}
+        if(ch==='['||ch==='>'){if(ch==='>')end=i;break}
+      }
+      if(end<0)fail(DECL_MSG);
+      out+=src.slice(last,match.index);
+      last=end+1;
+      re.lastIndex=end+1;
+    }
+    return last?out+src.slice(last):src;
+  }
   function xml(text,message){
     const doc=new DOMParser().parseFromString(text,'application/xml');
     if(doc.querySelector('parsererror'))fail(message);
@@ -137,7 +161,7 @@ window.Ebooks=(()=>{
     return parts.join('/');
   }
   function xhtmlBlocks(source){
-    const text=String(source||'');
+    const text=stripDecl(source);
     let doc=new DOMParser().parseFromString(text,'application/xml');
     if(doc.querySelector('parsererror')){
       // Older conversions occasionally contain HTML named entities that are invalid XML.
@@ -181,14 +205,12 @@ window.Ebooks=(()=>{
     }
     const container=files['META-INF/container.xml'];
     if(!container)fail('EPUB 缺少目录信息，无法解析。');
-    const containerText=decode(container);
-    if(/<!DOCTYPE|<!ENTITY/i.test(containerText))fail('EPUB 使用了不支持的目录声明。');
+    const containerText=stripDecl(decode(container));
     const containerDoc=xml(containerText,'EPUB 目录信息无法解析。');
     const root=containerDoc.getElementsByTagNameNS('*','rootfile')[0];
     const opfPath=root?.getAttribute('full-path');
     if(!opfPath||!files[opfPath])fail('EPUB 缺少内容清单，无法解析。');
-    const opfText=decode(files[opfPath]);
-    if(/<!DOCTYPE|<!ENTITY/i.test(opfText))fail('EPUB 使用了不支持的内容声明。');
+    const opfText=stripDecl(decode(files[opfPath]));
     const opf=xml(opfText,'EPUB 内容清单无法解析。');
     const title=clean(opf.getElementsByTagNameNS('*','title')[0]?.textContent||'').slice(0,220);
     const manifest=new Map();

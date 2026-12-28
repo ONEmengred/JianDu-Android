@@ -409,7 +409,7 @@ async function run(){
     const beforeOffline=apiCalls.length;
     await click('ebookRefresh',undefined,'#sheet');
     await page.locator('#sheet .failed[role="alert"]').waitFor();
-    assert.match(await page.locator('#sheet .failed[role="alert"]').innerText(),/已保留上次的目录/);
+    assert.match(await page.locator('#sheet .failed[role="alert"]').innerText(),/当前显示上次保存的目录/);
     assert.equal(await page.locator('#sheet .ebookIssue').count(),5);
     assert.ok(apiCalls.length>beforeOffline);
     offlineCatalog=false;
