@@ -19,8 +19,8 @@ importers:
         specifier: 0.25.12
         version: 0.25.12
       playwright-core:
-        specifier: 1.56.1
-        version: 1.56.1
+        specifier: 1.66.1
+        version: 1.66.1
 
 packages:
 
@@ -267,9 +267,9 @@ packages:
     resolution: {integrity: sha512-/Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==}
     engines: {node: '>=20'}
 
-  playwright-core@1.56.1:
-    resolution: {integrity: sha512-hutraynyn31F+Bifme+Ps9Vq59hKuUCz7H1kDOcBs+2oGguKkWTU50bBWrtz34OUWmIwpBTWDxaRPXrIXkgvmQ==}
-    engines: {node: '>=18'}
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
     hasBin: true
 
 snapshots:
@@ -435,4 +435,4 @@ snapshots:
     optionalDependencies:
       '@napi-rs/canvas': 0.1.100
 
-  playwright-core@1.56.1: {}
+  playwright-core@1.66.1: {}
