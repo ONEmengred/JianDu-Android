@@ -19,6 +19,24 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   let bundled=localCatalog();
   let refreshing=false,keyword='',picking=false;
   let topic='全部',publisher='',level='',titleState='',translating=false;
+  // Recoverable on-device translation queue. A model/download error leaves the
+  // remaining jobs in place until the model becomes available again.
+  const txState=new Map(),txQueue=[];
+  const cjk=/[\u3400-\u9fff]/;
+  function txFor(url){
+    let state=txState.get(url);
+    if(!state){state={title:'',intro:''};txState.set(url,state)}
+    return state;
+  }
+  // Only translate an English introduction that is not just the title.
+  function introSource(row){
+    const text=String(Nasa.introduction(row)||'').trim();
+    return text&&text!==row.title&&/[A-Za-z]/.test(text)&&!cjk.test(text)?text:'';
+  }
+  function introLabel(row){
+    const state=txFor(row.url).intro;
+    return state==='busy'?'正在翻译简介…':state==='failed'?'简介翻译未完成，稍后重试':'简介待翻译';
+  }
   const selected=new Set(),tasks=new Map(),queue=[];
   let running=false,total=0,finished=0;
   // After an interruption, offer a retry without starting a new network request.
@@ -30,10 +48,35 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   const cache=()=>save('catalog',{rows:remote,updated});
   function withDocument(row){
     const d=findDocument(row.url);
-    if(!d?.full)return row;
+    if(!d?.full)return attachDiff(row);
     const info=documentInfo(d);
     const zh=row.zh||(row.title===d.title?d.zh:'');
-    return {...row,...info,intro:row.intro||row.summary||info.intro,zh,topic:row.topic||d.topic};
+    const introZh=row.introZh||(row.title===d.title?d.introZh:'');
+    return attachDiff({...row,...info,intro:row.intro||row.summary||info.intro,zh,introZh,topic:row.topic||d.topic});
+  }
+  // 0.5.0：发现卡片也走新难度算法（切点 15/32/52/60）；只有标题/摘要时标「预估」。
+  function attachDiff(row){
+    if(typeof Difficulty==='undefined'||!Difficulty.isReady())return row;
+    let d=row.diff&&Number.isInteger(row.diff.level)?row.diff:null;
+    if(!d){
+      const doc=findDocument(row.url),ed=local(row.url);
+      if(doc?.full&&doc.text)d=Difficulty.analyze(doc.text);
+      else if(ed?.text)d=Difficulty.analyze(ed.text);
+      else{
+        const text=Nasa.introduction(row)||row.summary||row.title||'';
+        if(text)d=Difficulty.analyze(text,{summary:true,prior:Difficulty.sourcePrior(row.source||Nasa.source(row.url))});
+      }
+      if(d)d={level:d.level,score:d.score,estimated:!!d.estimated,dims:d.dims};
+    }
+    return d?{...row,diff:d,level:d.level,score:d.score,estimated:!!d.estimated,dims:d.dims}:row;
+  }
+  // 单词水平小测试完成后，星级按个人校准平移；难度筛选与卡片显示保持同一口径。
+  function shownLevel(row){
+    if(row&&row.diff&&typeof WordTest!=='undefined'&&WordTest.personalize){
+      const p=WordTest.personalize(row.diff);
+      if(p&&Number.isInteger(p.level))return p.level;
+    }
+    return row?row.level:undefined;
   }
   function rowFor(url){
     return withDocument(remote.find(r=>r.url===url)||bundled.find(r=>r.url===url)||tasks.get(url)?.row||
@@ -53,8 +96,10 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   function card(row){
     const {url,title,zh}=row,d=findDocument(url),task=tasks.get(url);
     const selectable=picking&&!d?.full&&(!task||task.error),on=selected.has(url);
-    const subtitle=zh||(translating?'正在翻译标题…':Translation.available()?'中文标题待翻译':'中文标题需在应用内翻译');
-    const body=`<span class="title" lang="en">${esc(title)}</span><span class="desc${zh?'':' muted'}">${esc(subtitle)}</span><span class="intro clamp">${esc(Nasa.introduction(row))}</span>${details(row)}`;
+    const failed=txFor(url).title==='failed';
+    const subtitle=zh||(failed?'标题翻译未完成，稍后重试':translating?'正在翻译标题…':Translation.available()?'中文标题待翻译':'中文标题需在应用内翻译');
+    const intro=row.introZh||Nasa.introduction(row);
+    const body=`<span class="title" lang="en">${esc(title)}</span><span class="desc${zh?'':' muted'}">${esc(subtitle)}</span><span class="intro clamp">${esc(intro)}</span>${details(row)}`;
     const byline=`<span class="label grow">${esc(row.source)}${row.date?`<small>${date(row.date)}</small>`:''}</span>`;
     const saveAction=selectable?`<button type="button" data-do="discoverSelect" data-v="${esc(url)}" class="secondary" aria-pressed="${on}">${on?icon('check')+'已选':'选择'}</button>`:controls(row);
     return `<article class="discoverCard${on?' chosen':''}">${btn(selectable?'discoverSelect':'discoverPreview',body,'discoverText',url)}<div class="row">${byline}${btn('discoverPreview','预览','link',url)}${saveAction}</div></article>`;
@@ -62,8 +107,8 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   function results(){
     const q=keyword.trim().toLowerCase();
     const list=[...remote,...bundled].map(withDocument).filter(r=>
-      (topic==='全部'||r.topic===topic)&&(!publisher||r.source===publisher)&&(!level||r.level===+level)&&
-      (!q||[r.title,r.zh,r.intro,r.summary].join(' ').toLowerCase().includes(q)));
+      (topic==='全部'||r.topic===topic)&&(!publisher||r.source===publisher)&&(!level||shownLevel(r)===+level)&&
+      (!q||[r.title,r.zh,r.intro,r.introZh,r.summary].join(' ').toLowerCase().includes(q)));
     const site=Nasa.sources.find(s=>s.name===publisher);
     const missing=site&&!remote.some(r=>r.source===publisher);
     const failedSources=[...failuresBySource].filter(s=>!publisher||s===publisher);
@@ -76,7 +121,8 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     const failed=failures.map(t=>`<div class="row failed">${btn('discoverPreview',`<span class="clamp">${esc(t.row.title)}</span><small>${esc(t.error)}</small>`,'grow',t.row.url)}${btn('discoverDownload','重试','link',t.row.url)}${btn('discoverDismiss','移除','link',t.row.url)}</div>`).join('');
     const toolbar=picking?`<div class="row chooseBar">${btn('discoverPick','取消','link')}<span class="grow">已选 ${selected.size} 篇</span>${btn('discoverBatch','下载所选','primary')}</div>`:'';
     const empty=missing?blank('book',refreshing?'正在获取最近文章':'获取 '+site.name+' 文章',site.focus+'。确认下载后才会保存全文。',refreshing?'':btn('discoverRefresh',icon('sync')+'获取文章目录','primary')):blank('search','目录中没有匹配的文章','试试调整分类、文章来源、阅读难度或关键词。');
-    const translate=titleState&&list.some(r=>!r.zh)?`<div class="row modelHint"><small class="grow">${esc(titleState)}</small>${translating?'':btn('discoverTranslate','下载模型并翻译','link')}</div>`:'';
+    // Also surface the download button when only introductions still need a translation.
+    const translate=titleState&&list.some(r=>missingTranslation(r,'title')||missingTranslation(r,'intro'))?`<div class="row modelHint"><small class="grow">${esc(titleState)}</small>${translating?'':btn('discoverTranslate','下载模型并翻译','link')}</div>`:'';
     return `<div class="downloadStatus" role="status">${progress}${failed}</div><div class="row discoverInfo"><span class="meta grow${error?' failed':''}">${esc(info)}</span>${!picking&&list.length?btn('discoverPick','多选','link'):''}</div>${translate}${toolbar}${list.length?`<div class="discoverList">${list.map(card).join('')}</div>`:empty}`;
   }
   function body(){
@@ -99,30 +145,82 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
     else return;
     update();
   });
-  // Never download a model on refresh. Reuse installed models and keep the translation tied to its title.
-  async function translateTitles(download=false){
-    if(translating||!$('#discoverResults')||!Translation.available()||!remote.some(r=>!r.zh))return;
-    const batch=remote;
-    translating=true;titleState=download?'正在下载英中模型…':'';update();
-    try{
-      for(const row of batch){
-        if(row.zh)continue;
-        const zh=await Translation.translate(row.title,download);
-        if(batch!==remote)break;
-        row.zh=zh;download=false;titleState='';
-        // Publish each title as it arrives, even when a later request is slow.
-        const subtitle=$(`.discoverText[data-v="${CSS.escape(row.url)}"] .desc`);
-        if(subtitle){subtitle.textContent=zh;subtitle.classList.remove('muted')}
-        else if(keyword.trim()&&zh.toLowerCase().includes(keyword.trim().toLowerCase()))update();
-        $('.modelHint')?.remove();
+  function missingTranslation(row,kind){
+    return kind==='title'?!row.zh:!row.introZh&&!!introSource(row);
+  }
+  function fillTranslationQueue(){
+    const queued=new Set(txQueue.map(job=>job.kind+' '+job.url));
+    for(const row of remote){
+      for(const kind of ['title','intro']){
+        const key=kind+' '+row.url;
+        if(missingTranslation(row,kind)&&!queued.has(key)){txQueue.push({url:row.url,kind});queued.add(key)}
       }
-    }catch(e){titleState=e.message==='model'?'首次翻译标题需联网下载英中模型。':'设备翻译未完成，请检查网络后重试。'}
-    finally{
+    }
+  }
+  // Never download a model on refresh. Reuse installed models, translate each
+  // row's title then introduction, and stop for model errors until a retry/event.
+  async function translateTitles(download=false){
+    if(translating||!$('#discoverResults')||!Translation.available())return;
+    fillTranslationQueue();
+    if(!txQueue.length)return;
+    const batch=remote;
+    translating=true;let wantDownload=download;
+    titleState=download?'正在下载英中模型…':'';update();
+    try{
+      while(txQueue.length){
+        if(batch!==remote)break;
+        const job=txQueue[0],row=batch.find(r=>r.url===job.url);
+        if(!row||!missingTranslation(row,job.kind)){txQueue.shift();continue}
+        const state=txFor(row.url);
+        const text=job.kind==='title'?row.title:introSource(row);
+        // The first job of a user-requested round downloads the model, whichever kind it is.
+        const useDownload=wantDownload;
+        wantDownload=false;
+        state[job.kind]='busy';
+        let result;
+        try{result=await Translation.translate(text,useDownload)}
+        catch(e){
+          const code=e.message||'failed';
+          if(batch!==remote){
+            state[job.kind]='';
+            break;
+          }
+          if(code==='model'||code==='download'){
+            // Keep the job at the head of the queue and wait for the model.
+            state[job.kind]='pending';
+            titleState=job.kind==='title'?'首次翻译标题需联网下载英中模型。':'简介需联网下载英中模型。';
+            break;
+          }
+          txQueue.shift();state[job.kind]=code==='cancelled'?'':'failed';
+          if(code==='cancelled')break;
+          if(job.kind==='title')titleState=code==='unavailable'?'设备翻译不可用，请稍后重试。':'设备翻译未完成，请检查网络后重试。';
+          if(code==='unavailable')break;
+          continue;
+        }
+        if(batch!==remote){state[job.kind]='';break}
+        txQueue.shift();state[job.kind]='';
+        if(job.kind==='title'){
+          row.zh=result;titleState='';
+          // Publish each title as it arrives, even when a later request is slow.
+          const subtitle=$(`.discoverText[data-v="${CSS.escape(row.url)}"] .desc`);
+          if(subtitle){subtitle.textContent=result;subtitle.classList.remove('muted')}
+          else if(keyword.trim()&&result.toLowerCase().includes(keyword.trim().toLowerCase()))update();
+          $('.modelHint')?.remove();
+        }else{
+          row.introZh=result;
+          // Once an introduction translates, the model is ready; drop a stale download hint.
+          if(titleState==='正在下载英中模型…'||titleState==='首次翻译标题需联网下载英中模型。'||titleState==='简介需联网下载英中模型。')titleState='';
+          const intro=$(`.discoverText[data-v="${CSS.escape(row.url)}"] .intro`);
+          if(intro)intro.textContent=result;
+        }
+      }
+    }finally{
       translating=false;
       if(batch===remote){cache();update()}else translateTitles();
     }
   }
   window.addEventListener('translationready',()=>translateTitles());
+  window.addEventListener('translationmodelready',()=>translateTitles());
   async function refresh(){
     if(refreshing)return;
     if(!publisher||publisher==='笺读双语')bundled=localCatalog();
@@ -141,6 +239,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
         for(const row of reply.value){
           const old=groups[index].find(r=>r.url===row.url&&r.title===row.title);
           if(old?.zh)row.zh=old.zh;
+          if(old?.introZh)row.introZh=old.introZh;
         }
         failuresBySource.delete(site.name);updated[site.name]=Date.now();
         groups[index]=reply.value;
@@ -150,6 +249,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
       for(let i=0;i<Math.max(...groups.map(g=>g.length));i++){
         for(const group of groups)if(group[i])remote.push(group[i]);
       }
+      txQueue.length=0;txState.clear();
       for(const url of selected)if(!local(url)&&!remote.some(r=>r.url===url))selected.delete(url);
       cache();
     }finally{refreshing=false;update();translateTitles()}
@@ -157,7 +257,8 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
   function preview(url,shared=false){
     const row=rowFor(url),d=findDocument(url),offline=!!local(url);
     const note=d?.full?'这篇文章已保存，可离线阅读。':d?'旧版保存的内容可能不完整。补全后保留原有学习记录。':offline?'笺读原创双语短文，可直接保存到书架。':'确认下载后才会访问文章页面，提取正文并保存到本机。';
-    show('discoverPreview',head(shared?'确认文章链接':'文章预览')+`<div class="label">${esc(row.source||Nasa.source(url))}${row.date?' · '+date(row.date):''}</div>${row.title!==url?`<h3 class="previewTitle">${esc(row.title)}</h3>`:''}${row.zh?`<p>${esc(row.zh)}</p>`:''}${row.topic?`<div class="previewStats">${details(row)}</div>`:''}${row.summary?`<p class="sheetText">${esc(row.summary)}</p>`:''}${offline?'':`<p class="meta">${esc(url)}</p>`}<p class="sheetText">${note}</p>`+controls(row,true)+(offline?'':btn('source','用浏览器打开原文 '+icon('open'),'link wide',url)));
+    const introZh=row.introZh||'',introNote=!introZh&&introSource(row)?`<p class="meta introNote">${esc(introLabel(row))}</p>`:'';
+    show('discoverPreview',head(shared?'确认文章链接':'文章预览')+`<div class="label">${esc(row.source||Nasa.source(url))}${row.date?' · '+date(row.date):''}</div>${row.title!==url?`<h3 class="previewTitle">${esc(row.title)}</h3>`:''}${row.zh?`<p>${esc(row.zh)}</p>`:''}${row.topic?`<div class="previewStats">${details(row)}</div>`:''}${introZh?`<p class="introZh">${esc(introZh)}</p>`:introNote}${row.summary?`<p class="sheetText">${esc(row.summary)}</p>`:''}${offline?'':`<p class="meta">${esc(url)}</p>`}<p class="sheetText">${note}</p>`+controls(row,true)+(offline?'':btn('source','用浏览器打开原文 '+icon('open'),'link wide',url)));
   }
   function paste(invalid=false){
     show('discoverLink',head('添加文章链接')+`<p class="sheetText">${invalid?'未识别到支持的文章链接。请重新粘贴。':'粘贴文章链接，或从浏览器将链接分享给笺读。'}<br>支持 ${Nasa.sources.map(s=>s.name).join('、')} 的公开英文文章，不含图表和目录页。</p><textarea id="discoverUrl" aria-label="文章链接" placeholder="https://…" maxlength="8192" spellcheck="false"></textarea>`+btn('discoverConfirm','确认链接','primary wide'));
@@ -190,6 +291,7 @@ function createDiscovery({$,esc,icon,btn,head,blank,show,hide,toast,read,save,fi
           if(!article.date)article.date=task.row.date||0;
           if(task.row.topic)article.topic=task.row.topic;
           if(task.row.zh&&task.row.title===article.title)article.zh=task.row.zh;
+          if(task.row.introZh&&task.row.title===article.title)article.introZh=task.row.introZh;
           if(await putDocument(article,url))saved++;
         }
         tasks.delete(url);

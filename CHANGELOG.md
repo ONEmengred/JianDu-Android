@@ -2,11 +2,55 @@
 
 本文件记录 `main` 分支 0.3.0 以来的版本变化，较早的 0.1.0、0.2.0 仅列概要。应用 ID 为 `cn.jiandu.reader`，目标 API 为 `35`。
 
-> **发布状态**　截至 2026-12-27，GitHub Releases 最新为 `v0.4.8`（0.4.9 尚未发布）；`v0.4.8` 由 `.github/workflows/release.yml` 在 [运行 51548940306](https://github.com/ONEmengred/JianDu-Android/actions/runs/51548940306) 创建，标签指向 [`be082ca`](https://github.com/ONEmengred/JianDu-Android/commit/be082ca11fab4f350c86fb14cdced39f334c89ad)，资产为 `app-debug.apk`（35,837,494 B，SHA-256 `b8964a23…30702`）、`app-release-unsigned.apk`（32,749,383 B，SHA-256 `98d258b4…adc87d7`）和 `app-debug-androidTest.apk`（10,486 B，SHA-256 `c1809f09…29a93`）。已有版本： `v0.4.7`、`v0.4.6`、`v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。`v0.4.6` 由 `.github/workflows/release.yml` 在 [运行 51354492377](https://github.com/ONEmengred/JianDu-Android/actions/runs/51354492377)（推送到 `main` 时因版本变化自动触发）创建，标签指向 [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)，资产为 `app-debug.apk`（调试签名，35,819,678 B，SHA-256 `d744b3b0…5fb69`）、`app-release-unsigned.apk`（未签名，32,734,571 B，SHA-256 `8f0acab8…c39245`）和 `app-debug-androidTest.apk`（10,458 B，SHA-256 `1cf57c21…44047`）；该版本只含备份策略，不含单篇阅读（见 0.4.7）。界面预览见 [README 的界面预览](README.md#界面预览)。
+> **发布状态**　截至 2026-12-27，GitHub Releases 最新为 `v0.4.9`（0.5.0 尚未发布）；`v0.4.9` 由 `.github/workflows/release.yml` 在 [运行 52055776878](https://github.com/ONEmengred/JianDu-Android/actions/runs/52055776878) 创建，标签指向 [`81a67ab`](https://github.com/ONEmengred/JianDu-Android/commit/81a67abffdea37bb599f54c967971f3ca51f0746)，资产为 `app-debug.apk`（35,844,364 B，SHA-256 `9e1a4ffa497e58105032fb9a985cb46da6a966ed0e4e014df4570170aacefd99`）、`app-release-unsigned.apk`（32,755,429 B，SHA-256 `e978772cf02298e0b5d36ed52581966a6c6e0ee07adbe10831c1c5e5624ba5ba`）和 `app-debug-androidTest.apk`（10,454 B，SHA-256 `4bcc3405596bb35f543f713c31216ea53df795c9bf8fdc9bfc700a858987c3a9`）；`v0.4.8` 由 `.github/workflows/release.yml` 在 [运行 51548940306](https://github.com/ONEmengred/JianDu-Android/actions/runs/51548940306) 创建，标签指向 [`be082ca`](https://github.com/ONEmengred/JianDu-Android/commit/be082ca11fab4f350c86fb14cdced39f334c89ad)，资产为 `app-debug.apk`（35,837,494 B，SHA-256 `b8964a23…30702`）、`app-release-unsigned.apk`（32,749,383 B，SHA-256 `98d258b4…adc87d7`）和 `app-debug-androidTest.apk`（10,486 B，SHA-256 `c1809f09…29a93`）。已有版本： `v0.4.7`、`v0.4.6`、`v0.4.5`、`v0.4.4`、`v0.4.3`、`v0.4.2`、`v0.4.1`、`v0.4.0`、`v0.3.0`、`v0.2.0` 和 `v0.1.0`（预发布）。`v0.4.5` 由 `.github/workflows/release.yml` 在 [运行 51237806101](https://github.com/ONEmengred/JianDu-Android/actions/runs/51237806101)（手动从 `main` 触发，`setup-java@v6` 固定 Temurin JDK 17）创建，标签指向 [`a8d511c`](https://github.com/ONEmengred/JianDu-Android/commit/a8d511c79f0cf38869ca3539a5f1469854fc732a)（应用内容与父提交 `8f2c41b` 相同，`a8d511c` 仅追加 CI JDK 17 修复；此前 `51236370595` 因未固定 JDK 17 触发 Java 25 字节码错误失败），资产为 `app-debug.apk`（调试签名，35,819,019 B，证书指纹 `f994eb3d…36ba`）、`app-release-unsigned.apk`（未签名，32,733,667 B）和 `app-debug-androidTest.apk`（10,454 B）；CI 用 `sh gradlew` 构建成功，Wrapper 已实际运行。`v0.4.4` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向 `eacb1fb`（本次下载修复提交），资产为 `app-debug.apk`（调试签名，35,814,107 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`）和 `app-release-unsigned.apk`（未签名，32,729,195 B，约 31.2 MiB），没有源码包附件。`v0.4.3` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向含签名修复的 `87ce1e7`（交互调整在 `607e102`），资产为 `app-debug.apk`（调试签名，35,813,539 B，约 34.2 MiB，证书指纹 `f994eb3d…36ba`，与 0.2.0 / 0.3.0 / 0.4.0 相同）和 `app-release-unsigned.apk`（未签名，32,728,775 B，约 31.2 MiB），没有源码包附件。`v0.3.0` 和 `v0.4.0` 为指向对应源码提交的附注标签，发布页各提供以版本命名的调试 APK 与源码包。`v0.4.2` 由 `.github/workflows/release.yml` 在推送 `main` 时自动创建，标签指向包含 0.4.2 应用代码的 `d68ed0d`，资产为 `app-debug.apk`（调试签名，约 34.2 MiB）和 `app-release-unsigned.apk`（未签名，约 31.2 MiB），没有源码包附件；两份 APK 已由后续构建优化提交用原生库压缩打包重新构建，标签仍指向 `d68ed0d`。`v0.4.1` 同样由工作流发布，标签指向 `757511b`（应用代码与 `e801e22` 相同，其后提交只增加发布工作流）。`v0.4.6` 由 `.github/workflows/release.yml` 在 [运行 51354492377](https://github.com/ONEmengred/JianDu-Android/actions/runs/51354492377)（推送到 `main` 时因版本变化自动触发）创建，标签指向 [`831d5cb`](https://github.com/ONEmengred/JianDu-Android/commit/831d5cb1e8e0a9f1dca025eb414455e3331ecb0c)，资产为 `app-debug.apk`（调试签名，35,819,678 B，SHA-256 `d744b3b0…5fb69`）、`app-release-unsigned.apk`（未签名，32,734,571 B，SHA-256 `8f0acab8…c39245`）和 `app-debug-androidTest.apk`（10,458 B，SHA-256 `1cf57c21…44047`）；该版本只含备份策略，不含单篇阅读（见 0.4.7）。界面预览见 [README 的界面预览](README.md#界面预览)。
+
+## 0.5.0 — 2026-12-27
+
+`versionCode` 14 · 本地开发中（尚未提交、未推送、未打标签；推送后由 `.github/workflows/release.yml` 创建 `v0.5.0`；以下验证结果均为本地实测，未验证项见末尾）
+
+### 单词水平小测与个性化难度
+
+- 新增 `web/wordtest.js`（`window.WordTest`）：本机 3PL IRT 自适应四选一单词水平小测，最多 30 题；起点可选四级 / 六级 / 考研；真实题答满 6 题且估计标准误低于 0.3 可提前结束；第 4、10、17、24 题强制插入伪词检测乱猜，伪词只计正确率、不计入能力估计，猜题时估计向先验收缩并调高标准误；答题耗时权重、先验、网格与参数边界均在模块内常量中。
+- 新增 `web/wordbank.js`（内置题库，480 条真实词 + 60 条伪词）与 `tools/build_wordtest.py`（题库构建脚本，说明来源与许可）；`web/index.html` 在 `app.js` 之前加载 `wordtest.js`（题库按需加载）。
+- 个性化：完成小测后 `personalize(difficulty)` 按个人能力给出 ±0.7 星内的校准分与星级，选篇推荐的目标星级带同步随能力调整；阅读查词（每次 −0.015、下限 −0.3）与读后反馈（easy +0.12 / just 0 / hard −0.12、累计限 ±0.6）在受限范围内继续微调估算；`jd.wordtest` 与 `jd.wordtest.cal` 仅存在本机，可跳过、重测或清除，未参加不影响任何功能。
+- `web/app.js`：设置页新增「单词水平小测」入口与重测 / 清除；书架顶部新增小测邀请卡（可跳过，跳过状态持久保存在本机，清除小测记录后重新显示）；小测弹层支持起点选择、逐题作答、进度、回看结果；星级展示统一经 `difficulty()` 渲染，文章卡片/目录/书架/统计与预览的难度都按个性化结果计算。
+
+### 新难度算法与分级词表
+
+- 新增 `web/difficulty.js`（`window.Difficulty`，`analyze(text, opts)` → `{score, level, estimated, dims:{vocabulary,syntax,discourse}, features}`）：词汇维度基于 ECDICT 分级词表（MIT）与 NAWL 学术词表（CC BY-SA 4.0）统计纲外词率与学术词率，句法维度取平均句长与长句率，篇章维度取句间衔接与段落结构；短文本与摘要按词数向 50 分收缩并标注「预估」；切点 `[15,32,52,60]` 对应一至五星；支持个人 `offset/weight` 个性化校准。
+- 新增分级词表分片 `web/tiers/a–z.js` + `info.js`（ECDICT 分级词头/词形 17,436 / 20,674 条，NAWL 学术词头约 1,058 条，共 26 个按需加载分片）与 `tools/build_tiers.py`（从 npm `ecdict` 与 NAWL 源生成，可复现）及 `web/tiers/README.md`（来源与许可说明）。
+- `web/nasa.js`、`web/discovery.js`、`web/app.js` 接入新算法：目录完整正文直接按正文计算；仅有摘要或标题时标「预估」；旧版保存的片段也标「预估」；下载后按本机正文重算。`web/difficulty.js` 提供 `Difficulty.isReady()` / `Difficulty.load()`，就绪后供各模块动态加载词表。
+- 新增校准语料（不入库）与 `.dsh/calibrate.cjs` 跑分脚本：25 篇锚点与外部样本（内含精选 + 双语 + NASA/MIT/JSTOR/WIRED/Aeon/Quanta）；权重与切点经多轮实验确定为词汇 45% / 句法 30% / 篇章 25%，切点 `[15,32,52,60]`；校准发现低难组与高难替代组分布倒挂，4★ 以上对高难组偏保守，作为已知限制记录。
+- 新增 `tests/difficulty.cjs` 与 `tests/fixtures/difficulty.json`（25 组特征→期望星级区间与单调性，受版权保护全文不入库）。
+
+### 外刊合订本 / 本地 EPUB / PDF 预览选篇
+
+- 新增 `web/intake.js`（`window.Intake`，IndexedDB `jiandu-intake`）：保存原刊原始字节（sources）与篇目预览/选择（books）；提供 `buildPreviews`、`recommend` / `applyRecommendations`（默认预选最多 5 篇：难度适中、头条篇目、篇幅适中、栏目多样，带推荐理由）、`queueItems` / `drainBook` / `cancelTranslation` / `isTranslating`（副题与简介独立翻译队列，按篇持久化、可从中断处续译）、`getBook/putBook/deleteBook/listBooks` 等接口。
+- 新增 `web/pdfsplit.js`（`window.PdfSplit`，`inspect` / `extract`）：PDF.js 文字层提取，最多 400 页、正文上限 150 万字符；仅当存在至少 2 条非空且严格递增的大纲标题时视为可靠，进入预览选篇并按所选章节提取；无可靠大纲整本保存并提示未拆分；扫描件、加密、超限给出中文提示。
+- `web/splitter.js` 新增 `indexEpub`（仅书目与篇目索引，不生成 HTML）与 `splitEpubSelectedAsync`（按所选 href 提取正文、样式与被引用本地图片，带阶段进度与取消检查）；旧 `splitEpub` / `splitEpubAsync` 保留兼容。
+- `web/ebooks.js` 与 `web/app.js`：下载合订本后先进入「预览选篇」，未选篇目不写入书架、不生成拆分记录；确认选篇后仅提取所选篇目并合并保存（已入库篇目锁定不可取消、补选只增不覆盖旧行、无需重新下载），原刊仅保留轻量卡片、预览与原始文件直到移除原刊；本地导入新增 EPUB（≤20 MB）与带可靠大纲的 PDF 预览选篇，导入 EPUB 可选整本保存（重排文字）。
+- 移除原刊与已选单篇解耦：`removeDoc` 对合订本/选篇文档只删除原刊卡片、原刊自身进度/书签、`jiandu-intake` 中的原始文件与预览以及配置索引，已入库单篇及其进度、书签、生词保留；`hydrateSplits` / `registerSplitDocs` 对无原刊的孤儿单篇继续注册并从正文回填难度；移除确认弹层显示可释放大小并说明已选篇目保留；旧版已拆分合订本仍保留联网「重新拆分」。
+- `web/index.html` 增加 `intake.js` / `pdfsplit.js` 脚本与 EPUB 文件选择；`web/styles.css` 增加选篇列表、进度、摘要与难度维度样式。
+- 发现页仅简介待译修复（`web/discovery.js`）：`results()` 的模型下载提示与「下载模型并翻译」按钮改为按可见列表中是否存在缺译标题或简介（与 `translateTitles` / `fillTranslationQueue` 同一判定）；`translateTitles()` 首个待译任务（含简介）携带 `download`，后续任务不再重复；简介翻译成功后清理下载类提示，保留失败提示；`tests/discovery.cjs` 新增简介-only 待译下载与缓存用例。
+
+### 文档、版本与打包
+
+- 版本升至 **0.5.0 / `versionCode` 14**：`app/build.gradle`、`package.json`、`AppInfo.java`、`ReaderActivityTest.java`、`README.md`、`CHANGELOG.md` 与 `tests/consistency.cjs` 同步。
+- README：更新快速开始、版本表、签名升级说明、文章卡片与难度（三维算法 + 个性化 + 词测）、外刊合订本流程（预览选篇 / 按需补选 / 原刊解耦）、本地导入格式、版本记录、联网本机数据、自动发布与测试清单、已知限制、许可与来源。
+- `tools/package-source.py` 的源码包清单加入阶段 A–C 新增文件（`web/difficulty.js`、`web/tiers/*`、`web/intake.js`、`web/pdfsplit.js`、`web/wordtest.js`、`web/wordbank.js`、`tests/difficulty.cjs`、`tests/intake.cjs`、`tests/pdfsplit.cjs`、`tests/wordtest.cjs`、`tests/fixtures/difficulty.json`、`tools/build_tiers.py`、`tools/build_wordtest.py`），`package.json` 的 `test` 脚本同步列为 16 个脚本。
+- 适配测试：`tests/ebooks.cjs`、`tests/split.cjs` 改向预览选篇新流程；新增 `tests/intake.cjs`、`tests/pdfsplit.cjs`、`tests/wordtest.cjs`；`tests/discovery.cjs`、`tests/sources.cjs` 适配新难度与简介翻译。
+
+### 本地验证结果
+
+- `corepack pnpm test`：16 个测试脚本全部通过（exit 0；日志 185 行 PASS、0 FAIL）；其中 `difficulty` 4/4、`intake` 24/24、`pdfsplit` 38/38、`wordtest` 19/19、`consistency` 通过（`0.5.0 (14), 6 feed sources, 4 ebook publications, WebView 92 CSS baseline`）。
+- Java 离线测试（JDK 17）：`NasaClientTest`、`EbookClientTest` 均 PASS（exit 0）。
+- Android 离线构建 `gradlew.bat --offline lint assembleDebug assembleDebugAndroidTest`：BUILD SUCCESSFUL（70 tasks，10 executed / 60 up-to-date）；`app-debug.apk` 36,243,056 B，SHA-256 `9B41F25F3762F65721354D064E94BDCF35895B7833ED380BEC9D85C3C8B395A4`，调试证书 SHA-256 `f994eb3d…36ba`；`app-debug-androidTest.apk` 14,434 B，SHA-256 `ABF5EF10FA42F3C3F9935EB80D20E944A62F61604FB91F50111452F265432733`；`aapt` 核对 package `cn.jiandu.reader`、versionCode 14 / versionName 0.5.0、minSdk 26 / targetSdk 35。
+- `py -3 tools/package-source.py`：147 个文件、3,079,160 B，包含阶段 A–C 新增文件。
+- 未验证：Android 真机 / 模拟器运行（本机无可用设备），真实网页联网抓取与真实 ML Kit 模型下载（仅由离线 fixture 与 mock 覆盖）。
 
 ## 0.4.9 — 2026-12-27
 
-`versionCode` 13 · 本地开发中（尚未提交、未推送、未打标签；推送后由 `.github/workflows/release.yml` 创建 `v0.4.9`；以下验证结果均为本地实测，未验证项见末尾）
+`versionCode` 13 · 已发布（`v0.4.9`，提交 `81a67abffdea37bb599f54c967971f3ca51f0746`；以下验证结果为发布前本地实测，未验证项见末尾）
 
 ### 学习数据导出 / 导入
 

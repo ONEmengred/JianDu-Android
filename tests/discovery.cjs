@@ -101,7 +101,7 @@ async function run(){
    assert.deepEqual(await page.locator('.discoverTopics button').allTextContents(),['全部','经济','社会','教育','科技','人文']);
    assert.equal(await page.locator('.discoverTopics .on').textContent(),'全部');
    assert.equal(await page.locator('.discoverCard').count(),5);
-   const rows=await page.evaluate(()=>editions.map(d=>({...d,...Nasa.metrics(d.text)})));
+    const rows=await page.evaluate(()=>editions.map(d=>({...d,...Nasa.metrics(d.text),level:Difficulty.analyze(d.text).level})));
    const titles=()=>page.locator('.discoverCard .title').allTextContents();
    for(const [index,d] of rows.entries()){
      const card=page.locator('.discoverCard').nth(index);
@@ -110,7 +110,7 @@ async function run(){
      assert.equal(await card.locator('.meta').first().textContent(),`${d.topic} · 约 ${d.text.match(/[a-z]+(?:['’][a-z]+)*/ig).length} 词 · 预计阅读 ${Math.ceil(d.n/100)} 分钟`);
      assert.equal(await card.locator('.stars').textContent(),'★'.repeat(d.level)+'☆'.repeat(5-d.level));
    }
-   assert.ok(new Set(rows.map(r=>r.level)).size>=3);
+    assert.ok(new Set(rows.map(r=>r.level)).size>=2);
    await snap('discover-bilingual');
    await page.selectOption('#discoverSource','笺读双语');
    const firstRow=rows[0];
@@ -258,35 +258,106 @@ async function run(){
    const catalog=(title)=>`<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>${rss(title,one+'short/',easy.text)}${rss('Community buses',two+'short/',easy.text)}${rss('Community weather instruments',three+'long/',hard.text)}</channel></rss>`;
    offline=false;replay={feed:catalog('History of a road'),pages:new Map()};
    await tab('discover');await page.selectOption('#discoverSource','NASA');await click('discoverRefresh');await page.getByText('History of a road').waitFor();
-   await page.evaluate(()=>{
-     const c=new MessageChannel();window.titleRequests=[];let installed=false;
+    await page.evaluate(catalogTitles=>{
+      const c=new MessageChannel();window.titleRequests=[];let installed=false;
+      c.port1.onmessage=({data})=>{
+        const q=JSON.parse(data);window.titleRequests.push(q);installed||=q.download;
+        const isTitle=catalogTitles.includes(q.text);
+        const reply=()=>c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:(isTitle?'中文 · ':'中文简介 · ')+q.text}:{id:q.id,error:'model'}));
+        if(q.text==='Community buses')window.finishTitle=reply;else reply();
+      };
+      window.postMessage('jiandu-translation','*',[c.port2]);
+    },['History of a road','Community buses','Community weather instruments','History of a new road']);
+    await action('discoverTranslate').waitFor();assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false]);
+    assert.equal(await page.evaluate(()=>titleRequests[0].text),'History of a road');
+    assert.match(await page.locator('.discoverCard .desc').first().textContent(),/中文标题待翻译/);
+    assert.match(await page.locator('.discoverCard .intro').first().textContent(),/Catalog excerpt/);
+    assert.ok(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.catalog')).rows.some(r=>r.introZh))));
+    await click('discoverTranslate');await page.waitForFunction(()=>!!window.finishTitle);
+    await page.getByText('中文 · History of a road',{exact:true}).waitFor();
+    await page.fill('#discoverQ','中文 · History');assert.deepEqual(await titles(),['History of a road']);
+    await page.fill('#discoverQ','');await page.evaluate(()=>window.finishTitle());
+    await page.getByText('中文 · Community buses',{exact:true}).waitFor();
+    await page.getByText('中文 · Community weather instruments',{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false,true,false,false,false,false,false]);
+    assert.deepEqual(await page.evaluate(()=>titleRequests.filter(r=>r.text.startsWith('Catalog excerpt')).map(r=>r.download)),[false,false,false]);
+    await page.waitForFunction(()=>{
+      const c=JSON.parse(localStorage.getItem('jd.catalog')||'{}');
+      return c.rows?.length===3&&c.rows.every(r=>r.zh&&r.introZh);
+    });
+    assert.equal(await page.locator('.discoverCard .intro').first().textContent(),'中文简介 · Catalog excerpt only. Look for the wetland behind the hill.');
+    await click('discoverTopic','社会');await page.selectOption('#discoverLevel',String(easy.level));
+    assert.deepEqual(await titles(),['Community buses']);await page.selectOption('#discoverSource','');
+    assert.ok((await titles()).includes(easy.title));await page.selectOption('#discoverSource','NASA');
+    const refreshAt=calls.length;replay.feed=catalog('History of a new road');await click('discoverRefresh');
+    await page.waitForFunction(()=>window.titleRequests.length===9);
+    assert.deepEqual(await titles(),['Community buses']);assert.deepEqual(calls.slice(refreshAt),['feed']);
+    await click('discoverTopic','全部');assert.deepEqual(await titles(),['History of a new road','Community buses']);
+    assert.equal(await page.inputValue('#discoverSource'),'NASA');assert.equal(await page.inputValue('#discoverLevel'),String(easy.level));
+    await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
+    await page.waitForFunction(()=>{
+      const c=JSON.parse(localStorage.getItem('jd.catalog')||'{}');
+      const r=c.rows?.find(r=>r.title==='History of a new road');
+      return r&&r.zh&&r.introZh;
+    });
+    offline=true;await reload();await tab('discover');await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
+    const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.catalog')).rows.find(r=>r.title==='History of a new road'));
+    assert.equal(restored.zh,'中文 · History of a new road');
+    assert.equal(restored.introZh,'中文简介 · Catalog excerpt only. Look for the wetland behind the hill.');
+    assert.ok(await page.locator('.discoverCard').evaluateAll(cards=>cards.some(c=>c.querySelector('.title')?.textContent==='History of a new road'&&c.querySelector('.intro')?.textContent==='中文简介 · Catalog excerpt only. Look for the wetland behind the hill.')));
+    assert.deepEqual(calls.slice(refreshAt),['feed']);
+   console.log('PASS NASA combined filters, filtered network refresh, opt-in model, changed titles and offline title cache');
+   // Only the introduction is pending translation: the model hint and download button must still appear.
+   const harbor='https://www.nasa.gov/article/harbor/';
+   const harborIntro='A quiet harbor wakes before sunrise. Fishing boats return with the tide.';
+   const harborZh='中文简介 · '+harborIntro;
+   const mockIntroModel=()=>{
+     const c=new MessageChannel();window.introRequests=[];let installed=false;
      c.port1.onmessage=({data})=>{
-       const q=JSON.parse(data);window.titleRequests.push(q);installed||=q.download;
-       const reply=()=>c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:'中文 · '+q.text}:{id:q.id,error:'model'}));
-       if(q.text==='Community buses')window.finishTitle=reply;else reply();
+       const q=JSON.parse(data);window.introRequests.push(q);
+       installed||=q.download;
+       c.port1.postMessage(JSON.stringify(installed?{id:q.id,text:'中文简介 · '+q.text}:{id:q.id,error:'model'}));
      };
      window.postMessage('jiandu-translation','*',[c.port2]);
-   });
-   await action('discoverTranslate').waitFor();assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false]);
-   await click('discoverTranslate');await page.waitForFunction(()=>!!window.finishTitle);
-   await page.getByText('中文 · History of a road',{exact:true}).waitFor();
-   await page.fill('#discoverQ','中文 · History');assert.deepEqual(await titles(),['History of a road']);
-   await page.fill('#discoverQ','');await page.evaluate(()=>window.finishTitle());
-   await page.getByText('中文 · Community buses',{exact:true}).waitFor();
-   await page.getByText('中文 · Community weather instruments',{exact:true}).waitFor();
-   assert.deepEqual(await page.evaluate(()=>titleRequests.map(r=>r.download)),[false,true,false,false]);
-   await click('discoverTopic','社会');await page.selectOption('#discoverLevel',String(easy.level));
-   assert.deepEqual(await titles(),['Community buses']);await page.selectOption('#discoverSource','');
-   assert.ok((await titles()).includes(easy.title));await page.selectOption('#discoverSource','NASA');
-   const refreshAt=calls.length;replay.feed=catalog('History of a new road');await click('discoverRefresh');
-   await page.waitForFunction(()=>window.titleRequests.length===5);
-   assert.deepEqual(await titles(),['Community buses']);assert.deepEqual(calls.slice(refreshAt),['feed']);
-   await click('discoverTopic','全部');assert.deepEqual(await titles(),['History of a new road','Community buses']);
-   assert.equal(await page.inputValue('#discoverSource'),'NASA');assert.equal(await page.inputValue('#discoverLevel'),String(easy.level));
-   await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
-   offline=true;await reload();await tab('discover');await page.getByText('中文 · History of a new road',{exact:true}).waitFor();
-   assert.deepEqual(calls.slice(refreshAt),['feed']);
-   console.log('PASS NASA combined filters, filtered network refresh, opt-in model, changed titles and offline title cache');
+   };
+   await page.evaluate(([url,intro])=>{
+     localStorage.setItem('jd.catalog',JSON.stringify({rows:[{url,title:'Quiet Harbor',zh:'安静的港口',summary:intro,source:'NASA',topic:'社会',n:120,level:2}],updated:{NASA:Date.now()}}));
+   },[harbor,harborIntro]);
+   await reload();
+   await page.evaluate(mockIntroModel);
+   await tab('discover');
+   await page.selectOption('#discoverSource','NASA');
+   await page.locator('.modelHint').waitFor();
+   assert.match(await page.locator('.modelHint').innerText(),/简介需联网下载英中模型/);
+   await action('discoverTranslate').waitFor();
+   assert.equal(await page.locator('.discoverCard').count(),1);
+   assert.equal(await page.locator('.discoverCard .title').textContent(),'Quiet Harbor');
+   assert.equal(await page.locator('.discoverCard .desc').textContent(),'安静的港口');
+   assert.equal(await page.locator('.discoverCard .intro').textContent(),harborIntro);
+   assert.deepEqual(await page.evaluate(()=>introRequests.map(r=>({text:r.text,download:r.download}))),[{text:harborIntro,download:false}]);
+   await click('discoverTranslate');
+   await page.waitForFunction(text=>document.querySelector('.discoverCard .intro')?.textContent===text,harborZh);
+   await page.waitForFunction(text=>JSON.parse(localStorage.getItem('jd.catalog')||'{}').rows?.[0]?.introZh===text,harborZh);
+   assert.deepEqual(await page.evaluate(()=>introRequests.map(r=>r.download)),[false,true]);
+   assert.equal(await page.locator('.modelHint').count(),0);
+   assert.equal(await action('discoverTranslate').count(),0);
+   await tab('home');await tab('discover');await page.waitForSelector('.discoverCard');
+   await page.waitForTimeout(120);
+   assert.equal(await page.locator('.discoverCard .intro').textContent(),harborZh);
+   assert.equal(await page.locator('.modelHint').count(),0);
+   assert.equal(await page.evaluate(()=>introRequests.length),2);
+   await reload();
+   await page.evaluate(mockIntroModel);
+   await tab('discover');
+   await page.selectOption('#discoverSource','NASA');
+   await page.waitForSelector('.discoverCard');
+   await page.waitForTimeout(120);
+   assert.equal(await page.locator('.discoverCard .intro').textContent(),harborZh);
+   assert.equal(await page.locator('.modelHint').count(),0);
+   assert.equal(await action('discoverTranslate').count(),0);
+   assert.deepEqual(await page.evaluate(()=>introRequests),[]);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.catalog')).rows[0].introZh),harborZh);
+   console.log('PASS intro-only pending translation shows model hint, downloads on click and stays cached');
    if(samples){
      offline=false;replay=samples;
      const start=calls.length,initial=(await saved()).length;

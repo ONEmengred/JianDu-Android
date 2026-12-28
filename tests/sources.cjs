@@ -93,8 +93,8 @@ async function run(){
     for(const [i,[id,,,title]] of sites.entries()){
       assert.equal(full[i].intro,intro(title));
       if(id==='owid'){
-        // 11 words in two sentences, seven long words. Score 30.95, just below five stars.
-        assert.match(full[i].words,/下载后统计/);assert.match(full[i].label,/预估/);assert.equal(full[i].level,'★★★★☆');
+        // 仅摘要时按新难度算法预估；下载全文后重算。
+        assert.match(full[i].words,/下载后统计/);assert.match(full[i].label,/预估/);assert.equal(full[i].level,'★★★☆☆');
       }else{assert.equal(full[i].level,'★☆☆☆☆');assert.doesNotMatch(full[i].label,/预估/)}
     }
     assert.ok(!await page.evaluate(()=>JSON.parse(localStorage.getItem('jd.catalog')).rows.some(r=>r.text)));
@@ -104,7 +104,7 @@ async function run(){
     down='jstor';await click('discoverRefresh');await page.getByText(/JSTOR Daily 刷新失败/).waitFor();
     const merged=await checkCards('.discoverCard',11);
     assert.equal(merged[3].title,'Ancient maps 1');assert.equal(merged[0].title,'Moon rocks 2');
-    await source('Our World in Data');await page.selectOption('#discoverLevel','4');await click('discoverTopic','经济');
+    await source('Our World in Data');await page.selectOption('#discoverLevel','3');await click('discoverTopic','经济');
     await page.fill('#discoverQ','environmental');await checkCards('.discoverCard',1);
     await page.fill('#discoverQ','');await click('discoverTopic','全部');await page.selectOption('#discoverLevel','');await source('');
     console.log('PASS single-source and partial refresh, retained catalogs, combined difficulty, topic and summary filters');

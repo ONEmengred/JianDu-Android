@@ -1,0 +1,1080 @@
+{
+ "$comment": "Difficulty calibration fixtures: feature vectors + expected star range only; no article text. Generated from the stage-A calibration run (25 samples).",
+ "cases": [
+  {
+   "id": "story:river",
+   "group": "anchor",
+   "words": 391,
+   "expected": {
+    "level": 2,
+    "score": 24.2,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 391,
+    "sentences": 26,
+    "paragraphs": 7,
+    "tierShare": [
+     0.8977,
+     0.0102,
+     0.0051,
+     0.087
+    ],
+    "outTokenRate": 0.087,
+    "outTypeRate": 0.1256,
+    "tierMean": 1.281,
+    "academicRate": 0.0128,
+    "academicTypeRate": 0.0224,
+    "lowFreqRate": 0.0281,
+    "avgSyllables": 1.455,
+    "avgSentenceLength": 15.04,
+    "long25Rate": 0.0385,
+    "long40Rate": 0,
+    "clausePerSentence": 0.038,
+    "passivePerSentence": 0.154,
+    "nominalPer100": 2.81,
+    "commaPerSentence": 0.54,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 55.9,
+    "connectivePer100": 0.51
+   }
+  },
+  {
+   "id": "story:stars",
+   "group": "anchor",
+   "words": 347,
+   "expected": {
+    "level": 2,
+    "score": 18.2,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 347,
+    "sentences": 24,
+    "paragraphs": 6,
+    "tierShare": [
+     0.9395,
+     0.0144,
+     0.0029,
+     0.0432
+    ],
+    "outTokenRate": 0.0432,
+    "outTypeRate": 0.0576,
+    "tierMean": 1.15,
+    "academicRate": 0.0115,
+    "academicTypeRate": 0.0209,
+    "lowFreqRate": 0.0202,
+    "avgSyllables": 1.458,
+    "avgSentenceLength": 14.46,
+    "long25Rate": 0.125,
+    "long40Rate": 0,
+    "clausePerSentence": 0.042,
+    "passivePerSentence": 0.083,
+    "nominalPer100": 4.32,
+    "commaPerSentence": 0.5,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 57.8,
+    "connectivePer100": 0.29
+   }
+  },
+  {
+   "id": "story:paper",
+   "group": "anchor",
+   "words": 302,
+   "expected": {
+    "level": 2,
+    "score": 20,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 302,
+    "sentences": 22,
+    "paragraphs": 6,
+    "tierShare": [
+     0.9437,
+     0.0033,
+     0,
+     0.053
+    ],
+    "outTokenRate": 0.053,
+    "outTypeRate": 0.0747,
+    "tierMean": 1.162,
+    "academicRate": 0.0199,
+    "academicTypeRate": 0.0287,
+    "lowFreqRate": 0.0166,
+    "avgSyllables": 1.384,
+    "avgSentenceLength": 13.73,
+    "long25Rate": 0,
+    "long40Rate": 0,
+    "clausePerSentence": 0.227,
+    "passivePerSentence": 0.045,
+    "nominalPer100": 4.97,
+    "commaPerSentence": 0.32,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 50.3,
+    "connectivePer100": 0
+   }
+  },
+  {
+   "id": "bilingual:经济",
+   "group": "anchor",
+   "words": 121,
+   "expected": {
+    "level": 2,
+    "score": 15.6,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 121,
+    "sentences": 11,
+    "paragraphs": 3,
+    "tierShare": [
+     0.9504,
+     0.0165,
+     0,
+     0.0331
+    ],
+    "outTokenRate": 0.0331,
+    "outTypeRate": 0.0471,
+    "tierMean": 1.116,
+    "academicRate": 0.0165,
+    "academicTypeRate": 0.0118,
+    "lowFreqRate": 0.0083,
+    "avgSyllables": 1.43,
+    "avgSentenceLength": 11,
+    "long25Rate": 0,
+    "long40Rate": 0,
+    "clausePerSentence": 0.364,
+    "passivePerSentence": 0,
+    "nominalPer100": 3.31,
+    "commaPerSentence": 0.18,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 40.3,
+    "connectivePer100": 0
+   }
+  },
+  {
+   "id": "bilingual:社会",
+   "group": "anchor",
+   "words": 73,
+   "expected": {
+    "level": 2,
+    "score": 15.3,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 73,
+    "sentences": 9,
+    "paragraphs": 3,
+    "tierShare": [
+     0.9863,
+     0,
+     0,
+     0.0137
+    ],
+    "outTokenRate": 0.0137,
+    "outTypeRate": 0.0213,
+    "tierMean": 1.041,
+    "academicRate": 0,
+    "academicTypeRate": 0,
+    "lowFreqRate": 0,
+    "avgSyllables": 1.151,
+    "avgSentenceLength": 8.11,
+    "long25Rate": 0,
+    "long40Rate": 0,
+    "clausePerSentence": 0,
+    "passivePerSentence": 0,
+    "nominalPer100": 2.74,
+    "commaPerSentence": 0,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 24.3,
+    "connectivePer100": 0
+   }
+  },
+  {
+   "id": "bilingual:教育",
+   "group": "anchor",
+   "words": 96,
+   "expected": {
+    "level": 2,
+    "score": 16.2,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 96,
+    "sentences": 6,
+    "paragraphs": 3,
+    "tierShare": [
+     0.9479,
+     0,
+     0,
+     0.0521
+    ],
+    "outTokenRate": 0.0521,
+    "outTypeRate": 0.0694,
+    "tierMean": 1.156,
+    "academicRate": 0,
+    "academicTypeRate": 0,
+    "lowFreqRate": 0.0208,
+    "avgSyllables": 1.427,
+    "avgSentenceLength": 16,
+    "long25Rate": 0.1667,
+    "long40Rate": 0,
+    "clausePerSentence": 0,
+    "passivePerSentence": 0,
+    "nominalPer100": 3.13,
+    "commaPerSentence": 0.67,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 32,
+    "connectivePer100": 1.04
+   }
+  },
+  {
+   "id": "bilingual:科技",
+   "group": "anchor",
+   "words": 82,
+   "expected": {
+    "level": 3,
+    "score": 51.7,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 82,
+    "sentences": 3,
+    "paragraphs": 3,
+    "tierShare": [
+     0.8293,
+     0.0732,
+     0.0244,
+     0.0732
+    ],
+    "outTokenRate": 0.0732,
+    "outTypeRate": 0.0882,
+    "tierMean": 1.341,
+    "academicRate": 0.0366,
+    "academicTypeRate": 0.0441,
+    "lowFreqRate": 0.0488,
+    "avgSyllables": 2.024,
+    "avgSentenceLength": 27.33,
+    "long25Rate": 0.6667,
+    "long40Rate": 0,
+    "clausePerSentence": 1,
+    "passivePerSentence": 0.333,
+    "nominalPer100": 8.54,
+    "commaPerSentence": 0.67,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 27.3,
+    "connectivePer100": 2.44
+   }
+  },
+  {
+   "id": "bilingual:人文",
+   "group": "anchor",
+   "words": 78,
+   "expected": {
+    "level": 2,
+    "score": 17.9,
+    "range": [
+     2,
+     3
+    ]
+   },
+   "features": {
+    "n": 78,
+    "sentences": 8,
+    "paragraphs": 3,
+    "tierShare": [
+     0.9744,
+     0.0128,
+     0,
+     0.0128
+    ],
+    "outTokenRate": 0.0128,
+    "outTypeRate": 0.0185,
+    "tierMean": 1.051,
+    "academicRate": 0.0256,
+    "academicTypeRate": 0.037,
+    "lowFreqRate": 0.0128,
+    "avgSyllables": 1.385,
+    "avgSentenceLength": 9.75,
+    "long25Rate": 0,
+    "long40Rate": 0,
+    "clausePerSentence": 0,
+    "passivePerSentence": 0,
+    "nominalPer100": 2.56,
+    "commaPerSentence": 0.25,
+    "insertionPer100": 0,
+    "properPer100": 0,
+    "numberPer100": 0,
+    "avgParagraphWords": 26,
+    "connectivePer100": 0
+   }
+  },
+  {
+   "id": "mit-hydrogen",
+   "group": "mit",
+   "words": 1301,
+   "expected": {
+    "level": 4,
+    "score": 58.1,
+    "range": [
+     4,
+     5
+    ]
+   },
+   "features": {
+    "n": 1301,
+    "sentences": 49,
+    "paragraphs": 28,
+    "tierShare": [
+     0.8566,
+     0.0267,
+     0.0073,
+     0.1094
+    ],
+    "outTokenRate": 0.1094,
+    "outTypeRate": 0.1667,
+    "tierMean": 1.37,
+    "academicRate": 0.0429,
+    "academicTypeRate": 0.0685,
+    "lowFreqRate": 0.0567,
+    "avgSyllables": 1.824,
+    "avgSentenceLength": 26.55,
+    "long25Rate": 0.3673,
+    "long40Rate": 0.1429,
+    "clausePerSentence": 0.245,
+    "passivePerSentence": 0.102,
+    "nominalPer100": 5.76,
+    "commaPerSentence": 1.39,
+    "insertionPer100": 0.15,
+    "properPer100": 5.15,
+    "numberPer100": 0.77,
+    "avgParagraphWords": 46.5,
+    "connectivePer100": 0.08
+   }
+  },
+  {
+   "id": "mit-quantum-sensor",
+   "group": "mit",
+   "words": 1044,
+   "expected": {
+    "level": 4,
+    "score": 55,
+    "range": [
+     4,
+     5
+    ]
+   },
+   "features": {
+    "n": 1044,
+    "sentences": 45,
+    "paragraphs": 26,
+    "tierShare": [
+     0.8374,
+     0.0685,
+     0,
+     0.0941
+    ],
+    "outTokenRate": 0.0941,
+    "outTypeRate": 0.1675,
+    "tierMean": 1.351,
+    "academicRate": 0.0429,
+    "academicTypeRate": 0.05,
+    "lowFreqRate": 0.0399,
+    "avgSyllables": 1.829,
+    "avgSentenceLength": 23.2,
+    "long25Rate": 0.3778,
+    "long40Rate": 0.0222,
+    "clausePerSentence": 0.178,
+    "passivePerSentence": 0.111,
+    "nominalPer100": 5.65,
+    "commaPerSentence": 1.4,
+    "insertionPer100": 1.25,
+    "properPer100": 6.32,
+    "numberPer100": 0.96,
+    "avgParagraphWords": 40.2,
+    "connectivePer100": 0.38
+   }
+  },
+  {
+   "id": "mit-small-device",
+   "group": "mit",
+   "words": 819,
+   "expected": {
+    "level": 3,
+    "score": 51.3,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 819,
+    "sentences": 35,
+    "paragraphs": 15,
+    "tierShare": [
+     0.8853,
+     0.0229,
+     0.0013,
+     0.0904
+    ],
+    "outTokenRate": 0.0904,
+    "outTypeRate": 0.159,
+    "tierMean": 1.297,
+    "academicRate": 0.0351,
+    "academicTypeRate": 0.052,
+    "lowFreqRate": 0.0418,
+    "avgSyllables": 1.656,
+    "avgSentenceLength": 23.4,
+    "long25Rate": 0.3714,
+    "long40Rate": 0.0571,
+    "clausePerSentence": 0.229,
+    "passivePerSentence": 0.114,
+    "nominalPer100": 3.05,
+    "commaPerSentence": 1.66,
+    "insertionPer100": 1.47,
+    "properPer100": 9.52,
+    "numberPer100": 1.34,
+    "avgParagraphWords": 54.6,
+    "connectivePer100": 0.85
+   }
+  },
+  {
+   "id": "jstor-delaware",
+   "group": "jstor",
+   "words": 1489,
+   "expected": {
+    "level": 4,
+    "score": 53,
+    "range": [
+     4,
+     5
+    ]
+   },
+   "features": {
+    "n": 1489,
+    "sentences": 56,
+    "paragraphs": 19,
+    "tierShare": [
+     0.8772,
+     0.0273,
+     0.0007,
+     0.0948
+    ],
+    "outTokenRate": 0.0948,
+    "outTypeRate": 0.1779,
+    "tierMean": 1.313,
+    "academicRate": 0.028,
+    "academicTypeRate": 0.0552,
+    "lowFreqRate": 0.0503,
+    "avgSyllables": 1.592,
+    "avgSentenceLength": 26.59,
+    "long25Rate": 0.4643,
+    "long40Rate": 0.125,
+    "clausePerSentence": 0.304,
+    "passivePerSentence": 0.268,
+    "nominalPer100": 4.23,
+    "commaPerSentence": 1.77,
+    "insertionPer100": 0.13,
+    "properPer100": 6.45,
+    "numberPer100": 0.87,
+    "avgParagraphWords": 78.4,
+    "connectivePer100": 0.2
+   }
+  },
+  {
+   "id": "jstor-crossfit",
+   "group": "jstor",
+   "words": 510,
+   "expected": {
+    "level": 3,
+    "score": 48.8,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 510,
+    "sentences": 20,
+    "paragraphs": 13,
+    "tierShare": [
+     0.8714,
+     0.0332,
+     0,
+     0.0954
+    ],
+    "outTokenRate": 0.0954,
+    "outTypeRate": 0.1269,
+    "tierMean": 1.32,
+    "academicRate": 0.0166,
+    "academicTypeRate": 0.0308,
+    "lowFreqRate": 0.0622,
+    "avgSyllables": 1.668,
+    "avgSentenceLength": 25.5,
+    "long25Rate": 0.3,
+    "long40Rate": 0.1,
+    "clausePerSentence": 0.05,
+    "passivePerSentence": 0.35,
+    "nominalPer100": 5.1,
+    "commaPerSentence": 1.6,
+    "insertionPer100": 0.98,
+    "properPer100": 5.49,
+    "numberPer100": 0.98,
+    "avgParagraphWords": 39.2,
+    "connectivePer100": 0.39
+   }
+  },
+  {
+   "id": "jstor-antivenom",
+   "group": "jstor",
+   "words": 775,
+   "expected": {
+    "level": 5,
+    "score": 61.8,
+    "range": [
+     5,
+     5
+    ]
+   },
+   "features": {
+    "n": 775,
+    "sentences": 33,
+    "paragraphs": 17,
+    "tierShare": [
+     0.8259,
+     0.0119,
+     0.0053,
+     0.157
+    ],
+    "outTokenRate": 0.157,
+    "outTypeRate": 0.1837,
+    "tierMean": 1.493,
+    "academicRate": 0.0449,
+    "academicTypeRate": 0.0496,
+    "lowFreqRate": 0.1108,
+    "avgSyllables": 1.682,
+    "avgSentenceLength": 23.48,
+    "long25Rate": 0.303,
+    "long40Rate": 0.1515,
+    "clausePerSentence": 0.152,
+    "passivePerSentence": 0.364,
+    "nominalPer100": 2.71,
+    "commaPerSentence": 1.33,
+    "insertionPer100": 0.26,
+    "properPer100": 2.19,
+    "numberPer100": 0.77,
+    "avgParagraphWords": 45.6,
+    "connectivePer100": 0.65
+   }
+  },
+  {
+   "id": "wired-social-media",
+   "group": "wired",
+   "words": 1101,
+   "expected": {
+    "level": 3,
+    "score": 48.2,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 1101,
+    "sentences": 44,
+    "paragraphs": 21,
+    "tierShare": [
+     0.8816,
+     0.0325,
+     0,
+     0.086
+    ],
+    "outTokenRate": 0.086,
+    "outTypeRate": 0.1617,
+    "tierMean": 1.29,
+    "academicRate": 0.0315,
+    "academicTypeRate": 0.034,
+    "lowFreqRate": 0.0353,
+    "avgSyllables": 1.605,
+    "avgSentenceLength": 25.02,
+    "long25Rate": 0.3636,
+    "long40Rate": 0.1364,
+    "clausePerSentence": 0.295,
+    "passivePerSentence": 0.182,
+    "nominalPer100": 2.63,
+    "commaPerSentence": 1.75,
+    "insertionPer100": 0.73,
+    "properPer100": 4.9,
+    "numberPer100": 0.91,
+    "avgParagraphWords": 52.4,
+    "connectivePer100": 0.18
+   }
+  },
+  {
+   "id": "wired-prediction-markets",
+   "group": "wired",
+   "words": 1298,
+   "expected": {
+    "level": 3,
+    "score": 50.4,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 1298,
+    "sentences": 64,
+    "paragraphs": 18,
+    "tierShare": [
+     0.8509,
+     0.0261,
+     0.0057,
+     0.1174
+    ],
+    "outTokenRate": 0.1174,
+    "outTypeRate": 0.2085,
+    "tierMean": 1.39,
+    "academicRate": 0.0212,
+    "academicTypeRate": 0.0332,
+    "lowFreqRate": 0.0603,
+    "avgSyllables": 1.519,
+    "avgSentenceLength": 20.28,
+    "long25Rate": 0.3125,
+    "long40Rate": 0.0781,
+    "clausePerSentence": 0.313,
+    "passivePerSentence": 0.109,
+    "nominalPer100": 4.7,
+    "commaPerSentence": 1.34,
+    "insertionPer100": 0.54,
+    "properPer100": 5.47,
+    "numberPer100": 2.08,
+    "avgParagraphWords": 72.1,
+    "connectivePer100": 0.15
+   }
+  },
+  {
+   "id": "wired-uganda",
+   "group": "wired",
+   "words": 1031,
+   "expected": {
+    "level": 3,
+    "score": 47.1,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 1031,
+    "sentences": 49,
+    "paragraphs": 16,
+    "tierShare": [
+     0.8624,
+     0.012,
+     0.007,
+     0.1186
+    ],
+    "outTokenRate": 0.1186,
+    "outTypeRate": 0.1963,
+    "tierMean": 1.382,
+    "academicRate": 0.0269,
+    "academicTypeRate": 0.0346,
+    "lowFreqRate": 0.0499,
+    "avgSyllables": 1.606,
+    "avgSentenceLength": 21.04,
+    "long25Rate": 0.2653,
+    "long40Rate": 0.0204,
+    "clausePerSentence": 0.265,
+    "passivePerSentence": 0.143,
+    "nominalPer100": 3.3,
+    "commaPerSentence": 1.35,
+    "insertionPer100": 0.29,
+    "properPer100": 2.72,
+    "numberPer100": 1.26,
+    "avgParagraphWords": 64.4,
+    "connectivePer100": 0.29
+   }
+  },
+  {
+   "id": "aeon-risk",
+   "group": "aeon",
+   "words": 3064,
+   "expected": {
+    "level": 3,
+    "score": 41.2,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 3064,
+    "sentences": 161,
+    "paragraphs": 30,
+    "tierShare": [
+     0.8755,
+     0.0186,
+     0.005,
+     0.1009
+    ],
+    "outTokenRate": 0.1009,
+    "outTypeRate": 0.2009,
+    "tierMean": 1.331,
+    "academicRate": 0.0143,
+    "academicTypeRate": 0.0364,
+    "lowFreqRate": 0.0491,
+    "avgSyllables": 1.476,
+    "avgSentenceLength": 19.03,
+    "long25Rate": 0.205,
+    "long40Rate": 0.0248,
+    "clausePerSentence": 0.385,
+    "passivePerSentence": 0.137,
+    "nominalPer100": 3.17,
+    "commaPerSentence": 0.99,
+    "insertionPer100": 0.69,
+    "properPer100": 1.66,
+    "numberPer100": 0.72,
+    "avgParagraphWords": 102.1,
+    "connectivePer100": 0.95
+   }
+  },
+  {
+   "id": "aeon-brain",
+   "group": "aeon",
+   "words": 3128,
+   "expected": {
+    "level": 4,
+    "score": 59,
+    "range": [
+     4,
+     5
+    ]
+   },
+   "features": {
+    "n": 3128,
+    "sentences": 123,
+    "paragraphs": 29,
+    "tierShare": [
+     0.8636,
+     0.0281,
+     0.0023,
+     0.106
+    ],
+    "outTokenRate": 0.106,
+    "outTypeRate": 0.2161,
+    "tierMean": 1.351,
+    "academicRate": 0.0467,
+    "academicTypeRate": 0.0775,
+    "lowFreqRate": 0.0558,
+    "avgSyllables": 1.719,
+    "avgSentenceLength": 25.43,
+    "long25Rate": 0.4797,
+    "long40Rate": 0.065,
+    "clausePerSentence": 0.228,
+    "passivePerSentence": 0.211,
+    "nominalPer100": 6.71,
+    "commaPerSentence": 1.42,
+    "insertionPer100": 0.35,
+    "properPer100": 2.01,
+    "numberPer100": 0.38,
+    "avgParagraphWords": 107.9,
+    "connectivePer100": 0.42
+   }
+  },
+  {
+   "id": "quanta-math",
+   "group": "quanta",
+   "words": 1130,
+   "expected": {
+    "level": 3,
+    "score": 41.8,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 1130,
+    "sentences": 58,
+    "paragraphs": 18,
+    "tierShare": [
+     0.8893,
+     0.0075,
+     0,
+     0.1032
+    ],
+    "outTokenRate": 0.1032,
+    "outTypeRate": 0.1523,
+    "tierMean": 1.317,
+    "academicRate": 0.0169,
+    "academicTypeRate": 0.0247,
+    "lowFreqRate": 0.0563,
+    "avgSyllables": 1.555,
+    "avgSentenceLength": 19.48,
+    "long25Rate": 0.1724,
+    "long40Rate": 0.069,
+    "clausePerSentence": 0.172,
+    "passivePerSentence": 0.069,
+    "nominalPer100": 3.89,
+    "commaPerSentence": 1.21,
+    "insertionPer100": 0.18,
+    "properPer100": 5.66,
+    "numberPer100": 2.48,
+    "avgParagraphWords": 62.8,
+    "connectivePer100": 0
+   }
+  },
+  {
+   "id": "quanta-asteroids",
+   "group": "quanta",
+   "words": 2163,
+   "expected": {
+    "level": 3,
+    "score": 51.1,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 2163,
+    "sentences": 127,
+    "paragraphs": 42,
+    "tierShare": [
+     0.8321,
+     0.0144,
+     0.001,
+     0.1525
+    ],
+    "outTokenRate": 0.1525,
+    "outTypeRate": 0.2287,
+    "tierMean": 1.474,
+    "academicRate": 0.0236,
+    "academicTypeRate": 0.058,
+    "lowFreqRate": 0.0746,
+    "avgSyllables": 1.554,
+    "avgSentenceLength": 17.03,
+    "long25Rate": 0.1732,
+    "long40Rate": 0.0157,
+    "clausePerSentence": 0.22,
+    "passivePerSentence": 0.142,
+    "nominalPer100": 2.08,
+    "commaPerSentence": 1.2,
+    "insertionPer100": 1.11,
+    "properPer100": 3.88,
+    "numberPer100": 2.31,
+    "avgParagraphWords": 51.5,
+    "connectivePer100": 0.05
+   }
+  },
+  {
+   "id": "nasa-motion",
+   "group": "nasa",
+   "words": 354,
+   "expected": {
+    "level": 3,
+    "score": 45.2,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 354,
+    "sentences": 18,
+    "paragraphs": 31,
+    "tierShare": [
+     0.9132,
+     0.021,
+     0,
+     0.0659
+    ],
+    "outTokenRate": 0.0659,
+    "outTypeRate": 0.0968,
+    "tierMean": 1.219,
+    "academicRate": 0.0749,
+    "academicTypeRate": 0.0516,
+    "lowFreqRate": 0.0329,
+    "avgSyllables": 1.596,
+    "avgSentenceLength": 19.67,
+    "long25Rate": 0.2778,
+    "long40Rate": 0.0556,
+    "clausePerSentence": 0.167,
+    "passivePerSentence": 0.389,
+    "nominalPer100": 7.34,
+    "commaPerSentence": 0.83,
+    "insertionPer100": 1.13,
+    "properPer100": 5.65,
+    "numberPer100": 0.28,
+    "avgParagraphWords": 11.4,
+    "connectivePer100": 0.85
+   }
+  },
+  {
+   "id": "nasa-hubble",
+   "group": "nasa",
+   "words": 967,
+   "expected": {
+    "level": 3,
+    "score": 45,
+    "range": [
+     3,
+     4
+    ]
+   },
+   "features": {
+    "n": 967,
+    "sentences": 43,
+    "paragraphs": 39,
+    "tierShare": [
+     0.9073,
+     0.0102,
+     0.0023,
+     0.0802
+    ],
+    "outTokenRate": 0.0802,
+    "outTypeRate": 0.1506,
+    "tierMean": 1.255,
+    "academicRate": 0.0339,
+    "academicTypeRate": 0.0341,
+    "lowFreqRate": 0.0407,
+    "avgSyllables": 1.595,
+    "avgSentenceLength": 22.49,
+    "long25Rate": 0.3023,
+    "long40Rate": 0.0698,
+    "clausePerSentence": 0.163,
+    "passivePerSentence": 0.349,
+    "nominalPer100": 3,
+    "commaPerSentence": 1.09,
+    "insertionPer100": 0.52,
+    "properPer100": 8.48,
+    "numberPer100": 1.34,
+    "avgParagraphWords": 24.8,
+    "connectivePer100": 0.21
+   }
+  },
+  {
+   "id": "nasa-moonfall",
+   "group": "nasa",
+   "words": 942,
+   "expected": {
+    "level": 4,
+    "score": 56.4,
+    "range": [
+     4,
+     5
+    ]
+   },
+   "features": {
+    "n": 942,
+    "sentences": 36,
+    "paragraphs": 38,
+    "tierShare": [
+     0.8358,
+     0.0487,
+     0.0034,
+     0.1121
+    ],
+    "outTokenRate": 0.1121,
+    "outTypeRate": 0.1554,
+    "tierMean": 1.392,
+    "academicRate": 0.0227,
+    "academicTypeRate": 0.0401,
+    "lowFreqRate": 0.0759,
+    "avgSyllables": 1.612,
+    "avgSentenceLength": 26.17,
+    "long25Rate": 0.4444,
+    "long40Rate": 0.1667,
+    "clausePerSentence": 0.222,
+    "passivePerSentence": 0.056,
+    "nominalPer100": 5.41,
+    "commaPerSentence": 1.31,
+    "insertionPer100": 1.59,
+    "properPer100": 6.26,
+    "numberPer100": 3.08,
+    "avgParagraphWords": 25.5,
+    "connectivePer100": 0.21
+   }
+  },
+  {
+   "id": "nasa-curiosity",
+   "group": "nasa",
+   "words": 711,
+   "expected": {
+    "level": 5,
+    "score": 64.3,
+    "range": [
+     5,
+     5
+    ]
+   },
+   "features": {
+    "n": 711,
+    "sentences": 23,
+    "paragraphs": 38,
+    "tierShare": [
+     0.8059,
+     0.0539,
+     0.0031,
+     0.1371
+    ],
+    "outTokenRate": 0.1371,
+    "outTypeRate": 0.1913,
+    "tierMean": 1.471,
+    "academicRate": 0.0139,
+    "academicTypeRate": 0.0268,
+    "lowFreqRate": 0.0863,
+    "avgSyllables": 1.595,
+    "avgSentenceLength": 30.91,
+    "long25Rate": 0.3913,
+    "long40Rate": 0.1739,
+    "clausePerSentence": 0.304,
+    "passivePerSentence": 0.13,
+    "nominalPer100": 6.89,
+    "commaPerSentence": 1.91,
+    "insertionPer100": 0.98,
+    "properPer100": 8.72,
+    "numberPer100": 5.2,
+    "avgParagraphWords": 19.2,
+    "connectivePer100": 0
+   }
+  }
+ ]
+}

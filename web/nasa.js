@@ -117,8 +117,11 @@ const Nasa = (()=>{
       const topic=category(title+' '+tags,site.name);
       // Keep only metrics from an attached body. Never store the body on refresh.
       const body=root&&extract(id==='nasa'?nasaBody(root)||root:root,title,id);
-      const stats=body&&complete(body.prose)?metrics(body.text):{};
-      const row={url,title,summary,date,source:site.name,topic,...stats};
+      const text=body&&complete(body.prose)?body.text:'';
+      const stats=text?metrics(text):{};
+      // 0.5.0：目录里附带的完整正文也能直接用新难度算法，卡片不再回退旧公式。
+      const diff=text&&typeof Difficulty!=='undefined'&&Difficulty.isReady()?Difficulty.analyze(text):null;
+      const row={url,title,summary,date,source:site.name,topic,...stats,...(diff?{diff:{level:diff.level,score:diff.score,estimated:!!diff.estimated,dims:diff.dims}}:{})};
       seen.add(url);rows.push({...row,...catalogStats(row)});
       if(rows.length===40)break;
     }

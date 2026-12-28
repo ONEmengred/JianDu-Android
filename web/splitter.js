@@ -1,6 +1,8 @@
 /* Split an EPUB into individual articles with sanitized HTML, scoped CSS and offline image assets.
    Mirrors tools/split_ebook.py: same spine walk, same skip rules, same article filtering.
-   Everything stays on-device; no network access, no script/event attributes, no remote resources. */
+   Also supports a lightweight index pass (no sanitizing/assets) and selective extraction of
+   only the chosen spine documents. Everything stays on-device; no network access, no script/event
+   attributes, no remote resources. */
 (function(){
   'use strict';
   const MI=1024*1024,MAX_UNZIP=64*MI,MAX_ENTRIES=800,MAX_CSS=2*MI;
@@ -11,9 +13,15 @@
   const DROP_ATTR=/^(?:on[a-z]+|srcdoc|srcset|data-src|data-srcset|data-original|background|poster|longdesc|usemap|ismap|formaction|action|ping|manifest|codebase|archive|classid|integrity|crossorigin|download|target|xlink:type|xlink:show|xlink:actuate|xlink:role|xlink:arcrole)$/i;
   const KEEP_ATTR=new Set(['class','id','style','title','lang','dir','role','align','valign','colspan','rowspan','headers','scope','abbr','start','reversed','type','value','width','height','border','cellpadding','cellspacing','alt','datetime','cite','span','summary','open','viewbox','preserveaspectratio','d','fill','fill-rule','fill-opacity','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-opacity','stroke-miterlimit','opacity','transform','points','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','dx','dy','offset','stop-color','stop-opacity','gradientunits','gradienttransform','patternunits','patterncontentunits','markerwidth','markerheight','refx','refy','orient','clip-path','clip-rule','mask','filter','text-anchor','dominant-baseline','font-family','font-size','font-weight','font-style','letter-spacing','version','xml:space','vector-effect']);
   const URL_ATTR=/^(?:fill|stroke|filter|clip-path|mask|marker-start|marker-mid|marker-end)$/i;
+  const BLOCK_SEL='p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,td,dd';
+  const STAND_BLOCK_TAGS=new Set(['p','div','section','article','aside','header','footer','main','h1','h2','h3','h4','h5','h6','blockquote','figure','figcaption','li','td','dd','th','pre','address']);
+  const STAND_RE=/(?:stand-?first|dek|sub-?head|sub-?title|lede|standfirst)/i;
+  const DECL_RE=/<!DOCTYPE|<!ENTITY/i;
+  const DECL_MSG='电子书使用了不支持的内容声明。';
 
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
   const fail=msg=>{throw new Error(msg)};
+  const countWords=t=>(t.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[]).length;
   const decoder=new TextDecoder('utf-8');
   const decode=bytes=>decoder.decode(bytes);
   const dirname=p=>{const i=String(p||'').lastIndexOf('/');return i<0?'':p.slice(0,i)};
@@ -35,7 +43,13 @@
     }
     return out.length?out.join('/'):null;
   }
+  // Reject DOCTYPE/ENTITY before any XML/HTML parser sees the raw text (XXE/entity-expansion guard).
+  function rejectDecl(text){
+    if(DECL_RE.test(String(text||'')))fail(DECL_MSG);
+    return text;
+  }
   function parseDoc(text){
+    rejectDecl(text);
     try{
       const d=new DOMParser().parseFromString(text,'application/xhtml+xml');
       if(d.getElementsByTagName('parsererror').length===0)return d;
@@ -55,8 +69,69 @@
     for(const el of Array.from(clone.querySelectorAll('script,style,svg')))el.remove();
     return clean(clone.textContent||'');
   }
+  // Clone body with non-content chrome removed; used by index text and intro paragraphs.
+  function strippedBodyClone(doc){
+    if(!doc.body)return null;
+    const clone=doc.body.cloneNode(true);
+    for(const el of Array.from(clone.querySelectorAll('script,style,svg,nav,noscript,template')))el.remove();
+    return clone;
+  }
+  // Paragraph-preserving plain text for difficulty features (not the collapsed reading text).
+  function indexTextOf(clone){
+    if(!clone)return '';
+    const parts=[];
+    for(const el of Array.from(clone.querySelectorAll(BLOCK_SEL))){
+      const t=clean(el.textContent||'');
+      if(t)parts.push(t);
+    }
+    if(parts.length)return parts.join('\n\n');
+    return clean(clone.textContent||'');
+  }
+  function metaContent(doc,attr,value){
+    const want=value.toLowerCase();
+    for(const m of Array.from(doc.getElementsByTagName('meta'))){
+      if((m.getAttribute(attr)||'').toLowerCase()===want){
+        const c=clean(m.getAttribute('content')||'');
+        if(c)return c;
+      }
+    }
+    return '';
+  }
+  // Lightweight index metadata for one spine document: no sanitizing, CSS or asset collection.
+  function indexFields(doc){
+    const clone=strippedBodyClone(doc);
+    const text=indexTextOf(clone);
+    const words=countWords(text);
+    const images=countImages(doc);
+    let standEl=null,standfirst='';
+    const scope=clone||doc;
+    for(const el of Array.from(scope.getElementsByTagName('*'))){
+      const tag=(el.localName||el.tagName||'').toLowerCase();
+      if(!STAND_BLOCK_TAGS.has(tag))continue;
+      if(!STAND_RE.test((el.getAttribute('class')||'')+' '+(el.getAttribute('id')||'')))continue;
+      const t=clean(el.textContent||'');
+      if(!t)continue;
+      standEl=el;standfirst=t.slice(0,400);
+      break;
+    }
+    if(!standfirst)standfirst=(metaContent(doc,'name','description')||metaContent(doc,'property','og:description')).slice(0,400);
+    let intro='';
+    const ps=clone?Array.from(clone.getElementsByTagName('p')):[];
+    for(const p of ps){
+      if(standEl&&(!(standEl.compareDocumentPosition(p)&4)||standEl.contains(p)))continue;
+      const t=clean(p.textContent||'');
+      if(t.length>=40){intro=t.slice(0,260);break}
+    }
+    if(!intro&&standfirst)intro=standfirst.slice(0,260);
+    if(!intro&&text)intro=(text.split('\n\n')[0]||'').slice(0,260);
+    return {text,chars:text.length,words,images,standfirst,intro};
+  }
 
-  function* splitEpubSteps(input,isCancelled){
+  function* splitEpubSteps(input,isCancelled,options){
+    options=options||{};
+    const indexOnly=!!options.indexOnly;
+    const wanted=options.wanted instanceof Set?options.wanted:toWanted(options.wanted);
+    const wantedLower=wanted?new Set(Array.from(wanted).map(h=>String(h).toLowerCase())):null;
     const checkCancel=()=>{
       if(isCancelled&&isCancelled()){const e=new Error('拆分已取消');e.cancelled=true;throw e}
     };
@@ -80,13 +155,16 @@
     const getFile=p=>files[p]||files[lookup.get(String(p).toLowerCase())];
     const containerText=files['META-INF/container.xml']?decode(files['META-INF/container.xml']):'';
     if(!containerText)fail('EPUB 缺少目录信息，无法解析。');
+    rejectDecl(containerText);
     const containerDoc=parseDoc(containerText);
     const rootfile=Array.from(containerDoc.getElementsByTagNameNS('*','rootfile'))
       .find(r=>r.getAttribute('media-type')==='application/oebps-package+xml'||/\.opf$/i.test(r.getAttribute('full-path')||''))
       ||containerDoc.getElementsByTagNameNS('*','rootfile')[0];
     const opfPath=rootfile&&rootfile.getAttribute('full-path');
     if(!opfPath||!getFile(opfPath))fail('EPUB 缺少内容清单，无法解析。');
-    const opfDoc=parseDoc(decode(getFile(opfPath)));
+    const opfRaw=decode(getFile(opfPath));
+    rejectDecl(opfRaw);
+    const opfDoc=parseDoc(opfRaw);
     const opfBase=dirname(opfPath);
     const title=clean(opfDoc.getElementsByTagNameNS('*','title')[0]?.textContent||'').slice(0,220);
     const manifest=new Map();
@@ -114,8 +192,10 @@
     }
     const leaf=new Map(),parent=new Map();
     if(ncxPath&&getFile(ncxPath)){
+      const ncxRaw=decode(getFile(ncxPath));
+      rejectDecl(ncxRaw);
       try{
-        const ncx=parseDoc(decode(getFile(ncxPath)));
+        const ncx=parseDoc(ncxRaw);
         const base=dirname(ncxPath);
         const walk=nav=>{
           const label=clean(nav.getElementsByTagNameNS('*','navLabel')[0]?.getElementsByTagNameNS('*','text')[0]?.textContent||'');
@@ -135,43 +215,14 @@
             if(kid.nodeType===1&&kid.localName==='navPoint')walk(kid);
           }
         }
-      }catch(error){/* a damaged NCX just means no titles; spine still works */}
+      }catch(error){
+        if(error&&error.message===DECL_MSG)throw error;
+        /* a damaged NCX just means no titles; spine still works */
+      }
     }
 
-    const articles=[];
-    let currentSection='';
-    const seen=new Set();
-    for(let si=0;si<spine.length;si++){
-      const href=spine[si];
-      yield {phase:'split',loaded:si,total:spine.length};
-      checkCancel();
-      if(seen.has(href))continue;
-      seen.add(href);
-      const data=getFile(href);
-      if(!data)continue;
-      const raw=decode(data);
-      const doc=parseDoc(raw);
-      const base=href.split('/').pop().toLowerCase();
-      const h1=firstTagText(doc,'h1'),h2=firstTagText(doc,'h2'),titleTag=firstTagText(doc,'title');
-      const rawText=plainText(doc);
-      const nImg=countImages(doc);
-      const nLinks=(raw.match(/<a\b[^>]*href\s*=/gi)||[]).length;
-      const isLeaf=leaf.has(href);
-      const ncxTitle=leaf.get(href)||'';
-      const adClass=Array.from(doc.getElementsByTagName('*')).some(el=>/\bad_(?:h1|div|li|image)\b/i.test(el.getAttribute('class')||''));
-      const isAd=adClass||/^ad[_-]|ad_page/i.test(base);
-      if(isAd)continue;
-      if(/downloaded by calibre/i.test(rawText)&&rawText.length<600)continue;
-      if(!isLeaf&&!h1){
-        if(h2||ncxTitle||titleTag)currentSection=h2||ncxTitle||titleTag||currentSection;
-        continue;
-      }
-      if(rawText.length<300&&nImg===0)continue;
-      if(isLeaf&&nLinks>=10&&rawText.length<600)continue;
-      let name=clean(ncxTitle||h1||titleTag.replace(/\s*\|\s*(?:WIRED|The New Yorker|The Atlantic)\s*$/i,'')||`Article ${articles.length+1}`);
-      if(!name)name=`Article ${articles.length+1}`;
-      const section=parent.get(href)||currentSection||'';
-
+    // Full extraction for one spine doc: sanitize HTML, scope CSS, collect local image assets.
+    const extractArticle=(doc,href,name,section,si,nImg)=>{
       const assets=[];
       const assetIndex=new Map();
       const assetFor=full=>{
@@ -303,24 +354,92 @@
       }
       const html=(body.innerHTML||'').trim();
       const text=clean(body.textContent||'');
-      const words=(text.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[]).length;
-      if(!((text.length>=200&&words>=40)||assets.length>0))continue;
-      articles.push({title:name,section,href,chars:text.length,images:assets.length||nImg,words,text,html,css:cssParts.join('\n'),assets});
+      const words=countWords(text);
+      if(!((text.length>=200&&words>=40)||assets.length>0))return null;
+      return {title:name,section,href,spine:si,chars:text.length,images:assets.length||nImg,words,text,html,css:cssParts.join('\n'),assets};
+    };
+
+    const articles=[];
+    let currentSection='';
+    const seen=new Set();
+    // In selective mode this counts index-accepted articles (selected or not) so fallback
+    // "Article N" names stay identical to indexEpub's numbering.
+    let numbered=0;
+    for(let si=0;si<spine.length;si++){
+      const href=spine[si];
+      yield {phase:'split',loaded:si,total:spine.length};
+      checkCancel();
+      if(seen.has(href))continue;
+      seen.add(href);
+      const data=getFile(href);
+      if(!data)continue;
+      const raw=decode(data);
+      rejectDecl(raw);
+      const doc=parseDoc(raw);
+      const base=href.split('/').pop().toLowerCase();
+      const h1=firstTagText(doc,'h1'),h2=firstTagText(doc,'h2'),titleTag=firstTagText(doc,'title');
+      const rawText=plainText(doc);
+      const nImg=countImages(doc);
+      const nLinks=(raw.match(/<a\b[^>]*href\s*=/gi)||[]).length;
+      const isLeaf=leaf.has(href);
+      const ncxTitle=leaf.get(href)||'';
+      const adClass=Array.from(doc.getElementsByTagName('*')).some(el=>/\bad_(?:h1|div|li|image)\b/i.test(el.getAttribute('class')||''));
+      const isAd=adClass||/^ad[_-]|ad_page/i.test(base);
+      if(isAd)continue;
+      if(/downloaded by calibre/i.test(rawText)&&rawText.length<600)continue;
+      if(!isLeaf&&!h1){
+        if(h2||ncxTitle||titleTag)currentSection=h2||ncxTitle||titleTag||currentSection;
+        continue;
+      }
+      if(rawText.length<300&&nImg===0)continue;
+      if(isLeaf&&nLinks>=10&&rawText.length<600)continue;
+      const section=parent.get(href)||currentSection||'';
+      const titleFor=articleNo=>{
+        const fallback=`Article ${articleNo}`;
+        let name=clean(ncxTitle||h1||titleTag.replace(/\s*\|\s*(?:WIRED|The New Yorker|The Atlantic)\s*$/i,'')||fallback);
+        if(!name)name=fallback;
+        return name;
+      };
+
+      if(indexOnly){
+        const fields=indexFields(doc);
+        if(!((fields.text.length>=200&&fields.words>=40)||nImg>0))continue;
+        articles.push({spine:si,href,title:titleFor(articles.length+1),section,standfirst:fields.standfirst,intro:fields.intro,text:fields.text,chars:fields.chars,words:fields.words,images:nImg});
+        continue;
+      }
+
+      if(wanted){
+        const fields=indexFields(doc);
+        const acceptedByIndex=(fields.text.length>=200&&fields.words>=40)||nImg>0;
+        const articleNo=numbered+1;
+        if(acceptedByIndex)numbered++;
+        if(!(wanted.has(href)||wantedLower.has(href.toLowerCase())))continue;
+        const article=extractArticle(doc,href,titleFor(articleNo),section,si,nImg);
+        if(article)articles.push(article);
+        continue;
+      }
+
+      const article=extractArticle(doc,href,titleFor(articles.length+1),section,si,nImg);
+      if(article)articles.push(article);
     }
     if(!articles.length)fail('这本电子书没有可拆分出的文章。');
     yield {phase:'split',loaded:spine.length,total:spine.length};
     return {title:title||'未命名电子书',articles};
   }
 
-  function splitEpub(input){
-    const steps=splitEpubSteps(input);
+  function toWanted(hrefs){
+    if(hrefs==null)return undefined;
+    const out=new Set();
+    const list=typeof hrefs==='string'?[hrefs]:Array.from(hrefs);
+    for(const href of list){if(href!=null)out.add(String(href));}
+    return out;
+  }
+  function runStepsSync(steps){
     let next=steps.next();
     while(!next.done)next=steps.next();
     return next.value;
   }
-
-  async function splitEpubAsync(input,onProgress,isCancelled){
-    const steps=splitEpubSteps(input,isCancelled);
+  async function runStepsAsync(steps,onProgress,isCancelled){
     let done=false;
     try{
       let next=steps.next();
@@ -339,5 +458,21 @@
     }
   }
 
-  window.Splitter={splitEpub,splitEpubAsync};
+  function splitEpub(input){
+    return runStepsSync(splitEpubSteps(input));
+  }
+  function indexEpub(input){
+    return runStepsSync(splitEpubSteps(input,undefined,{indexOnly:true}));
+  }
+  function splitEpubSelected(input,hrefs){
+    return runStepsSync(splitEpubSteps(input,undefined,{wanted:toWanted(hrefs)}));
+  }
+  async function splitEpubAsync(input,onProgress,isCancelled){
+    return runStepsAsync(splitEpubSteps(input,isCancelled),onProgress,isCancelled);
+  }
+  async function splitEpubSelectedAsync(input,hrefs,onProgress,isCancelled){
+    return runStepsAsync(splitEpubSteps(input,isCancelled,{wanted:toWanted(hrefs)}),onProgress,isCancelled);
+  }
+
+  window.Splitter={splitEpub,splitEpubAsync,indexEpub,splitEpubSelected,splitEpubSelectedAsync};
 })();

@@ -40,6 +40,7 @@ const Translation=(()=>{
       if(part)result.push(await send(part,download));
       download=false;
     }
+    if(typeof window!=='undefined')window.dispatchEvent(new Event('translationmodelready'));
     return result.join('');
   }
   return {translate,available:()=>!!port};

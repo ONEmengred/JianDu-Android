@@ -94,3 +94,47 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1
 #flow .richArticle pre{white-space:pre-wrap;font-size:.85em}
 #flow .richArticle li{margin:.35em 0}
 .pages #flow .richArticle img{max-height:72vh;width:auto}
+
+/* 0.5.0 预览选篇：合订本先看目录与难度，再勾选要入库的单篇。 */
+.intakeList{display:flex;flex-direction:column;margin:6px 0 10px}
+.intakeRow{display:flex;align-items:flex-start;gap:10px;width:100%;justify-content:flex-start;text-align:left;padding:12px 4px;border-bottom:1px solid var(--border);border-radius:0;min-height:0}
+.intakeRow:last-child{border-bottom:0}
+.intakeRow:disabled{opacity:1;cursor:default}
+.intakeRow.chosen{background:var(--soft);border-radius:12px}
+.intakeRow .box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px;color:var(--card)}
+.intakeRow .box svg{width:15px;height:15px;stroke-width:2.6;visibility:hidden}
+.intakeRow.chosen .box{background:var(--brand);border-color:var(--brand)}
+.intakeRow.chosen .box svg{visibility:visible}
+.intakeRow .st{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.intakeRow .st strong{font:650 16px/1.38 var(--serif);overflow-wrap:anywhere}
+.intakeRow .sub{font-size:13px;line-height:1.55;color:var(--muted);margin:1px 0 0}
+.intakeRow .intro{font-size:12.5px;line-height:1.55;margin-top:1px;-webkit-line-clamp:2}
+.intakeRow .badge{display:inline-block;font:650 11px/1.6 var(--ui);color:var(--brand);background:var(--soft);border-radius:10px;padding:0 7px;margin-left:6px;vertical-align:middle}
+.intakeRow .badge.warn{color:var(--accent);background:transparent;border:1px solid var(--border)}
+.intakeRows{margin:0}
+.intakeSummary{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);padding:6px 0}
+.intakeFoot{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;border-top:1px solid var(--border);margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.intakeFoot .row{gap:8px}
+.intakeFoot .link{min-height:34px}
+.intakeHint{font-size:12.5px;line-height:1.6;color:var(--muted);margin:0}
+.intakeTitle{font:700 22px/1.25 var(--serif);margin:4px 0 6px;overflow-wrap:anywhere}
+.diffDims{display:block;width:100%;font-size:12px;color:var(--muted)}
+.difficultyLine .diffDims{margin-top:2px}
+.levelCard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.levelCard .grow{flex:1;min-width:150px}
+.levelCard strong{font:650 15px/1.4 var(--ui)}
+.levelCard p{margin-top:2px}
+.wordProgress{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
+.wordProgress i{display:block;height:100%;background:var(--brand);border-radius:5px;transition:width .2s}
+.wordMeta{gap:8px;margin-bottom:8px}
+.wordBig{font:700 34px/1.2 var(--serif);text-align:center;letter-spacing:.5px;margin:22px 0 18px;overflow-wrap:anywhere}
+.answers{display:flex;flex-direction:column;gap:9px}
+.wordOption{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:11px 16px;border:1px solid var(--border);border-radius:13px;background:var(--card);text-align:left;font-size:15px;line-height:1.45;justify-content:flex-start}
+.wordOption b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 var(--ui)}
+.wordOption span{flex:1;min-width:0;overflow-wrap:anywhere}
+.wordOption.skip{color:var(--muted);border-style:dashed}
+.wordOption:active{background:var(--soft)}
+.wordResult{text-align:center;padding:8px 0 4px}
+.wordResult .stars.big{font-size:30px;line-height:1.3;color:var(--accent);letter-spacing:4px;margin-top:4px}
+.wordResult .wordScore{font:700 23px/1.3 var(--serif);margin:2px 0 8px}
+.wordResult p{margin-top:4px}
