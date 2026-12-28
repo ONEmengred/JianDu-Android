@@ -8,7 +8,7 @@
 
 [最新发布 v0.4.9](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9) · [界面预览](#界面预览) · [快速开始](#快速开始) · [主要用法](#主要用法) · [版本记录](#版本记录) · [从源码构建](#从源码构建) · [测试与验证](#测试与验证)
 
-> **当前版本说明**　`main` 当前源码为 **0.5.0**（`versionCode` 14，**尚未发布**；推送后由发布工作流创建 `v0.5.0`）：新增单词水平小测（纯端上 3PL IRT 自适应，约 2 分钟，可跳过、可在设置中重测或清除）与个性化难度（±0.7 星个人校准、选篇推荐目标星级带、查词与读后反馈微调）；新统一难度算法（词汇纲外词率 / 学术词率、句法与篇章三维，切点 15 / 32 / 52 / 60，目录仅摘要或标题时标注「预估」）；外刊合订本与本地 EPUB / PDF 导入统一为「预览选篇 → 仅提取所选 → 入库」，默认按可解释规则推荐预选，支持中文副题与简介的排队翻译；移除原刊与已选单篇解耦，已入库单篇仍保留可离线阅读；修复发现页仅简介待译时模型下载与重试入口不出现的问题。本地验证结果与未验证项见 [CHANGELOG.md](CHANGELOG.md) 的 0.5.0 条目。0.4.9 已发布为 [`v0.4.9`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9)；0.4.8 及更早版本说明见历史记录。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+> **当前版本说明**　`main` 当前源码为 **0.5.0**（`versionCode` 14，已发布为 [`v0.5.0`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.5.0)）：新增单词水平小测（纯端上 3PL IRT 自适应，约 2 分钟，可跳过、可在设置中重测或清除）与个性化难度（±0.7 星个人校准、选篇推荐目标星级带、查词与读后反馈微调）；新统一难度算法（词汇纲外词率 / 学术词率、句法与篇章三维，切点 15 / 32 / 52 / 60，目录仅摘要或标题时标注「预估」）；外刊合订本与本地 EPUB / PDF 导入统一为「预览选篇 → 仅提取所选 → 入库」，默认按可解释规则推荐预选，支持中文副题与简介的排队翻译；移除原刊与已选单篇解耦，已入库单篇仍保留可离线阅读；修复发现页仅简介待译时模型下载与重试入口不出现的问题。本地验证结果与未验证项见 [CHANGELOG.md](CHANGELOG.md) 的 0.5.0 条目。0.4.9 已发布为 [`v0.4.9`](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9)；0.4.8 及更早版本说明见历史记录。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 >
 > v0.4.9 发布页提供 `app-debug.apk`（调试签名，可直接安装试用）、`app-release-unsigned.apk`（未签名，需自行签名后安装）和 `app-debug-androidTest.apk`（设备级测试）；v0.4.8、v0.4.7、v0.4.6 发布页同样提供这三个附件；v0.4.4 发布页提供前两个附件，也可[从源码构建](#从源码构建)。v0.4.3、v0.4.2、v0.4.1 发布页同样提供这两个附件；v0.2.0、v0.3.0、v0.4.0 的发布页各提供以版本命名的调试 APK 与源码包，校验值见[核验下载文件](#核验下载文件)。
 
@@ -127,7 +127,7 @@
 
 | 版本 | 发布附件 | 说明 |
 | --- | --- | --- |
-| 0.5.0（尚未发布） | —（待发布） | 单词水平小测与个性化难度（只存本机，可跳过 / 重测）；新难度算法三因素校准（切点 15 / 32 / 52 / 60，个人校准 ±0.7 星，推荐目标星级带）；外刊合订本与本地 EPUB / PDF 预览选篇、推荐预选与中文副题简介翻译；移除原刊与已选单篇解耦；修复发现页仅简介待译时的模型下载与重试入口；版本 0.5.0 / `versionCode` 14。本地验证结果与未验证项见 [CHANGELOG.md](CHANGELOG.md) 的 0.5.0 条目；尚未提交、未推送、未创建 Release。 |
+| [v0.5.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.5.0) | `app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk` | 单词水平小测与个性化难度（只存本机，可跳过 / 重测）；新难度算法三因素校准（切点 15 / 32 / 52 / 60，个人校准 ±0.7 星，推荐目标星级带）；外刊合订本与本地 EPUB / PDF 预览选篇、推荐预选与中文副题简介翻译；移除原刊与已选单篇解耦；修复发现页仅简介待译时的模型下载与重试入口；版本 0.5.0 / `versionCode` 14。本地验证结果与未验证项见 [CHANGELOG.md](CHANGELOG.md) 的 0.5.0 条目；已发布 `v0.5.0`，发布资产与校验值见该发布页。 |
 | [v0.4.9](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9) | `app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk` | 新增本机学习数据 JSON 导出 / 导入（校验、覆盖确认、失败回滚，超 8 MB 自动仅元数据）；供应链锁定（Actions 提交 SHA、Gradle Wrapper 校验和、`packageManager`、`engines`、每周 Dependabot）；Chrome 路径多平台探测。 |
 | [v0.4.8](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.8) | `app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk` | 外刊合订本下载与单篇拆分新增实时进度；单篇阅读并入主阅读器，支持点词、注释、整段翻译、段落编号与按篇进度，移除独立 `#rich` 视图。 |
 
@@ -261,7 +261,7 @@
 
 | 版本 | `versionCode` | 提交与标签 | 主要变化 | 发布附件 |
 | --- | --- | --- | --- | --- |
-| 0.5.0 | 14 | 本次提交（尚未提交/推送；发布后由工作流创建 `v0.5.0`） | 单词水平小测（本机 3PL IRT、最多 30 题、可跳过/重测）与个性化难度校准；新三维难度算法与 ECDICT/NAWL 分级词表；外刊合订本与本地 EPUB / PDF 大纲预览选篇、推荐预选、副题简介翻译队列、按需补选、移除原刊与已选单篇解耦；发现页仅简介待译时的模型下载与重试入口。 | 尚未发布 |
+| [0.5.0](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.5.0) | 14 | [`4a44a09`](https://github.com/ONEmengred/JianDu-Android/commit/4a44a09ffc5ec048a9e41d3db5ae868f4d93619f)（标签 `v0.5.0` 指向同一提交，已发布） | 单词水平小测（本机 3PL IRT、最多 30 题、可跳过/重测）与个性化难度校准；新三维难度算法与 ECDICT/NAWL 分级词表；外刊合订本与本地 EPUB / PDF 大纲预览选篇、推荐预选、副题简介翻译队列、按需补选、移除原刊与已选单篇解耦；发现页仅简介待译时的模型下载与重试入口。 | [v0.5.0 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.5.0) |
 | [0.4.9](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9) | 13 | [`81a67ab`](https://github.com/ONEmengred/JianDu-Android/commit/81a67abffdea37bb599f54c967971f3ca51f0746)（标签 `v0.4.9` 指向同一提交，已发布） | 新增本机学习数据 JSON 导出/导入（校验格式版本、覆盖前确认、失败回滚；正文与图片字节随备份导出，超 8 MB 自动仅元数据并在界面注明；不联网）；供应链锁定（Actions 按提交 SHA、Gradle Wrapper 校验和、`packageManager`、`engines`、Dependabot）；Chrome 路径多平台探测；版本 0.4.9。 | [v0.4.9 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.9)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
 | 0.4.8 | 12 | [`be082ca`](https://github.com/ONEmengred/JianDu-Android/commit/be082ca11fab4f350c86fb14cdced39f334c89ad)（标签 `v0.4.8` 指向同一提交，已发布） | 外刊合订本下载与拆分新增实时进度（下载完成保证 100%，拆分逐章让出主线程并支持取消）；单篇阅读并入主阅读器，支持点词、注释、整段翻译、段落编号与按篇进度，移除独立 `#rich` 视图。 | [v0.4.8 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.8)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
 | 0.4.7 | 11 | 已发布（`4622e5a`） | 新增外刊合订本「单篇阅读」（A8）：本机把已保存 EPUB 按书脊拆分为单篇，正文、样式与本地图片存入 IndexedDB，Shadow DOM 阅读视图仅允许 `blob:` 图片与安全链接白名单，支持字号、按篇进度、篇内锚点、离线重载与重新拆分；修复重新拆分记录顺序并取消移除中途的拆分；顺手清理未使用代码、重复属性与文档/测试门禁。 | [v0.4.7 发布页](https://github.com/ONEmengred/JianDu-Android/releases/tag/v0.4.7)（`app-debug.apk`、`app-release-unsigned.apk`、`app-debug-androidTest.apk`） |
